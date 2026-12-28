@@ -271,6 +271,13 @@ describe('how long a drawing has to be watched', () => {
     expect(plays({ steps: [{ show: 'a' }], loop: false })).toEqual([1, 'once'])
     expect(plays({})).toEqual([0, undefined])
   })
+
+  test('lasts until what the last step began is done, when that step holds nothing and it plays once', () => {
+    const { svg, seconds } = compile({ ...diagram, steps: [{ at: 2, show: 'a', hold: 0 }], loop: false })
+    // the node comes in its 0.4 s, not over the whole time; its edge 0.15 s after it
+    expect(seconds).toBe(2.55)
+    expect(svg).toContain('0%{opacity:0}78.43%{opacity:0}94.12%{opacity:1}')
+  })
 })
 
 describe('the end of a loop', () => {

@@ -34,6 +34,6 @@ formmotion trace.draw.yaml -o trace.svg
   grows behind it and its length appears when it is complete; then all stays, fades out and starts again.
   - `play: 4`: seconds of the sweep
   - `end: 2`: seconds the full chart stays
-  - `loop: 8`: whole round in seconds instead (`play + end + 1`); `loop: false` plays once
+  - `loop: 8`: whole round in seconds instead (`play + end + 0.6`); `loop: false` plays once
 
   Any of these numbers also turns the animation on.

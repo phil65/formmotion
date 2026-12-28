@@ -57,8 +57,9 @@ groups:                             # dashed frame with its name around nodes
   machine with edges back): then `ranks` with two or three nodes in each brings it in.
 - To place by hand, `ranks` lists the columns (rows with `dir: down`) in order, each as `- a, b, c` (stacked in that
   order); `_` is a place that stays empty (`- idle, _` and `- busy, failed` keep `idle` level with `busy`). Then the
-  nodes stand as written, each column or row centred on the others; an edge with nodes between its ends goes around
-  them in an arc, and labels stand beside their lines.
+  nodes stand as written: the longest columns (rows) as a grid, place by place in line, a shorter one centred on them.
+  An edge with nodes between its ends goes around them in an arc, labels stand beside their lines, and a group needs
+  its nodes next to each other (a group inside another: all its nodes are in that one too).
 - `theme: dark` (default, own dark card), `light`, or `auto` (no background, follows the page). `accent: purple` or a CSS colour.
 - Colour names: text, muted, line, panel, bg, accent, blue, green, red, yellow, purple, orange, pink, teal; `green/20` is 20 % opaque.
   Any CSS colour works too, also for a node (`tomato`, `"#ffb31f/50"` at 50 %).

@@ -9,7 +9,7 @@ const MARGIN = 32;
 const INDENT = 14; // a nested name stands this much further right
 const GAP = 16; // between the names and the chart
 const LEVELS = ['accent', 'purple', 'teal', 'orange', 'pink', 'yellow']; // one colour per nesting level
-const FADE = 0.4; // the bars fade out, then a pause as long as the tool's own fade-out (0.6 s)
+const FADE = 0.6; // the tool fades everything out in the last seconds of a round
 
 const round = (n: number) => Math.round(n * 10) / 10;
 /** A number as a person writes it: 0.30000000000000004 is 0.3. */
@@ -98,7 +98,7 @@ function timing(input: any) {
   const animate = input.animate ?? (loop ?? play ?? end) !== undefined;
   if (typeof animate !== 'boolean') throw new Error('animate: write true or false; the seconds of the replay are "play"');
   if (!animate) return undefined;
-  const rest = FADE + 0.6;
+  const rest = FADE;
   if (loop !== undefined) {
     if (play !== undefined && end !== undefined) throw new Error('give two of play, end and loop; the third follows');
     if (play !== undefined) end = loop - rest - play;
@@ -246,24 +246,17 @@ export default function kind(input: any, _dice: unknown) {
   if (time) {
     // a thin line sweeps across at constant speed, and each bar grows exactly behind it
     const sweep = { line: [left, head - 4, left, foot], stroke: 'text', width: 1.5, id: 'sweep' };
-    drawing.shapes = [...grid, ...names, { group: [...drawn, sweep], id: 'trace' }];
-    // the line has done its work when it is across
-    steps.push({ at: time.play, hide: 'sweep', dur: 0.3, hold: 0 });
+    drawing.shapes = [...grid, ...names, ...drawn, sweep];
     steps.sort((a, b) => a.at - b.at);
     drawing.steps = steps.map((s) => ({ ...s, at: millis(s.at), dur: s.dur && millis(s.dur) }));
     drawing.loop = time.once ? false : time.total;
     const across = round(L.chart);
+    const [dur, once, done] = [time.total, time.once || undefined, time.play / time.total];
     drawing.motion = [
-      {
-        anim: 'sweep', prop: 'translate', dur: time.total, once: time.once || undefined,
-        values: [[0, 0], [across, 0], [across, 0]], times: [0, time.play / time.total, 1],
-      },
+      { anim: 'sweep', prop: 'translate', dur, once, values: [[0, 0], [across, 0], [across, 0]], times: [0, done, 1] },
+      // the line has done its work when it is across, and is back only when the next round starts
+      { anim: 'sweep', prop: 'opacity', dur, once, values: [1, 1, 0, 0], times: [0, done, done + 0.3 / time.total, 1] },
     ];
-    if (!time.once) {
-      // all is gone before the tool resets the round, so no bar is seen shrinking
-      const gone = [time.total - 0.6 - FADE, time.total - 0.6].map((s) => s / time.total);
-      drawing.motion.push({ anim: 'trace', prop: 'opacity', values: [1, 1, 0, 0], times: [0, ...gone, 1], dur: time.total });
-    }
   }
   return JSON.parse(JSON.stringify(drawing));
 }

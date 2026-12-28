@@ -1,1 +1,1 @@
-ok: 900 x 480, 7 s loop
+ok: 900 x 480, 6.6 s loop

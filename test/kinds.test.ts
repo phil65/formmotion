@@ -152,7 +152,7 @@ describe('kind: waterfall', () => {
       size: number[]
       shapes: Shape[]
       steps?: object[]
-      motion?: { anim: string }[]
+      motion?: { anim: string; prop: string; once?: boolean }[]
       loop?: number | false
     }
   const says = async (rest: string, rows?: string) => {
@@ -225,14 +225,18 @@ describe('kind: waterfall', () => {
 
   test('replays at constant speed: a bar grows from its start for its length, its text comes when it is complete', async () => {
     const { steps, motion, loop } = await made('play: 4\nend: 1')
-    expect(loop).toBe(6)
+    // the replay, the hold, and the 0.6 s in which the tool fades all out: the kind fades nothing itself
+    expect(loop).toBe(5.6)
     expect(steps).toContainEqual({ at: 0.5, grow: 'bar1', from: 'left', dur: 1.5, ease: 'linear', hold: 0 })
     expect(steps).toContainEqual({ at: 2, show: 'value1', hold: 0 })
     expect(steps).toContainEqual({ at: 4, show: 'bar3', hold: 0 })
-    expect(motion!.map((m) => m.anim)).toEqual(['sweep', 'trace'])
+    expect(motion!.map((m) => [m.anim, m.prop])).toEqual([
+      ['sweep', 'translate'],
+      ['sweep', 'opacity'],
+    ])
     const once = await made('animate: true\nloop: false')
     expect(once.loop).toBe(false)
-    expect(once.motion!.map((m) => m.anim)).toEqual(['sweep'])
+    expect(once.motion!.every((m) => m.anim === 'sweep' && m.once)).toBe(true)
     expect((await made('')).steps).toBeUndefined()
   })
 
@@ -249,7 +253,7 @@ describe('kind: waterfall', () => {
     ['width: 150', undefined, 'width 150 is too small for these names'],
     ['bars: 3', undefined, 'unknown key bars; a waterfall has title, rows'],
     ['animate: 4', undefined, 'animate: write true or false; the seconds of the replay are "play"'],
-    ['loop: 2\nend: 2', undefined, 'loop: 2 s is too short; loop = play + end + 1'],
+    ['loop: 2\nend: 2', undefined, 'loop: 2 s is too short; loop = play + end + 0.6'],
     ['play: 2\nend: 2\nloop: 9', undefined, 'give two of play, end and loop'],
   ])('says what to write: %s %s', async (rest, rows, message) => {
     expect(await says(rest, rows)).toContain(message)
@@ -285,7 +289,7 @@ describe('kind: waterfall', () => {
 
   test('plays without a pause at the end when it is told to', async () => {
     const data = await made('play: 4\nend: 0')
-    expect(compile(data)).toMatchObject({ warnings: [], errors: [], seconds: 5 })
+    expect(compile(data)).toMatchObject({ warnings: [], errors: [], seconds: 4.6 })
   })
 
   test.each([

@@ -44,4 +44,13 @@
 - A group's frame that no step names is there while one of its nodes is: from the start, until the last one is hidden,
   and again when one comes back. Nodes that a step grows count from then on, for frames, edges and hanging shapes.
 - What a step grows has its full colour from the first moment of a loop, and fades out together with what was shown.
-- `kind: sequence` fades out once, at the end of the round, which is 0.4 s shorter.
+- `kind: sequence` and `kind: waterfall` fade out once, at the end of the round, which is 0.4 s shorter
+  (`loop` = `play + end + 0.6` for a waterfall).
+- With `ranks`: groups side by side or in neighbouring ranks keep apart, a group inside another has its frame inside
+  that one's, the columns (rows) with the most places stand as a grid, a box does not grow with a circle beside it, an
+  edge takes the straight way where its arc would run behind nodes, and a label moves along its line off nodes, lines
+  and other labels.
+- The name of a frame stands at the right when an edge runs through it at the left, and an edge through it stops at
+  the letters.
+- Edges at a circle end at points of their own, on its outline: two edges between two circles run side by side.
+- A drawing that plays once (`loop: false`) lasts until its last step has done what it began, also with `hold: 0`.

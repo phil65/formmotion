@@ -173,6 +173,17 @@ function playCaptions({ says }: Timeline, clock: Clock, { width, height }: Canva
 const backIn = (prop: string) => (prop === 'opacity' ? FADE : isMove(prop) ? 0 : REPAINT)
 
 /** Plays the steps, all in one round. */
+/** When the last thing a step began has come to rest: a step with a short `hold` is over before that. */
+function restsAt({ seen, settings, draws, grows }: Timeline): number {
+  const changes = [...seen.values(), ...[...settings.values()].map((setting) => setting.changes)].flat()
+  return Math.max(
+    0,
+    ...changes.map((change) => change.at + change.ramp),
+    ...[...draws.values()].flat().map((draw) => draw.at + draw.dur),
+    ...grows.map((grow) => grow.at + grow.dur),
+  )
+}
+
 export function playSteps(
   d: Obj,
   timeline: Timeline,
@@ -183,10 +194,10 @@ export function playSteps(
   stage: Stage,
 ): Playing {
   const { sheet, paint } = stage
-  const clock = clockFor(d, timeline.last, stage)
   followEnds(timeline, diagram)
   followNodes(timeline, frames)
   followAnchors(timeline, followers)
+  const clock = clockFor(d, timeline.last, restsAt(timeline), stage)
   playDraws(timeline, clock, stage)
   hideMovedAtEnd(timeline, clock)
   playReturns(timeline, clock, stage)

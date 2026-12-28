@@ -28,7 +28,7 @@ bun scripts/fixtures.ts       # the snapshots in fixtures/drawings and of the ki
   when formhouse fixes something there, take it over.
 - `src/drawing/`: `compile(data)` makes the SVG from the data of a drawing and says what is wrong with them. `compile.ts`
   calls the stages in order: reading (`theme`, `nodes`, `edges`, `specs`, `groups`), placing (`layered` and `route-wires`: the layered layout, for a diagram
-  without `ranks`; `ranks`, `layout`, `detours`, `ports`, `wires`: the nodes as `ranks` writes them; `canvas`, `sides`,
+  without `ranks`; `ranks`, `layout`, `detours`, `ports`, `wires`, `labels`: the nodes as `ranks` writes them; `canvas`, `sides`,
   `self-loops`), shapes (`shapes`, `shape-kinds`, `shape-lines`, `shape-parts`, `path`, `origin`), what can be named (`targets`), motion (`motion`,
   `motion-verbs`: all the time; `steps`, `timeline`, `play-steps`, `reveal`, `clock`: one after another), writing (`sheet`,
   `style`, `write`). The order counts: ids, keyframes and messages come out in the order in which they are made.
