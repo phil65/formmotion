@@ -1,5 +1,5 @@
 /** From the data of a drawing to one animated SVG (CSS and SMIL, no script). */
-import { anchorsOf, hangs } from './anchors.js'
+import { anchorsOf, hangs, type Meetings } from './anchors.js'
 import { widest, type Box, type Sides } from './box.js'
 import { overflow, placeOnCanvas, readSize, type Canvas, type Content } from './canvas.js'
 import { idMaker, type Context } from './context.js'
@@ -20,7 +20,7 @@ import { readSteps } from './steps.js'
 import { diagramTargets, finderOf, opacitiesOf } from './targets.js'
 import { readTheme } from './theme.js'
 import { wiresOfRoutes } from './route-wires.js'
-import { arcsOf, drawWires, lineOfWire } from './wires.js'
+import { drawWires, lineOfWire, type Arc, type Wire } from './wires.js'
 import { writeSvg } from './write.js'
 
 const KEYS = [
@@ -106,15 +106,27 @@ export function compile(d: unknown): Result {
   // what `animate` asks for is written out here: from now on it is steps and motion like any other
   const full = withPreset(d, ranks, diagram, ctx)
   const frames = early ?? readGroups(full, nodes, ctx)
-  const anchors = anchorsOf(diagram, frames)
+  // where the edges meet the nodes, as they stand: a text on a node keeps off them
+  const meetings: Meetings = { at: new Map(), straight: !!early }
+  const meet = (wires: Wire[]) => {
+    meetings.at.clear()
+    for (const { edge, ends } of wires)
+      ends?.forEach((p, i) => {
+        const n = nodes.get(i ? edge.to : edge.from)!
+        meetings.at.set(n, [...(meetings.at.get(n) ?? []), p])
+      })
+  }
+  const anchors = anchorsOf(nodes, frames, meetings)
   const hanging = Array.isArray(full.shapes) && full.shapes.some(hangs)
   /** The rest of the placing, for a drawing of this size: the frames, and what needs room besides nodes and frames. */
   const arrange = (asked: Canvas | undefined, again: boolean, say: Messages) => {
     if (again && early) layered = layOutLayered(d, asked, diagram, early)
     if (!layered) layOut(full, asked, ranks, frames, diagram)
     // the arcs of long edges need room: frames and the drawing grow by it
-    const arcs = layered ? [] : arcsOf(diagram)
-    placeFrames(layered?.loose ?? frames, nodes, arcs, { ...ctx, ...say })
+    const drawn = layered ? wiresOfRoutes(diagram, layered) : drawWires(diagram)
+    const arcs = layered ? [] : drawn.filter((wire): wire is Arc => !!wire.room)
+    meet(drawn)
+    placeFrames(layered?.loose ?? frames, nodes, arcs, !!layered, { ...ctx, ...say })
     const rooms = layered?.rooms ?? arcs.map((arc) => arc.room)
     // the shapes that hang on nodes too: they are drawn once here, only to see how far they reach
     const unseen = { ...newMessages(), paint: ctx.paint, elId: idMaker(d) }
@@ -149,6 +161,7 @@ export function compile(d: unknown): Result {
   said.warnings.forEach(ctx.warn)
   const canvas = placeOnCanvas(full, size, content(), ctx)
   const wires = layered ? wiresOfRoutes(diagram, layered) : drawWires(diagram)
+  meet(wires)
 
   const targets = diagramTargets(nodes, frames, ctx.paint)
   const shapes = drawShapes(full, canvas, targets, anchors, ctx)

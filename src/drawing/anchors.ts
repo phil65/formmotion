@@ -7,12 +7,10 @@
 import type { Box, Point } from './box.js'
 import type { Frame } from './groups.js'
 import { isObj, type Obj } from './input.js'
-import { spanOf } from './layered.js'
 import type { Messages } from './messages.js'
 import { didYouMean } from './nearest.js'
-import type { DiagramNode } from './nodes.js'
+import type { DiagramNode, Nodes } from './nodes.js'
 import { pathText, segmentsOf } from './path.js'
-import type { Diagram } from './ranks.js'
 import { short } from './text.js'
 
 export const SIDES = [
@@ -40,33 +38,38 @@ export interface Anchor {
 /** By the name somebody writes: the id of a node, else the name of a group. */
 export type Anchors = Map<string, Anchor>
 
-/** Between two ends of edges on one side of a node, as the layouts set them. */
-const BETWEEN_ENDS = 16
-
-/**
- * The edges between two ranks end on the sides that look along the flow: on the far side of the node in the earlier
- * rank, on the near side of the other. The ends share out the straight part of the side.
- */
-function endsOf(n: DiagramNode, { nodes, edges, across }: Diagram): (side: string) => number | undefined {
-  const [near, far] = across ? ['left', 'right'] : ['top', 'bottom']
-  const count = new Map<string, number>()
-  for (const { from, to } of edges.values()) {
-    if (from !== n.id && to !== n.id) continue
-    const other = nodes.get(from === n.id ? to : from)!
-    if (other.rank === n.rank) continue
-    const side = other.rank > n.rank ? far : near
-    count.set(side!, (count.get(side!) ?? 0) + 1)
-  }
-  return (side) => {
-    const edgesThere = count.get(side)
-    return edgesThere ? Math.min(((edgesThere - 1) * BETWEEN_ENDS) / 2, spanOf(n, across) / 2) : undefined
-  }
+/** Where the edges meet each node, as they are drawn now: the layouts say it before the shapes are drawn. */
+export interface Meetings {
+  at: Map<DiagramNode, Point[]>
+  /** The edges run straight through the room of a node before they turn (the layered layout). */
+  straight: boolean
 }
 
-export function anchorsOf(diagram: Diagram, frames: Frame[]): Anchors {
+/** What stays free before the corner of a node. */
+const CORNER = 10
+
+/**
+ * How far past the middle of a side the ends of the edges on it lie, towards where a text beside them goes: up on a
+ * left or right side, to the right on a top or bottom one. Nothing when no edge ends on that side. Edges that turn
+ * right at the node fan out over the text: there it counts as far as the corner.
+ */
+function endsOn(n: DiagramNode, meetings: Meetings, side: string): number | undefined {
+  const { x, y, w, h } = n
+  const sideOf = ([px, py]: Point) => {
+    const far = [px - x, x + w - px, py - y, y + h - py].map(Math.abs)
+    return ['left', 'right', 'top', 'bottom'][far.indexOf(Math.min(...far))]
+  }
+  const here = (meetings.at.get(n) ?? []).filter((p) => sideOf(p) === side)
+  if (!here.length) return undefined
+  const level = side === 'left' || side === 'right'
+  const least = meetings.straight ? 0 : Math.max(0, (level ? h : w) / 2 - CORNER)
+  return Math.max(least, ...here.map(([px, py]) => (level ? y + h / 2 - py : px - x - w / 2)))
+}
+
+export function anchorsOf(nodes: Nodes, frames: Frame[], meetings: Meetings): Anchors {
   const anchors: Anchors = new Map()
-  for (const n of diagram.nodes.values())
-    anchors.set(n.id, { el: n.el, box: n, round: n.shape !== 'box', ends: endsOf(n, diagram) })
+  for (const n of nodes.values())
+    anchors.set(n.id, { el: n.el, box: n, round: n.shape !== 'box', ends: (side) => endsOn(n, meetings, side) })
   for (const frame of frames)
     if (!anchors.has(frame.name)) anchors.set(frame.name, { el: frame.el, box: frame.box, round: false })
   return anchors

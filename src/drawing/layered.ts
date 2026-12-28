@@ -8,7 +8,7 @@ import type { DiagramEdge } from './edges.js'
 import { FRAME, type Frame } from './groups.js'
 import { hasCaptions, hasTitle, type Obj } from './input.js'
 import { PAD, sizeNodes } from './layout.js'
-import { isRound, type DiagramNode } from './nodes.js'
+import { isRound, roomOf, type DiagramNode } from './nodes.js'
 import { ranksFromEdges, readingOrder, type Diagram } from './ranks.js'
 import { pastOf } from './self-loops.js'
 import { textWidth } from './text.js'
@@ -41,7 +41,7 @@ export interface Layered {
 }
 
 /** How much of a side the edges may share out: none of the round ends. */
-export function spanOf(n: DiagramNode, across: boolean): number {
+function spanOf(n: DiagramNode, across: boolean): number {
   const side = across ? n.h : n.w
   if (isRound(n)) return 0
   return Math.max(0, n.shape === 'pill' ? (across ? 0 : n.w - n.h) : side - 20)
@@ -73,8 +73,12 @@ function nodeIn(c: CNode, n: DiagramNode, ends: Ends, across: boolean): Box {
   return { x: c.x + (across ? by : 0) - n.w / 2, y: c.y + (across ? 0 : by) - n.h / 2, w: n.w, h: n.h }
 }
 
+/** A room at the end of a node that is shorter than this has no straight piece of an edge: an arrowhead needs it. */
+const STRAIGHT = 16
+
 /**
  * An edge ends at the place of its node: from there it goes straight on to the node, through the room at that end.
+ * Through a short room the end itself moves to the node.
  */
 function reachNode(route: number[], c: CNode, [before, behind]: [number, number], across: boolean, start: boolean) {
   if (!route.length || (!before && !behind)) return
@@ -84,10 +88,48 @@ function reachNode(route: number[], c: CNode, [before, behind]: [number, number]
   const from = route[at + along]!
   const to = Math.abs(from - high) < 0.5 ? high - behind : Math.abs(from - low) < 0.5 ? low + before : from
   if (Math.abs(to - from) < 0.01) return
+  if (Math.abs(to - from) < STRAIGHT) {
+    route[at + along] = to
+    return
+  }
   const point = [route[at]!, route[at + 1]!, across ? 1 : 0]
   point[along] = to
   if (start) route.unshift(...point)
   else route.push(...point)
+}
+
+/** Between the line of a frame and an edge inside it. */
+const CLEAR = 8
+
+/**
+ * The place of a node has the room of its whole rank, so a frame of the layout can hold room that nothing in it takes.
+ * Along the flow each end of a frame comes in by that much: by what the places of its nodes (`cells`) and the frames
+ * inside it reach further than the nodes with their own rooms do, as far as the edges between its nodes (`ways`) and
+ * the length of its name (`least`) let it.
+ */
+function tighten(
+  frames: Frame[],
+  cells: Map<DiagramNode, Box>,
+  ways: (frame: Frame) => Box[],
+  least: (frame: Frame) => number,
+  across: boolean,
+): void {
+  const [pos, len] = across ? (['x', 'w'] as const) : (['y', 'h'] as const)
+  const was = new Map(frames.map((frame) => [frame, { ...frame.box }]))
+  for (const frame of frames.toSorted((a, b) => a.of.length - b.of.length)) {
+    const { of, box } = frame
+    const within = frames.filter((f) => f !== frame && f.of.length < of.length && f.of.every((n) => of.includes(n)))
+    const edges = ways(frame).map((way) => grown(way, { left: CLEAR, right: CLEAR, top: CLEAR, bottom: CLEAR }))
+    const spanOf = (boxes: Box[]) => {
+      const all = [...boxes, ...edges]
+      return [Math.min(...all.map((b) => b[pos])), Math.max(...all.map((b) => b[pos] + b[len]))] as const
+    }
+    const before = spanOf([...of.map((n) => cells.get(n)!), ...within.map((f) => was.get(f)!)])
+    const now = spanOf([...of.map(roomOf), ...within.map((f) => f.box)])
+    const start = box[pos] + Math.max(0, now[0] - before[0])
+    const end = Math.max(box[pos] + box[len] - Math.max(0, before[1] - now[1]), start + least(frame))
+    Object.assign(box, { [pos]: start, [len]: Math.min(end, box[pos] + box[len]) - start })
+  }
 }
 
 /** The frames that lie inside each other or apart: these the layout keeps together, each with its nodes only. */
@@ -268,13 +310,14 @@ export function layOutLayered(d: Obj, size: Canvas | undefined, diagram: Diagram
   sizeNodes(diagram)
   // the nodes of a rank are as wide (or as high) as the largest of them, like in the other layout
   const natural = place(list, kept, diagram, SEPS)
+  const lanes = standingRanks(list, natural, across, true)
   for (const row of standingRanks(list, natural, across)) {
     const side = across ? 'w' : 'h'
     const most = Math.max(...row.map((n) => n[side]))
     for (const n of row) if (!isRound(n)) n[side] = most
   }
   for (const n of list) n.past = pastOf(n, diagram)
-  const ends = endsOf(standingRanks(list, natural, across, true), across)
+  const ends = endsOf(lanes, across)
   const loose = frames.filter((frame) => !kept.includes(frame))
   const room = size && roomIn(d, size, loose.length > 0)
   const placed = room ? fitted(list, kept, diagram, room, ends) : place(list, kept, diagram, SEPS, ends)
@@ -283,6 +326,10 @@ export function layOutLayered(d: Obj, size: Canvas | undefined, diagram: Diagram
     const c = placed.cnodes[list.length + i]!
     Object.assign(frame.box, boxOf(c, c.w, c.h))
   })
+  const cells = new Map(list.map((n, i) => [n, boxOf(placed.cnodes[i]!, placed.cnodes[i]!.w, placed.cnodes[i]!.h)]))
+  const ways = ({ of }: Frame) =>
+    roomsOf(placed.cedges.filter(({ src, dst }) => of.includes(list[src]!) && of.includes(list[dst]!)))
+  tighten(kept, cells, ways, (frame) => (across ? textWidth(frame.label, 12) * 1.15 + 2 * FRAME.left : 0), across)
   const cross = across ? 'y' : 'x'
   const routes = new Map(
     [...edges.values()].map((e, i) => {

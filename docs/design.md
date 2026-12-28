@@ -390,13 +390,22 @@ fits.
 The layered layout keeps the room on all sides. Across the flow the place of a node grows on both sides, so that the
 node stays in its middle. Along the flow (owner 2026-12-28: build it) it grows by what the largest of its rank needs
 before and behind, so the nodes of a rank stay in line, and each edge goes straight on from the end of the place to
-the node (`layered.ts`: `endsOf`, `nodeIn`, `reachNode`); the label of a loop has its room the same way. A text that
-is left to itself on a side where edges end would lie on them: it stands past the last end, above the line beside a
-node and right of it above or below one (`anchors.ts`: `endsOf`, `besideFor`; the ends are counted from the edges
-between ranks, 16 px apart over the straight part of the side). Before that, frames had to grow by themselves for
-what the layout kept no room for (`holdRooms`, with rules for foreign nodes, frames beside and around); with the room
-in the layout the frames of the layout hold it, the same random diagrams give the same numbers without it, and it is
-gone. The price: a note along the flow moves the next rank away by its length.
+the node (`layered.ts`: `endsOf`, `nodeIn`, `reachNode`); the label of a loop has its room the same way. A frame of
+the layout stands around the places of its nodes and so would hold the room of a whole rank: along the flow it comes
+in to what its own nodes take (`tighten`). A text that is left to itself on a side where edges end would lie on them:
+it stands past the last end, above the line beside a node and right of it above or below one (`anchors.ts`: `endsOn`,
+`besideFor`). Where the ends are is read off the wires as they are drawn (`Wire.ends`), before the shapes are; with
+written `ranks` the edges fan out right at the node, so there the text stands at the corner of the side. Before the
+room along the flow, frames had to grow by themselves for what the layout kept no room for (`holdRooms`, with rules
+for foreign nodes, frames beside and around); now the frames of the layout hold it, and only a frame that the layout
+knows nothing of (one that shares some of its nodes with another) still grows side by side where no foreign node
+comes under it (`placeFrames`). The price: a note along the flow moves the next rank away by its length.
+
+Gemini reviewed the room along the flow (`dbb5d87`) and found six faults, all true and fixed: the ranks were read
+after the nodes of a rank got one width, so a wide node joined the wrong rank; a room shorter than an arrowhead bent
+the edge back on itself (the end itself moves there now); where the ends of edges lie was guessed from the ranks and
+was wrong for wide nodes, for edges the layout turns round and for written `ranks` (now read off the wires); a frame
+the layout knows nothing of came over the node above a note; and a frame held the empty room of a note outside it.
 
 Gemini reviewed the first commit and found eight faults. Two were gone with the second commit (a false "too small"
 with nested frames, loose frames over foreign nodes); six were true and are fixed: an inner frame grew out of its outer

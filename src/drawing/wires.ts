@@ -27,6 +27,8 @@ export interface Wire {
   anchor?: 'start' | 'end'
   /** The room an edge takes that goes around nodes: more than the nodes themselves. */
   room?: Box
+  /** Where it meets its two nodes. A loop has none. */
+  ends?: [Point, Point]
 }
 
 /** From this slope on a label above the middle of a line would stand on it. */
@@ -105,7 +107,7 @@ const BACK: Record<Side, Point> = { left: [1, 0], right: [-1, 0], top: [0, 1], b
 function arcWire(edge: DiagramEdge, { side, start, end, apex, label, room }: PlacedArc): Wire {
   const { s, t, head } = endsOf(edge.kind, { start, end, out: AWAY[side], into: BACK[side] })
   const [, c1, c2] = arcCurve(s, t, side, apex)
-  return { edge, d: curveText(s, c1, c2, t), head, side, label, room }
+  return { edge, d: curveText(s, c1, c2, t), head, side, label, room, ends: [start, end] }
 }
 
 /** How far from the middle of the sides an edge begins and ends. */
@@ -138,12 +140,13 @@ function wireOf(edge: DiagramEdge, diagram: Diagram, rooms: Rooms, port?: Port):
     // in its middle the curve is twice as steep as the straight line between its ends
     const slope = (2 * (t[1] - s[1])) / (t[0] - s[0] || 1)
     const falls = slope > 0 === (beside === 'top')
-    return { edge, d, head, label, side: beside, ...(Math.abs(slope) > SLANTED && { anchor: falls ? 'start' : 'end' }) }
+    const anchor = Math.abs(slope) > SLANTED && { anchor: falls ? ('start' as const) : ('end' as const) }
+    return { edge, d, head, label, side: beside, ends: [start, end], ...anchor }
   }
   const label: Point = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2 + bend * 0.75]
   // its middle is nearly level
   const level = Math.abs(aside) > 0.75 * Math.abs(along)
-  return { edge, d, head, label, side: level ? (bend > 0 ? 'bottom' : 'top') : beside }
+  return { edge, d, head, label, side: level ? (bend > 0 ? 'bottom' : 'top') : beside, ends: [start, end] }
 }
 
 /** How wide an edge is drawn. */
@@ -187,6 +190,3 @@ export function drawWires(diagram: Diagram): Wire[] {
 
 /** An edge that goes around nodes, with the room it takes. */
 export type Arc = Wire & { room: Box }
-
-/** The edges that go around nodes, as the nodes stand now. */
-export const arcsOf = (diagram: Diagram): Arc[] => drawWires(diagram).filter((wire): wire is Arc => !!wire.room)

@@ -38,15 +38,35 @@ export function readGroups(d: Obj, nodes: Nodes, ctx: Context): Frame[] {
 
 const meet = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
 
+const EDGES = ['left', 'right', 'top', 'bottom'] as const
+
+/** `box` with one edge moved out to that of `all`. */
+function reaching(box: Box, all: Box, edge: (typeof EDGES)[number]): Box {
+  if (edge === 'left') return { ...box, x: all.x, w: box.x + box.w - all.x }
+  if (edge === 'right') return { ...box, w: all.x + all.w - box.x }
+  if (edge === 'top') return { ...box, y: all.y, h: box.y + box.h - all.y }
+  return { ...box, h: all.y + all.h - box.y }
+}
+
 /**
- * Puts each frame around its nodes with what reaches past them (the layouts keep room for that), and around the arcs
- * of the edges between them.
+ * Puts each frame around its nodes with what reaches past them, and around the arcs of the edges between them.
+ * `loose` are frames that the layout knew nothing of (one that shares only some of its nodes with another): such a
+ * frame holds what reaches past its nodes side by side, and only where no node that is not in it comes under it.
  */
-export function placeFrames(frames: Frame[], nodes: Nodes, arcs: Arc[], { warn }: Context): void {
+export function placeFrames(frames: Frame[], nodes: Nodes, arcs: Arc[], loose: boolean, { warn }: Context): void {
   for (const { name, of, box } of frames) {
     const inside = new Set(of.map((n) => n.id))
     const own = arcs.filter(({ edge }) => inside.has(edge.from) && inside.has(edge.to)).map((arc) => arc.room)
-    Object.assign(box, grown(boxAround([...of.map(roomOf), ...own]), FRAME))
+    const around = (boxes: Box[]) => grown(boxAround([...boxes, ...own]), FRAME)
+    const all = around(of.map(roomOf))
+    Object.assign(box, loose ? around(of) : all)
+    if (loose) {
+      const others = [...nodes.values()].filter((n) => !of.includes(n) && !meet(n, box))
+      for (const edge of EDGES) {
+        const tried = reaching(box, all, edge)
+        if (!others.some((n) => meet(n, tried))) Object.assign(box, tried)
+      }
+    }
     for (const n of nodes.values())
       if (!of.includes(n) && meet(n, box))
         warn(

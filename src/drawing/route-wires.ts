@@ -22,6 +22,10 @@ export function wiresOfRoutes(diagram: Diagram, { routes, anchor }: Layered): Wi
       (atEnd ? arrowhead([path.ex, path.ey], [path.edx, path.edy], 1) : '') +
       (atStart ? arrowhead([path.sx, path.sy], [path.sdx, path.sdy], 1) : '')
     const at: Point = [label[0] + dx, label[1] + dy]
-    return { edge, d: path.d, head, label: at, side: 'top', on: true }
+    const ends: [Point, Point] = [
+      [path.sx, path.sy],
+      [path.ex, path.ey],
+    ]
+    return { edge, d: path.d, head, label: at, side: 'top', on: true, ends }
   })
 }

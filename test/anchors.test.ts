@@ -407,6 +407,45 @@ describe('the room for a shape that hangs on a node', () => {
     ])
   })
 
+  test('keeps off the edges where they really end: a wide node, an edge that the layout turned round', () => {
+    // the two edges leave the wide node far apart: the text begins right of the second
+    const hub = { nodes: { a: 'a wide hub node here', b: 'left branch', c: 'right branch' }, edges: ['a > b', 'a > c'] }
+    const down = made([{ ...note, on: 'a', side: 'bottom' }], { ...hub, dir: 'down', groups: {} }).svg!
+    const last = Number(/id="d-e-a-cp" class="w" d="M([\d.]+),/.exec(down)![1])
+    expect(attrs(down, 'text id', ['x'])).toEqual([last + 6])
+    // b > c arrives from the left here too, below a > b: the text is above both
+    const turned = { edges: ['a > b', 'b > c', 'c > d'], groups: { g: 'a, c' } }
+    const { svg } = made([{ ...note, on: 'b', side: 'left' }], turned)
+    const first = Number(/id="d-e-a-bp" class="w" d="M[\d.]+,([\d.]+)/.exec(svg!)![1])
+    expect(attrs(svg, 'text id', ['y'])).toEqual([first - 5])
+  })
+
+  test('along the flow: ranks stay in line beside wide nodes, and only the rank of the note makes way', () => {
+    const wide = 'a very very long node label in this rank'
+    const one = { nodes: { a: 'a', b: wide, c: { label: 'c', shape: 'circle' }, e: wide }, edges: ['a > c', 'b > e'] }
+    const first = made([{ ...note, on: 'e', side: 'left' }], { ...one, groups: {} }).svg
+    expect(boxOf(first, 'c').x).toBe(boxOf(first, 'e').x)
+    const two = { nodes: { a: 'a', b: wide, c: 'c', d: 'd' }, edges: ['a > c', 'b > d'], groups: {} }
+    const gap = (svg: string | undefined) => boxOf(svg, 'c').x - boxOf(svg, 'a').x - boxOf(svg, 'a').w
+    expect(gap(made([{ ...note, on: 'c', side: 'right' }], two).svg)).toBe(gap(made([], two).svg))
+  })
+
+  test('along the flow: a frame holds the room of its own nodes only, and a short room bends no edge back', () => {
+    const beside = { edges: ['a > b > c', 'a > d > c'], groups: { g: 'b' } }
+    const plain = frameOf(made([], beside).svg, 'g')
+    expect(frameOf(made([{ ...note, on: 'd', side: 'right' }], beside).svg, 'g').w).toBe(plain.w)
+    // the loop of the dot reaches 2 px past it: the edge with an arrowhead there is one straight line
+    const dot = { nodes: { a: { shape: 'dot' }, b: 'b' }, edges: ['a > a', 'a <> b'], groups: {} }
+    expect(made([], dot).svg).toMatch(/id="d-e-a-bp" class="w" d="M[\d.]+,[\d.]+L[\d.]+,[\d.]+"/)
+  })
+
+  test('a frame that shares only some nodes with another stays off the node above a note', () => {
+    const shared = { edges: ['a > c', 'a > b', 'b > d'], groups: { g1: 'a, b, c', g2: 'b, d' } }
+    const { svg, warnings } = made([{ ...note, on: 'b', side: 'top' }], shared)
+    expect(warnings).toEqual([])
+    expect(frameOf(svg, 'g2').y).toBeGreaterThanOrEqual(boxOf(svg, 'c').y + boxOf(svg, 'c').h)
+  })
+
   test('is kept beside a dot that stands right before its node', () => {
     const start = { nodes: { start: { shape: 'dot' } }, edges: ['start > api'], groups: {}, ranks: ['start', 'api'] }
     const x = (svg: string | undefined) => boxOf(svg, 'api').x
