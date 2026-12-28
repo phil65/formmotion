@@ -45,24 +45,28 @@ function playDraws(timeline: Timeline, clock: Clock, sheet: Sheet): void {
 }
 
 /** What moved or grew fades out at the end of a loop and is back in place when the next one starts. */
-function playReturns({ moved, grows, seen, settings }: Timeline, clock: Clock, sheet: Sheet): void {
+function playReturns({ moved, grows, seen, settings }: Timeline, clock: Clock, { sheet, opacityOf }: Stage): void {
   if (!clock.loop) return
   const { total } = clock
   const [here, gone] = [short((0.3 / total) * 100), short(((total - FADE) / total) * 100)]
   for (const el of new Set([...moved, ...grows.map((g) => g.fader)]))
     if (!seen.has(el) && !settings.has(settingKey(el, 'opacity')))
-      sheet.play(el, `0%{opacity:0}${here}%,${gone}%{opacity:1}100%{opacity:0}`, timing(clock, 'linear'))
+      sheet.play(el, `0%{opacity:0}${here}%,${gone}%{opacity:${opacityOf(el)}}100%{opacity:0}`, timing(clock, 'linear'))
 }
 
-function playSeen({ seen }: Timeline, clock: Clock, sheet: Sheet): void {
+function playSeen({ seen }: Timeline, clock: Clock, { sheet, opacityOf }: Stage): void {
   for (const [el, changes] of seen) {
-    const sorted = [...changes].sort((a, b) => a.at - b.at)
+    // a shape that is written as unseen is one to be shown
+    const full = Number(opacityOf(el)) === 0 ? '1' : opacityOf(el)
+    const sorted = changes
+      .map((change) => (change.value === '1' ? { ...change, value: full } : change))
+      .sort((a, b) => a.at - b.at)
     const [first, last] = [sorted[0]!.value, sorted.at(-1)!.value]
     // there from the start and hidden at the end: it comes back at the start of the next round, not before
     const keyframes =
       clock.loop && first === '0' && last === '0'
-        ? track('opacity', '0', [{ at: 0, value: '1', ramp: 0.3 }, ...sorted], clock, true)
-        : track('opacity', first === '1' ? '0' : '1', sorted, clock)
+        ? track('opacity', '0', [{ at: 0, value: full, ramp: 0.3 }, ...sorted], clock, true)
+        : track('opacity', first === '0' ? full : '0', sorted, clock)
     sheet.play(el, keyframes, timing(clock))
   }
 }
@@ -156,8 +160,8 @@ export function playSteps(
   const clock = clockFor(d, timeline.last, stage)
   showWithNodes(timeline, diagram, frames)
   playDraws(timeline, clock, sheet)
-  playReturns(timeline, clock, sheet)
-  playSeen(timeline, clock, sheet)
+  playReturns(timeline, clock, stage)
+  playSeen(timeline, clock, stage)
   playBorders(timeline, clock, sheet, paint)
   for (const grow of timeline.grows) playGrow(grow, clock, sheet)
   for (const { el, prop, initial, changes } of timeline.settings.values())

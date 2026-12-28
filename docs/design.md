@@ -128,12 +128,12 @@ Each is to be fixed with a test, one at a time; a fix changes snapshots, so look
 | `size: big` was ignored silently when there are nodes | fixed: everything but two numbers above 0 is an error |
 | A second edge between the same two nodes was dropped with its label, without a message | fixed: an error when something would get lost (another label, look or kind); the same edge again is fine |
 | A node colour that is a CSS name (`tomato`) gave an invalid fill, `red/x` gave `#f85149NaN` | fixed: what is no hex colour is made less opaque with `color-mix`; a bad opacity is an error |
+| `show` on a shape with `opacity: 0.4` brought it to 1 | fixed: every step starts from and comes back to its own opacity (0 counts as hidden until `show`) |
 
 Found while the compiler was split (tried on the original, not fixed):
 
 - Two elements can get the same id: nodes `a` and `ar` both give `d-ar` (the suffixes for a node's rect, wires and
   heads are not known to the id maker); a shape with id `dot1` meets the dot of a `flow` step.
-- `show` on a shape with `opacity: 0.4` brings it to 1.
 - `rotate` on `line` and `path` is ignored without a message.
 - `draw` twice on one thing: only the last counts. `draw` plus `dash` on one path: two dash rules that do not fit.
 - `blink` or `flash` on something that `show` or `hide` also controls: both animate opacity, the later one wins.

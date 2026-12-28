@@ -49,6 +49,7 @@ function targetOf(s: Obj, kind: ShapeKind, el: string, drawn: Drawn, tfEl: strin
     box,
     pathEl,
     dashed: s.dash !== undefined && s.dash !== false,
+    opacity: s.opacity === undefined ? undefined : String(s.opacity),
     base: { fill: paint(fill), stroke: paint(s.stroke ?? (isLine ? 'line' : 'none')) },
   }
 }

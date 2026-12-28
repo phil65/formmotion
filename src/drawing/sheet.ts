@@ -32,6 +32,8 @@ export class Sheet {
 /** What motion and steps work with. */
 export interface Stage extends Context {
   find: Finder
+  /** An element's own opacity: 1 unless somebody wrote another one. */
+  opacityOf: (el: string) => string
   sheet: Sheet
 }
 

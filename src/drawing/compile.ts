@@ -13,7 +13,7 @@ import { rankNodes, readDirection, type Diagram } from './ranks.js'
 import { drawShapes } from './shapes.js'
 import { Sheet, type Stage } from './sheet.js'
 import { readSteps } from './steps.js'
-import { diagramTargets, finderOf } from './targets.js'
+import { diagramTargets, finderOf, opacitiesOf } from './targets.js'
 import { readTheme } from './theme.js'
 import { drawWires } from './wires.js'
 import { writeSvg } from './write.js'
@@ -74,7 +74,7 @@ export function compile(d: unknown): Result {
   const shapes = drawShapes(d, canvas, targets, ctx)
 
   const sheet = new Sheet()
-  const stage: Stage = { ...ctx, find: finderOf(targets, edges, ctx), sheet }
+  const stage: Stage = { ...ctx, find: finderOf(targets, edges, ctx), opacityOf: opacitiesOf(targets), sheet }
   const timeline = readSteps(d, stage)
   const seconds = timeline ? playSteps(d, timeline, diagram, frames, canvas, stage) : 0
   playMotion(d, stage)

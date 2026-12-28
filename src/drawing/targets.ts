@@ -22,6 +22,8 @@ export interface Target {
   dashed?: boolean
   /** The colours it has at the start. */
   base?: { fill: string; stroke: string }
+  /** Its own opacity, when somebody gave it one. */
+  opacity?: string
 }
 /** By the id somebody wrote. The order counts: patterns and messages follow it. */
 export type Targets = Map<string, Target>
@@ -40,6 +42,12 @@ export function diagramTargets(nodes: Nodes, frames: Frame[], paint: Paint): Tar
   for (const frame of frames)
     if (!targets.has(frame.name)) targets.set(frame.name, { kind: 'frame', el: frame.el, box: frame.box })
   return targets
+}
+
+/** How opaque an element is while it is there. */
+export function opacitiesOf(targets: Targets): (el: string) => string {
+  const own = new Map([...targets.values()].map(({ el, opacity }) => [el, opacity]))
+  return (el) => own.get(el) ?? '1'
 }
 
 export const wireEl = (edge: DiagramEdge) => `${edge.el}p`

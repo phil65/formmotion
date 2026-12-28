@@ -153,3 +153,32 @@ describe('colours', () => {
     expect(node('red', { accent: 'blue/x' }).errors).toEqual(said('blue/x'))
   })
 })
+
+/** The keyframes of the first animation of an element, as [percent, declarations]. */
+function framesOf(svg: string | undefined, el: string, nth = 0): [number, string][] {
+  const rule = new RegExp(`#${el}\\{animation:([^;]*)`).exec(svg ?? '')?.[1] ?? ''
+  const name = [...rule.matchAll(/\b(k\d+) /g)][nth]?.[1]
+  const body = new RegExp(`@keyframes ${name}\\{((?:[^{}]*\\{[^}]*\\})*)`).exec(svg ?? '')?.[1] ?? ''
+  return [...body.matchAll(/([^{}]*)\{([^}]*)\}/g)].flatMap(([, at, what]) =>
+    at!.split(',').map((part): [number, string] => [Number.parseFloat(part), what!]),
+  )
+}
+const valuesOf = (svg: string | undefined, el: string) => framesOf(svg, el).map(([, what]) => what)
+
+describe('a shape with an opacity of its own', () => {
+  const played = (opacity: number, steps: unknown[]) =>
+    compile({ version: 0, size: [200, 100], shapes: [{ rect: [10, 10, 50, 50], id: 'a', opacity }], steps }).svg
+
+  test('comes back to it with show, and goes from it with hide, move and set', () => {
+    expect(valuesOf(played(0.4, [{ show: 'a' }]), 'd-a')).toContain('opacity:0.4')
+    for (const step of [{ show: 'a' }, { hide: 'a' }, { move: { a: [9, 0] } }, { set: { a: { opacity: 0.2 } } }]) {
+      const values = valuesOf(played(0.4, [step]), 'd-a')
+      expect(values.length).toBeGreaterThan(2)
+      expect(values).not.toContain('opacity:1')
+    }
+  })
+
+  test('that is 0 is only hidden until show', () => {
+    expect(valuesOf(played(0, [{ show: 'a' }]), 'd-a')).toContain('opacity:1')
+  })
+})
