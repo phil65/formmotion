@@ -1,0 +1,16 @@
+kind: waterfall
+theme: auto
+accent: orange
+unit: s
+tick: 30
+to: 150
+play: 3
+loop: false
+rows: |
+  checkout: 0 4
+  install: 4 38
+  lint: 42..61
+  test: 42..118
+    unit: fast: 42 20
+    e2e: 62 56
+  deploy: 118 0

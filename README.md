@@ -7,7 +7,7 @@ drawn frame by frame.
 
 ```bash
 bun src/cli.ts guide                         # what can be written: format, clips, and the kinds
-bun src/cli.ts login.draw.yaml -o login.svg  # a drawing as data, or `kind: sequence` with a few lines
+bun src/cli.ts login.draw.yaml -o login.svg  # a drawing as data, or a kind (`sequence`, `waterfall`) with a few lines
 bun src/cli.ts intro.clip.js                 # a clip: frame(t) gives one SVG; writes a page that plays it
 ```
 

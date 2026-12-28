@@ -1,0 +1,18 @@
+kind: waterfall
+title: Request trace
+unit: ms
+size: [900, 480]
+animate: true
+rows: |
+  GET /orders: 0 800
+    auth: 20 90
+      parse token: 30 30
+      load user: 65 40
+    list orders: 120 330
+      query: 130 180
+      map rows: 315 45
+      cache write: 365 75
+    prices: 460 210
+      fetch rates: 470 150
+      convert: 625 40
+    render: 680 110

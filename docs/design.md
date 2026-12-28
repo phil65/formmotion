@@ -42,7 +42,7 @@ every kind costs what `sequence` cost to write (28 610). Both are borrowed from 
 | --- | --- | --- | --- | --- |
 | `sequence` (there) | 2 | about 5 300 | 6 uses | |
 | `flow`: nodes, edges, groups; dots that flow, or steps (there, as `animate` in the format) | 3 to 4 | about 1 900 | about 15 | a script is already cheap here |
-| waterfall / timeline | 1 | about 4 200 | about 7 | one example |
+| `waterfall`: bars on one axis, nested rows; a timeline too (there) | 1 | about 4 200 | about 7 | one example |
 | `states`, as an extension of `flow` (there: `animate: {walk}`) | 1 | about 2 100 | about 14 | self-loops and opposite arrows are where the trial format failed |
 | `chart`: bars, lines | 2 | about 1 300 | about 21 | worth it for a consistent look, not for tokens |
 | `race`: a table over time, for clips | 1 | about 5 400 | about 5 | rare |
@@ -80,8 +80,12 @@ dashed line that draws itself has no standard recipe (four files, four workaroun
 Steps 1 to 8 below and the writers' guides of step 9: the sandbox, the trial's compiler with every file agents wrote as
 a fixture (byte for byte), split into short modules (38 files, the longest about 200 lines), kinds in the package and beside
 a drawing, `measure` and `wrap`, clips with their page and video, the command with `guide`. The faults known from the trial
-are fixed (the last, node positions for shapes, with `on` and names as points); the ones seen since are
-listed below. Of step 10, `animate` stands for the kinds `flow` and `states`. Next: the next kind (waterfall / timeline).
+are fixed (the last, node positions for shapes, with `on` and names as points; Gemini reviewed it and found five
+faults, all true and fixed: `on` together with a name moved a point twice, a pivot did not count from the node, a
+shape that a step grows was hidden by its node, shapes in one group shared their nodes, and a text on an unknown name
+got a second error); the ones seen since are
+listed below. Of step 10, `animate` stands for the kinds `flow` and `states`, and `waterfall` is there (not measured with a writer
+yet). Next: a run that shows whether writers take `on` and `waterfall` from the guides alone.
 
 The split was held against the original on 5 624 hand-written drawings (every line of both reached) and 60 000 mutated
 ones: same SVG, same errors and warnings. Two things were dropped as dead code (an unused helper, an unused field).

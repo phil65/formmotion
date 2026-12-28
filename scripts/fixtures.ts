@@ -5,7 +5,7 @@ import { expected, fixtures, made } from '../test/fixtures.js'
 
 const FOLDER = join(import.meta.dir, '..', 'fixtures')
 
-for (const fixture of ['drawings', 'sequence'].flatMap(fixtures)) {
+for (const fixture of ['drawings', 'sequence', 'waterfall'].flatMap(fixtures)) {
   const then = expected(fixture)
   const now = await made(fixture)
   const parts = [

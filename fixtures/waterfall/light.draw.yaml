@@ -1,0 +1,8 @@
+kind: waterfall
+theme: light
+width: 640
+values: false
+rows:
+  - Python 3.12: [2023.75, 5]
+  - Python 3.13: [2024.75, 5]
+  - Python 3.14 with a long name: [2025.75, 5]

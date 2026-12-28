@@ -86,7 +86,7 @@ describe('formmotion on the command line', () => {
     expect((await call('guide', 'sequence')).out).toContain('kind: sequence')
     expect(await call('guide', 'nothing')).toMatchObject({
       code: 1,
-      err: 'error: there is no guide "nothing"; there are: format, clips, sequence',
+      err: 'error: there is no guide "nothing"; there are: format, clips, sequence, waterfall',
     })
   })
 

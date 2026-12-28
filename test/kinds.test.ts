@@ -33,7 +33,7 @@ describe('the kinds of the package', () => {
 describe('a file that names a kind', () => {
   test('is told which kinds there are when it names none of them', async () => {
     const { message } = await wrong('kind: sequenz\nmessages: []')
-    expect(message).toContain('there is no kind "sequenz"; the kinds are: sequence')
+    expect(message).toContain('there is no kind "sequenz"; the kinds are: sequence, waterfall')
   })
 
   test.each(['../../elsewhere/secret', 'a/b', '.hidden', '__proto__', ''])(
@@ -90,5 +90,135 @@ describe('measure and wrap, called by a program', () => {
   test('take null for no options', async () => {
     const text = 'export default () => ({ wide: measure("ab", 10, null), lines: wrap("a b", 100, 10, null) })'
     expect(await drawingOf({ name: 'a.draw.ts', text })).toEqual({ wide: measure('ab', 10), lines: ['a b'] })
+  })
+})
+
+describe('kind: waterfall', () => {
+  interface Shape {
+    text?: string
+    group?: Shape[]
+    id?: string
+  }
+  interface Text {
+    text: string
+    at: [number, number]
+  }
+  interface Bar {
+    rect: [number, number, number, number]
+    poly: number[][]
+    fill: string
+  }
+  const made = async (
+    rest: string,
+    rows = '  all: 0 800\n    part: 100 300\n      deep: 150..250 red\n  done: 800 0',
+  ) =>
+    (await drawingOf({ name: 'a.draw.yaml', text: `kind: waterfall\n${rest}\nrows: |\n${rows}` })) as {
+      size: number[]
+      shapes: Shape[]
+      steps?: object[]
+      motion?: { anim: string }[]
+      loop?: number | false
+    }
+  const says = async (rest: string, rows?: string) => {
+    try {
+      await made(rest, rows)
+    } catch (error) {
+      return (error as Error).message
+    }
+    throw new Error('it ran')
+  }
+  const texts = (shapes: Shape[]): Text[] =>
+    shapes.flatMap((s) => (s.group ? texts(s.group) : s.text ? [s as Text] : []))
+  const bars = (shapes: Shape[]): Bar[] =>
+    shapes.flatMap((s) => (s.group ? bars(s.group) : s.id?.startsWith('bar') ? [s as unknown as Bar] : []))
+
+  test('nests rows by how far they are indented: the name stands further right, the bar has the colour of its level', async () => {
+    const { shapes } = await made('unit: ms')
+    const names = texts(shapes).filter((t) => ['all', 'part', 'deep', 'done'].includes(t.text))
+    expect(names.map((t) => t.at[0])).toEqual([32, 46, 60, 32])
+    expect(bars(shapes).map((b) => b.fill)).toEqual(['accent', 'purple', 'red', 'accent'])
+  })
+
+  test('draws each bar from its start over its length, on an axis with round steps', async () => {
+    const { shapes } = await made('unit: ms')
+    const [all, part, deep, done] = bars(shapes) as [Bar, Bar, Bar, Bar]
+    const perUnit = all.rect[2] / 800
+    expect(part.rect[0] - all.rect[0]).toBeCloseTo(100 * perUnit, 0)
+    expect(part.rect[2]).toBeCloseTo(300 * perUnit, 0)
+    expect(deep.rect[2]).toBeCloseTo(100 * perUnit, 0)
+    // no length: a moment
+    expect(done.poly).toHaveLength(4)
+    const said = texts(shapes).map((t) => t.text)
+    expect(said.filter((t) => t.endsWith(' ms'))).toEqual([
+      '0 ms',
+      '200 ms',
+      '400 ms',
+      '600 ms',
+      '800 ms',
+      '800 ms',
+      '300 ms',
+      '100 ms',
+    ])
+  })
+
+  test('says a length right of its bar, and inside the one that reaches the end of the axis', async () => {
+    const { shapes } = await made('unit: ms')
+    const last = (text: string) => texts(shapes).findLast((t) => t.text === text)!
+    expect(last('800 ms')).toMatchObject({ anchor: 'end', fill: 'bg' })
+    const bar = bars(shapes)[1]!.rect
+    expect(last('300 ms').at[0]).toBeGreaterThan(bar[0] + bar[2])
+    expect(texts((await made('values: false')).shapes).map((t) => t.text)).not.toContain('300')
+  })
+
+  test('takes tick, from and to for the axis, and a name with a colon in it', async () => {
+    const { shapes } = await made('tick: 5\nfrom: 2020\nto: 2030', '  unit: fast: 2021..2024')
+    const said = texts(shapes).map((t) => t.text)
+    expect(said).toEqual(['2020', '2025', '2030', 'unit: fast', '3'])
+  })
+
+  test('takes a list too, with the level as a third number', async () => {
+    const text = 'kind: waterfall\nrows:\n  - all: [0, 10]\n  - part: [2, 3, 1]\n  - other: 4 5 green'
+    const { shapes } = (await drawingOf({ name: 'a.draw.yaml', text })) as { shapes: Shape[] }
+    expect(bars(shapes).map((b) => b.fill)).toEqual(['accent', 'purple', 'green'])
+  })
+
+  test('is as high as its rows need, or as it is told', async () => {
+    expect((await made('')).size).toEqual([900, 24 + 24 + 4 * 28 + 28])
+    expect((await made('title: T\nsize: [700, 400]')).size).toEqual([700, 400])
+  })
+
+  test('replays at constant speed: a bar grows from its start for its length, its text comes when it is complete', async () => {
+    const { steps, motion, loop } = await made('play: 4\nend: 1')
+    expect(loop).toBe(6)
+    expect(steps).toContainEqual({ at: 0.5, grow: 'bar1', from: 'left', dur: 1.5, ease: 'linear' })
+    expect(steps).toContainEqual({ at: 2, show: 'value1', dur: 0.25 })
+    expect(steps).toContainEqual({ at: 4, show: 'bar3' })
+    expect(motion!.map((m) => m.anim)).toEqual(['sweep', 'trace'])
+    const once = await made('animate: true\nloop: false')
+    expect(once.loop).toBe(false)
+    expect(once.motion!.map((m) => m.anim)).toEqual(['sweep'])
+    expect((await made('')).steps).toBeUndefined()
+  })
+
+  test.each([
+    ['', '  no numbers here', 'row 1 (no numbers here): no ": " in it; write "name: start duration"'],
+    ['', '  a: 3 x', 'row 1 (a): "3 x" is no start and duration'],
+    ['', '  a: 9..3', 'row 1 (a): it ends before it starts'],
+    ['', '  a: 1 2 red 4', 'row 1 (a): "1 2 red 4" is no start and duration'],
+    ['to: 500', undefined, 'the rows go from 0 to 800, the axis from 0 to 500; widen from / to or leave them out'],
+    ['tick: 1', undefined, 'tick: 1 gives more than 40 grid lines'],
+    ['size: [900, 90]', undefined, 'size: too low for 4 rows; height at least 140, or write only "width: 900"'],
+    ['width: 150', undefined, 'width 150 is too small for these names'],
+    ['bars: 3', undefined, 'unknown key bars; a waterfall has title, rows'],
+    ['animate: 4', undefined, 'animate: write true or false; the seconds of the replay are "play"'],
+    ['loop: 2\nend: 2', undefined, 'loop: 2 s is too short; loop = play + end + 1'],
+    ['play: 2\nend: 2\nloop: 9', undefined, 'give two of play, end and loop'],
+  ])('says what to write: %s %s', async (rest, rows, message) => {
+    expect(await says(rest, rows)).toContain(message)
+  })
+
+  test('says that there are no rows', async () => {
+    const error = await wrong('kind: waterfall\nrows: 3')
+    expect(error.message).toContain('rows: write "name: start duration"')
   })
 })

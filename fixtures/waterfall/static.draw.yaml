@@ -1,0 +1,11 @@
+kind: waterfall
+title: Launch plan
+unit: weeks
+rows: |
+  Research: 0 3
+  Design: 2..6
+    Wireframes: 2 2
+    Visual design: 4 2
+  Build: 5 7 green
+  Beta: 12 0
+  Launch: 14 0 red

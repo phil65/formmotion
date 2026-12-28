@@ -18,7 +18,7 @@ bun run kinds                 # src/kinds.ts again from kinds/ (a test fails whe
 bun src/cli.ts file.draw.yaml # one drawing: --check writes nothing, -o names the SVG
 bun src/cli.ts file.clip.js   # one clip: a page that plays it; then the two lines it prints (framesheet, the video)
 bun scripts/clips.ts          # the snapshots in fixtures/clips again
-bun scripts/fixtures.ts       # the snapshots in fixtures/drawings and fixtures/sequence again; says which changed
+bun scripts/fixtures.ts       # the snapshots in fixtures/drawings and of the kinds (fixtures/sequence, …) again; says which changed
 ```
 
 ## Layout

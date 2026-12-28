@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 324" width="900" height="324" role="img" aria-label="Launch plan">
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.t{font-size:20px;font-weight:600;fill:#e6edf3}</style>
+<rect x=".5" y=".5" width="899" height="323" rx="14" style="fill:#0d1117;stroke:#30363d"/>
+<text class="t" x="32" y="52">Launch plan</text>
+<path d="M147 96L147 296" style="fill:none;stroke:#4b5563;stroke-width:1.5"/>
+<text x="147" y="90" style="fill:#8b949e;font-size:11px;text-anchor:middle">0 weeks</text>
+<path d="M248 96L248 296" style="fill:none;stroke:#4b5563;stroke-width:1.5"/>
+<text x="248" y="90" style="fill:#8b949e;font-size:11px;text-anchor:middle">2 weeks</text>
+<path d="M349 96L349 296" style="fill:none;stroke:#4b5563;stroke-width:1.5"/>
+<text x="349" y="90" style="fill:#8b949e;font-size:11px;text-anchor:middle">4 weeks</text>
+<path d="M450 96L450 296" style="fill:none;stroke:#4b5563;stroke-width:1.5"/>
+<text x="450" y="90" style="fill:#8b949e;font-size:11px;text-anchor:middle">6 weeks</text>
+<path d="M551 96L551 296" style="fill:none;stroke:#4b5563;stroke-width:1.5"/>
+<text x="551" y="90" style="fill:#8b949e;font-size:11px;text-anchor:middle">8 weeks</text>
+<path d="M652 96L652 296" style="fill:none;stroke:#4b5563;stroke-width:1.5"/>
+<text x="652" y="90" style="fill:#8b949e;font-size:11px;text-anchor:middle">10 weeks</text>
+<path d="M753 96L753 296" style="fill:none;stroke:#4b5563;stroke-width:1.5"/>
+<text x="753" y="90" style="fill:#8b949e;font-size:11px;text-anchor:middle">12 weeks</text>
+<path d="M854 96L854 296" style="fill:none;stroke:#4b5563;stroke-width:1.5"/>
+<text x="854" y="90" style="fill:#8b949e;font-size:11px;text-anchor:middle">14 weeks</text>
+<text x="32" y="118.6" style="fill:#e6edf3;font-size:13px;font-weight:600">Research</text>
+<text x="32" y="146.6" style="fill:#e6edf3;font-size:13px;font-weight:600">Design</text>
+<text x="46" y="174.6" style="fill:#8b949e;font-size:13px">Wireframes</text>
+<text x="46" y="202.6" style="fill:#8b949e;font-size:13px">Visual design</text>
+<text x="32" y="230.6" style="fill:#e6edf3;font-size:13px;font-weight:600">Build</text>
+<text x="32" y="258.6" style="fill:#e6edf3;font-size:13px;font-weight:600">Beta</text>
+<text x="32" y="286.6" style="fill:#e6edf3;font-size:13px;font-weight:600">Launch</text>
+<rect id="d-bar0" x="147" y="105.5" width="151.5" height="17" rx="3" style="fill:#58a6ff"/>
+<g id="d-value0"><rect x="301.5" y="106.5" width="55.8" height="15" style="fill:#0d1117"/><text x="304.5" y="118.2" style="fill:#8b949e;font-size:12px">3 weeks</text></g>
+<rect id="d-bar1" x="248" y="133.5" width="202" height="17" rx="3" style="fill:#58a6ff"/>
+<g id="d-value1"><rect x="453" y="134.5" width="55.8" height="15" style="fill:#0d1117"/><text x="456" y="146.2" style="fill:#8b949e;font-size:12px">4 weeks</text></g>
+<rect id="d-bar2" x="248" y="161.5" width="101" height="17" rx="3" style="fill:#bc8cff"/>
+<g id="d-value2"><rect x="352" y="162.5" width="55.8" height="15" style="fill:#0d1117"/><text x="355" y="174.2" style="fill:#8b949e;font-size:12px">2 weeks</text></g>
+<rect id="d-bar3" x="349" y="189.5" width="101" height="17" rx="3" style="fill:#bc8cff"/>
+<g id="d-value3"><rect x="453" y="190.5" width="55.8" height="15" style="fill:#0d1117"/><text x="456" y="202.2" style="fill:#8b949e;font-size:12px">2 weeks</text></g>
+<rect id="d-bar4" x="399.5" y="217.5" width="353.5" height="17" rx="3" style="fill:#3fb950"/>
+<g id="d-value4"><rect x="756" y="218.5" width="55.8" height="15" style="fill:#0d1117"/><text x="759" y="230.2" style="fill:#8b949e;font-size:12px">7 weeks</text></g>
+<polygon id="d-bar5" points="753 244.5 762.5 254 753 263.5 743.5 254" style="fill:#58a6ff"/>
+<polygon id="d-bar6" points="854 272.5 863.5 282 854 291.5 844.5 282" style="fill:#f85149"/>
+</svg>

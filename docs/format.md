@@ -16,7 +16,8 @@ It prints `ok …` with the size and how long to look at it, or errors that say 
   `measure(text, size, {bold, font: 'mono'})` for the width of a text in px (an estimate, rather too wide) and
   `wrap(text, max, size)` for its lines.
 - A file that begins with `kind: name` holds only the data of one type of graphic, and the kind makes the drawing:
-  `formmotion guide` lists the kinds. Take one whenever it fits: it is far less to write.
+  `formmotion guide` lists the guides, one for each kind (`sequence`, `waterfall`). Take a kind whenever it fits: it
+  is far less to write.
 
 ## Diagrams: nodes and edges, no coordinates
 
@@ -112,7 +113,8 @@ shapes:
 `side`: `center` (default), `left`, `right`, `top`, `bottom`, `top left`, `top right`, `bottom left`, `bottom right`.
 `on` works for every kind of shape; a text on a node needs no `at` and begins at a right side, ends at a left one. The
 drawing keeps room for such shapes, and in `steps` and with `animate` each comes and goes with its node unless a step
-names it. Not inside a group that has `at` or `on` (write it on the group), and not inside path data.
+shows, hides, draws or grows it. One shape takes `on` or names as points, not both. Not inside a group that has `at` or
+`on` (write it on the group), and not inside path data.
 
 ## Motion: all the time
 

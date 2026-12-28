@@ -37,3 +37,5 @@
 - Shapes can hang on a node or a group: `on: api, side: right` moves a shape there (its numbers count from that point),
   and `api.right` or `api.right 8 4` is a point wherever one is written. The drawing keeps room for them, and they
   come and go with their node in steps.
+- `kind: waterfall`: bars on one axis from `name: start duration` lines, nested rows indented; a request trace, a plan
+  or a timeline, replayed with a line that sweeps across when `animate: true`.
