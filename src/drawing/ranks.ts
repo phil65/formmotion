@@ -34,20 +34,41 @@ function givenRanks(given: unknown[], nodes: Nodes, ctx: Context): DiagramNode[]
   return ranks
 }
 
-/** Each node one rank behind the last of those that point at it; an edge that closes a circle does not count. */
-function ranksFromEdges(nodes: Nodes, edges: Edges): DiagramNode[][] {
+/**
+ * For each node those that point at it, without the edges that close a circle: the ones that lead back to a node the
+ * walk came through. The walk begins where nothing points at, then goes on in the order the nodes were written, so a
+ * circle is cut where its reader would say it ends.
+ */
+function comesBefore(nodes: Nodes, edges: Edges): Map<string, string[]> {
+  const after = new Map<string, string[]>()
+  const pointedAt = new Set<string>()
+  for (const { from, to } of edges.values()) {
+    after.set(from, [...(after.get(from) ?? []), to])
+    if (from !== to) pointedAt.add(to)
+  }
   const before = new Map<string, string[]>()
-  for (const e of edges.values()) before.set(e.to, [...(before.get(e.to) ?? []), e.from])
+  const state = new Map<string, 'open' | 'done'>()
+  const walk = (id: string): void => {
+    state.set(id, 'open')
+    for (const to of after.get(id) ?? []) {
+      if (state.get(to) === 'open') continue
+      before.set(to, [...(before.get(to) ?? []), id])
+      if (!state.has(to)) walk(to)
+    }
+    state.set(id, 'done')
+  }
+  const ids = [...nodes.keys()]
+  for (const id of [...ids.filter((id) => !pointedAt.has(id)), ...ids]) if (!state.has(id)) walk(id)
+  return before
+}
+
+/** Each node one rank behind the last of those that point at it. */
+function ranksFromEdges(nodes: Nodes, edges: Edges): DiagramNode[][] {
+  const before = comesBefore(nodes, edges)
   const known = new Map<string, number>()
-  const open = new Set<string>()
   const rankOf = (id: string): number => {
-    if (known.has(id)) return known.get(id)!
-    if (open.has(id)) return -1
-    open.add(id)
-    const rank = Math.max(-1, ...(before.get(id) ?? []).map(rankOf)) + 1
-    open.delete(id)
-    known.set(id, rank)
-    return rank
+    if (!known.has(id)) known.set(id, Math.max(-1, ...(before.get(id) ?? []).map(rankOf)) + 1)
+    return known.get(id)!
   }
   const ranks: DiagramNode[][] = []
   for (const n of nodes.values()) (ranks[rankOf(n.id)] ??= []).push(n)
