@@ -1,0 +1,58 @@
+{
+  "name": "formmotion",
+  "version": "0.0.0",
+  "description": "Graphics and clips as data: a small file becomes an animated SVG or a clip",
+  "license": "MIT",
+  "engines": {
+    "bun": ">=1.5"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && bun build src/index.ts --outdir dist --root src --target browser --format esm --packages external --dts",
+    "typecheck": "bun check --no-script",
+    "lint": "bun lint --no-script --max-warnings=0 src test",
+    "fmt": "bun fmt --no-script src test",
+    "fmt:check": "bun fmt --no-script --check src test",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "psychoscript": "^0.21.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0"
+  },
+  "keywords": [
+    "svg",
+    "animation",
+    "diagram",
+    "video",
+    "agent",
+    "declarative"
+  ],
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "lib": [
+      "es2023",
+      "dom",
+      "dom.iterable"
+    ]
+  }
+}
