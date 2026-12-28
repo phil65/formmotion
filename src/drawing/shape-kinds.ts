@@ -120,6 +120,7 @@ function group(s: Obj, place: Place): Drawn {
   const transform = [turn, move].filter(Boolean).join(' ')
   const attr = transform && !el ? ` transform="${transform}"` : ''
   const style = s.opacity === undefined ? '' : ` style="opacity:${s.opacity}"`
+  noLook(s, place, 'on the shapes inside')
   return {
     box,
     // not known when the size of a part is not
@@ -129,9 +130,21 @@ function group(s: Obj, place: Place): Drawn {
   }
 }
 
+/** The keys for the look of one shape do nothing on something made of several: better said than left out silently. */
+function noLook(s: Obj, { err, where }: Place, write: string): void {
+  const given = ['fill', 'stroke', 'width', 'dash', 'cap'].filter((key) => s[key] !== undefined)
+  if (given.length)
+    err(
+      `${where}: ${given.join(', ')} ${given.length > 1 ? 'do' : 'does'} nothing here; write ${given.length > 1 ? 'them' : 'it'} ${write}`,
+    )
+}
+
 function raw(s: Obj, place: Place): Drawn {
   if (s.rotate !== undefined) noMiddle(place)
-  return { svg: place.el ? `<g${place.idAttr}>${s.svg}</g>` : String(s.svg) }
+  noLook(s, place, 'inside the svg text')
+  if (!place.el && s.opacity === undefined) return { svg: String(s.svg) }
+  const style = s.opacity === undefined ? '' : ` style="opacity:${s.opacity}"`
+  return { svg: `<g${place.idAttr}${style}>${s.svg}</g>` }
 }
 
 export type ShapeKind = 'rect' | 'circle' | 'ellipse' | 'line' | 'path' | 'poly' | 'text' | 'group' | 'svg'

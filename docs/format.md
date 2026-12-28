@@ -42,7 +42,7 @@ groups:                             # dashed frame with its name around nodes
   one label. `a > a` is a small loop at the node.
 - `size: [width, height]` is optional here: the diagram spreads out to fill it. When it needs more, a warning says how much.
 - Placement follows the edges, left to right (`dir: down` for top to bottom), beginning at the node that nothing points
-  at, else at the first one written; an edge back to an earlier node (`ready > idle`) does not move it. An edge with nodes
+  at, else at the first one of the first edge; an edge back to an earlier node (`ready > idle`) does not move it. An edge with nodes
   between its ends goes around them in an arc. To place by hand, `ranks` lists the columns (rows with `dir: down`) in
   order, each as `- a, b, c` (stacked in that order).
 - `theme: dark` (default, own dark card), `light`, or `auto` (no background, follows the page). `accent: purple` or a CSS colour.
@@ -63,7 +63,7 @@ shapes:
   - {poly: [[x, y], [x, y], [x, y]], fill: green}
   - {text: Hello, at: [x, y], size: 14, weight: 600, anchor: middle, font: mono, fill: muted}   # y is the baseline
   - {group: [ …shapes… ], at: [x, y], id: robot}   # moves and animates as one
-  - {svg: "<g>…</g>"}                           # raw SVG, when nothing else fits
+  - {svg: "<g>…</g>"}                           # raw SVG, when nothing else fits; takes id, opacity, under
 ```
 
 Common keys: `id`, `fill`, `stroke`, `width` (1.5), `opacity`, `dash`, `cap`, `rotate` (degrees, around its centre), `under: true` (behind the diagram),
@@ -86,7 +86,7 @@ motion:
   - {flash: "dot*", stagger: 0.1}          # full opacity at once, then down to low: 0.25 within decay: dur / 2 seconds; dur: 1.2
   - {spin: gear}                           # dur: 6, reverse: true
   - {move: ball, by: [0, -40], yoyo: true} # there and back in dur: 4; without yoyo it sweeps at constant speed and restarts
-  - {dash: "a > b"}                        # marching dashes
+  - {dash: "a > b"}                        # marching dashes; a dashed one keeps its own pattern
   - {anim: arm, prop: rotate, values: [0, 25, 0], times: [0, 0.3, 1], dur: 4}
 ```
 
@@ -117,7 +117,7 @@ steps:
   rest of that step.
 - `mark`: accent border on a node for this step. `done`: green border from the start of this step on. Nodes only; for
   shapes use `set`.
-- An edge that no step names appears when its nodes are there.
+- An edge that no step names is there when both its nodes are: it comes after them and goes with one that is hidden.
 - `move` is counted from where the shape is drawn and stays; `set` tweens opacity, translate, scale, rotate, fill, stroke.
   Both take `dur` (0.6); so does `grow` (which scales from one side, also groups). `ease: linear` on a step gives its
   `draw`, `grow`, `move` and `set` constant speed (they ease out otherwise). At the end of a loop what moved or grew

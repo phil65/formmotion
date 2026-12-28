@@ -40,17 +40,31 @@ const pulse: Verb = (x, { m, where, dur, delay }, { num, sheet }) =>
     `${short(dur)}s ${easeOf(m)} ${delay} infinite`,
   )
 
-const blink: Verb = (x, { m, where, dur, delay }, { num, sheet }) =>
-  sheet.fade(
+/**
+ * A part of the thing's own opacity, as CSS. A rule that is there already (a step's) keeps the thing as pale as it is,
+ * and this one goes around it: then it is a part of 1.
+ */
+function partOf(part: number, x: Target, { sheet, opacityOf }: Stage): string | number {
+  const own = sheet.faded.has(x.el) ? 1 : Number(opacityOf(x.el)) || 1
+  return own === 1 ? part : short(part * own)
+}
+
+const blink: Verb = (x, { m, where, dur, delay }, stage) =>
+  stage.sheet.fade(
     x.el,
-    `0%,100%{opacity:1}50%{opacity:${num(m.to, 0.3, where)}}`,
+    `0%,100%{opacity:${partOf(1, x, stage)}}50%{opacity:${partOf(stage.num(m.to, 0.3, where), x, stage)}}`,
     `${short(dur)}s ${easeOf(m)} ${delay} infinite`,
   )
 
-const flash: Verb = (x, { m, where, dur, delay }, { num, sheet }) => {
-  const low = num(m.low, 0.25, where)
+const flash: Verb = (x, { m, where, dur, delay }, stage) => {
+  const { num, sheet } = stage
+  const [full, low] = [partOf(1, x, stage), partOf(num(m.low, 0.25, where), x, stage)]
   const decay = Math.min(95, Math.max(5, (num(m.decay, dur / 2, where) / dur) * 100))
-  sheet.fade(x.el, `0%{opacity:1}${short(decay)}%,100%{opacity:${low}}`, `${short(dur)}s ease-out ${delay} infinite`)
+  sheet.fade(
+    x.el,
+    `0%{opacity:${full}}${short(decay)}%,100%{opacity:${low}}`,
+    `${short(dur)}s ease-out ${delay} infinite`,
+  )
 }
 
 const spin: Verb = (x, { m, dur, delay }, { sheet }) =>
@@ -68,11 +82,13 @@ const move: Verb = (x, { m, where, dur, delay }, { nums, sheet }) => {
 
 const dash: Verb = (x, { m, where, dur }, { err, sheet }) => {
   if (!x.pathEl) return err(`${where}: dash runs along edges or along a path or line with an id`)
+  // dashes of its own keep their pattern and move on by one round of it: anything else would hop
+  const period = x.period ?? 11
   sheet.play(
     x.pathEl,
-    `to{stroke-dashoffset:${m.reverse ? 11 : -11}}`,
+    `to{stroke-dashoffset:${short(m.reverse ? period : -period)}}`,
     `${short(dur)}s linear infinite`,
-    'stroke-dasharray:5 6',
+    x.period === undefined ? 'stroke-dasharray:5 6' : undefined,
   )
 }
 
@@ -90,6 +106,8 @@ const anim: Verb = (x, { m, where, dur, offset, delay }, { err, num, sheet }) =>
   const times: number[] = Array.isArray(m.times) ? m.times.map(Number) : values.map((_, k) => k / (values.length - 1))
   if (times.length !== values.length)
     return err(`${where}: times needs as many entries as values (${values.length}), from 0 to 1`)
+  if (times.some((time, k) => !(time >= 0 && time <= 1) || time < (times[k - 1] ?? 0)))
+    return err(`${where}: times are parts of a round, rising from 0 to 1, like times: [0, 0.2, 1]`)
   const start = m.once ? `${short(num(m.delay, 0, where) + offset)}s` : delay
   const keyframes = values.map((v, k) => `${short(times[k]! * 100)}%{${prop}:${withUnit(prop, v)}}`).join('')
   const timing = `${short(dur)}s ${m.ease ?? 'linear'} ${start} ${m.once ? '1 both' : 'infinite'}${m.alternate ? ' alternate' : ''}`

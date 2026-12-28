@@ -5,7 +5,7 @@ import type { Context } from './context.js'
 import { isObj, type Obj } from './input.js'
 import { withOrigin, type Origins } from './origin.js'
 import { KINDS, type ShapeKind } from './shape-kinds.js'
-import type { Drawn } from './shape-parts.js'
+import { dashPeriod, type Drawn } from './shape-parts.js'
 import type { Line } from './reveal.js'
 import type { Target, Targets } from './targets.js'
 import { short } from './text.js'
@@ -58,6 +58,7 @@ function targetOf(s: Obj, kind: ShapeKind, el: string, drawn: Drawn, tfEl: strin
     pathEl,
     headEl,
     dashed: s.dash !== undefined && s.dash !== false,
+    period: dashPeriod(s.dash),
     opacity: s.opacity === undefined ? undefined : String(s.opacity),
     base: { fill: paint(fill), stroke: paint(s.stroke ?? (isLine ? 'line' : 'none')) },
   }

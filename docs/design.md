@@ -141,7 +141,13 @@ Found in the trial and while the compiler was split. A fix may change snapshots:
 | Loops at nodes of two neighbouring columns or rows could touch | fixed: both nodes' reach counts in the gap |
 | `width: 0` or a negative one on a line gave a broken arrowhead | fixed: an error |
 | An edge back to an earlier node turned the reading order around: the start state ended at the bottom | fixed: the walk begins at a node nothing points at, else at the first one written, and the edge that leads back into it closes the circle |
-| A long edge ran behind the nodes between its ends and hid their labels | fixed: it goes around them in an arc (`detours.ts`), back above and forward below (beside, in a column), the longer ones around the shorter ones and their labels. Of 12 839 edges in 4 000 random diagrams 1 238 ran behind a node, now 242: those with a node right beyond the foot on both sides |
+| A long edge ran behind the nodes between its ends and hid their labels | fixed: it goes around them in an arc (`detours.ts`), back above and forward below (beside, in a column), the longer ones around the shorter ones and their labels. Of 12 839 edges in 4 000 random diagrams 1 238 ran behind a node, now 219: those with a node right beyond the foot on both sides. Arcs that would cross take different sides, and the arcs at one side of a node have feet of their own |
+| `{dash}` on a dashed edge hopped | fixed: dashes of its own keep their pattern and move on by one round of it |
+| `mark` / `done` on a coloured node turned it grey | fixed: the border goes back to the node's own colour |
+| `hide` on a node left its edges; an edge of a node that was hidden and shown again was missing until then | fixed: an edge nobody names is there when both its nodes are |
+| `blink` / `flash` on a pale shape went to opacity 1 | fixed: they go from its own opacity to a part of it |
+| `anim` with `times` that are no numbers gave `NaN` | fixed: an error, also for times that fall or leave 0 to 1 |
+| Raw `svg` shapes and groups ignored the style keys | fixed: `opacity` counts on both; `fill`, `stroke`, `width`, `dash`, `cap` are an error that says where to write them |
 
 Still open, in the order they will be taken:
 
@@ -150,12 +156,8 @@ Still open, in the order they will be taken:
 | Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas. Needs a word in the format. Proposals: A `on: <node>, side: right` on a shape (recommended: one key, no arithmetic); B node names as points (`api.right`) wherever a point is written |
 | An arc whose both sides are blocked still runs behind a node; `size` does not count the room of arcs when it spreads the nodes (the drawing grows, with the warning) | `detours.ts`, `layout.ts` |
 | The labels of an edge pair to a node that stands higher or lower sit on the other edges of a fan | `wires.ts` |
-| `{dash}` on a dashed edge hops | `motion-verbs.ts` |
-| `mark` / `done` on a coloured node turn it grey | `steps.ts`, `play-steps.ts` |
-| `hide` on a node leaves its edges | `steps.ts` |
-| `blink` / `flash` on a pale shape go to opacity 1 | `motion-verbs.ts` |
-| `anim` with `times` that are no numbers gives `NaN` | `motion-verbs.ts` |
-| Raw `svg` shapes ignore the style keys | `shape-kinds.ts` |
+| A frame nobody names comes with the first of its nodes that is shown, also when others are there from the start, and stays when all are hidden | `play-steps.ts`: `showWithNodes` |
+| A chain of thousands of nodes takes seconds (2 000: about 3 s): several stages look at every node for every node | `layout.ts`, `wires.ts` |
 | The kind `sequence` still fades out early by itself, which the compiler now does | `kinds/sequence.kind.ts` |
 
 ## Steps

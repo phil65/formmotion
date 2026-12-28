@@ -687,6 +687,13 @@ describe('the reading order of a diagram with a circle', () => {
     expect(xOf(svg, 'loading')).toBeLessThan(xOf(svg, 'ready'))
   })
 
+  test('begins with the first edge, whatever `nodes` lists first', () => {
+    const edges = ['plan > build', 'build > test', 'test > plan']
+    const { svg } = compile({ version: 0, nodes: { test: { color: 'red' } }, edges })
+    expect(xOf(svg, 'plan')).toBeLessThan(xOf(svg, 'build'))
+    expect(xOf(svg, 'build')).toBeLessThan(xOf(svg, 'test'))
+  })
+
   test('begins at a node that nothing points at, wherever it is written', () => {
     const { svg } = compile({ version: 0, edges: ['review > fix', 'fix > review', 'write > fix'] })
     expect(xOf(svg, 'write')).toBeLessThan(xOf(svg, 'fix'))
@@ -745,5 +752,146 @@ describe('an edge with nodes between its ends', () => {
     expect(svg).toContain('d="M136 ')
     const ys = wayOf(svg, 'a-b').map(([, py]) => py)
     expect(Math.min(...ys)).toBeGreaterThanOrEqual(boxOf(svg, 'b').y)
+  })
+})
+
+describe('two arcs on one side', () => {
+  const row = ['a > b', 'b > c', 'c > d']
+
+  test('that would cross take different sides', () => {
+    const { svg } = compile({ version: 0, edges: [...row, 'a > c', 'b > d'] })
+    const { y } = boxOf(svg, 'b')
+    const above = (edge: string) => wayOf(svg, edge).every(([, py]) => py <= y + 1)
+    expect(above('a-c')).not.toBe(above('b-d'))
+  })
+})
+
+describe('an edge that would cut the corner of a node', () => {
+  test('goes higher until it does not', () => {
+    const edges = ['a > b', 'b > c', 'b > d', 'c > e', 'd > e', 'e > a']
+    const { svg } = compile({ version: 0, nodes: { b: 'A node with a very long name that is wide' }, edges })
+    for (const node of ['b', 'c', 'd']) {
+      const { x, y, w, h } = boxOf(svg, node)
+      expect(wayOf(svg, 'e-a').some(([px, py]) => px > x && px < x + w && py > y && py < y + h)).toBe(false)
+    }
+  })
+})
+
+describe('dash on something that has dashes of its own', () => {
+  const rules = (d: object) => compile({ version: 0, ...d }).svg ?? ''
+
+  test('moves them on by one round of their pattern, so that they do not hop', () => {
+    const svg = rules({
+      edges: [{ 'a > b': { dashed: true } }, 'b > c'],
+      motion: [{ dash: 'a > b' }, { dash: 'b > c' }],
+    })
+    expect(valuesOf(svg, 'd-e-a-bp')).toEqual(['stroke-dashoffset:-10'])
+    expect(svg).not.toMatch(/#d-e-a-bp\{[^}]*stroke-dasharray/)
+    expect(valuesOf(svg, 'd-e-b-cp')).toEqual(['stroke-dashoffset:-11'])
+    expect(svg).toMatch(/#d-e-b-cp\{[^}]*stroke-dasharray:5 6/)
+  })
+
+  test.each([
+    ['4 2 1', 14],
+    [[6, 3], 9],
+    [true, 10],
+  ])('dash: %j repeats after %d px', (dash, period) => {
+    const svg = rules({ size: [200, 100], shapes: [{ line: [0, 0, 100, 0], id: 'l', dash }], motion: [{ dash: 'l' }] })
+    expect(valuesOf(svg, 'd-l')).toEqual([`stroke-dashoffset:-${period}`])
+  })
+})
+
+describe('mark and done on a node with a colour', () => {
+  test('give it back its own border, not the grey of the others', () => {
+    const steps = [{ mark: 'a' }, { done: 'b' }]
+    const { svg } = compile({ version: 0, nodes: { a: { color: 'red' } }, edges: ['a > b'], steps })
+    const borders = valuesOf(svg, 'd-ar')
+    expect(borders[0]).toBe(borders.at(-1)!)
+    expect(borders[0]).not.toBe(valuesOf(svg, 'd-br')[0]!)
+    expect(borders[0]).toMatch(/^stroke:#[0-9a-f]{6}$/)
+  })
+})
+
+describe('an edge that no step names', () => {
+  const seen = (svg: string | undefined, el: string) => framesOf(svg, el).map(([at, what]) => [at, what])
+
+  test('goes when one of its nodes is hidden, and comes back with it', () => {
+    const { svg } = compile({ version: 0, edges: ['a > b', 'b > c'], steps: [{ hide: 'b' }, { show: 'b' }] })
+    for (const edge of ['d-e-a-b', 'd-e-b-c']) {
+      const frames = seen(svg, edge)
+      expect(frames[0]).toEqual([0, 'opacity:1'])
+      expect(frames.some(([, what]) => what === 'opacity:0')).toBe(true)
+      expect(frames.at(-1)).toEqual([100, 'opacity:1'])
+    }
+  })
+
+  test('comes when both its nodes are there, as before', () => {
+    const { svg } = compile({ version: 0, edges: ['a > b'], steps: [{ show: 'a' }, { show: 'b' }] })
+    const frames = seen(svg, 'd-e-a-b')
+    expect(frames[0]).toEqual([0, 'opacity:0'])
+    const first = frames.find(([, what]) => what === 'opacity:1')![0]!
+    const b = framesOf(svg, 'd-b').find(([, what]) => what === 'opacity:1')![0]
+    expect(first).toBeGreaterThan(b)
+  })
+
+  test('stays out of it when a step names it', () => {
+    const { svg } = compile({ version: 0, edges: ['a > b'], steps: [{ hide: 'a > b' }, { hide: 'a' }] })
+    expect(seen(svg, 'd-e-a-b').filter(([, what]) => what === 'opacity:0').length).toBeLessThanOrEqual(2)
+  })
+})
+
+describe('blink and flash on something pale', () => {
+  const pale = { size: [200, 100], shapes: [{ rect: [0, 0, 10, 10], id: 'r', opacity: 0.4 }] }
+
+  test('go from its own opacity to a part of it', () => {
+    expect(valuesOf(compile({ version: 0, ...pale, motion: [{ blink: 'r' }] }).svg, 'd-r')).toEqual([
+      'opacity:0.4',
+      'opacity:0.4',
+      'opacity:0.12',
+    ])
+    expect(valuesOf(compile({ version: 0, ...pale, motion: [{ flash: 'r', low: 0.5 }] }).svg, 'd-r')).toEqual([
+      'opacity:0.4',
+      'opacity:0.2',
+      'opacity:0.2',
+    ])
+  })
+
+  test('are a part of 1 around a rule that keeps it pale already', () => {
+    const { svg } = compile({ version: 0, ...pale, motion: [{ blink: 'r' }, { blink: 'r', to: 0.5 }] })
+    expect(valuesOf(svg, 'd-rw')).toEqual(['opacity:1', 'opacity:1', 'opacity:0.5'])
+  })
+})
+
+describe('times of anim', () => {
+  const said = (times: unknown) => {
+    const motion = [{ anim: 'r', prop: 'opacity', values: [0, 1, 0], times }]
+    return compile({ version: 0, size: [200, 100], shapes: [{ rect: [0, 0, 10, 10], id: 'r' }], motion }).errors
+  }
+
+  test.each([[['a', 'b', 'c']], [[0, 2, 3]], [[0, 0.8, 0.5]], [[-1, 0, 1]]])('%j are no times', (times) => {
+    expect(said(times)).toEqual(['motion[0]: times are parts of a round, rising from 0 to 1, like times: [0, 0.2, 1]'])
+  })
+
+  test('from 0 to 1 are', () => {
+    expect(said([0, 0.2, 1])).toEqual([])
+  })
+})
+
+describe('the look of something made of several shapes', () => {
+  const said = (shape: object) => compile({ version: 0, size: [200, 100], shapes: [shape] })
+
+  test('is written inside: fill and its like on a group or on raw svg are told', () => {
+    expect(said({ group: [{ rect: [0, 0, 10, 10] }], fill: 'red' }).errors).toEqual([
+      'shapes[0]: fill does nothing here; write it on the shapes inside',
+    ])
+    expect(said({ svg: '<circle r="3"/>', stroke: 'red', width: 2 }).errors).toEqual([
+      'shapes[0]: stroke, width do nothing here; write them inside the svg text',
+    ])
+  })
+
+  test('opacity counts on raw svg, as on a group', () => {
+    expect(said({ svg: '<circle r="3"/>', opacity: 0.5 }).svg).toContain('<g style="opacity:0.5"><circle r="3"/></g>')
+    expect(said({ svg: '<circle r="3"/>' }).svg).toContain('<circle r="3"/>')
+    expect(said({ svg: '<circle r="3"/>' }).svg).not.toContain('<g><circle r="3"/></g>')
   })
 })

@@ -50,6 +50,8 @@ export interface Timeline {
   /** The spans in which a border has the accent colour, and the moment from which it is green. */
   marks: Map<string, [number, number][]>
   done: Map<string, number>
+  /** The colour each of those borders has by itself. */
+  borders: Map<string, string>
   /** By `settingKey`. */
   settings: Map<string, Setting>
   moved: Set<string>
@@ -66,6 +68,7 @@ export const newTimeline = (): Timeline => ({
   grows: [],
   marks: new Map(),
   done: new Map(),
+  borders: new Map(),
   settings: new Map(),
   moved: new Set(),
   flows: [],

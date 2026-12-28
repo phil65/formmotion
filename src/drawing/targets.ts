@@ -22,6 +22,8 @@ export interface Target {
   /** What comes when that is drawn: the arrowheads, and the label of an edge. */
   headEl?: string
   dashed?: boolean
+  /** After how many px its own dashes repeat, when it has some. */
+  period?: number
   /** The colours it has at the start. */
   base?: { fill: string; stroke: string }
   /** Its own opacity, when somebody gave it one. */
@@ -87,7 +89,14 @@ export function finderOf(targets: Targets, edges: Edges, ctx: Context): Finder {
       .flatMap((hop) => {
         const found = edge(hop, where)?.edge
         return found
-          ? { kind: 'edge', el: found.el, pathEl: wireEl(found), headEl: `${found.el}h`, dashed: found.dashed }
+          ? {
+              kind: 'edge',
+              el: found.el,
+              pathEl: wireEl(found),
+              headEl: `${found.el}h`,
+              dashed: found.dashed,
+              ...(found.dashed && { period: 10 }),
+            }
           : []
       })
   const byPattern = (text: string, where: string): Target[] => {

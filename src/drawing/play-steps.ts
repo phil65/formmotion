@@ -11,15 +11,36 @@ import { esc, short } from './text.js'
 import type { Paint } from './theme.js'
 import { appear, isHidden, isMove, settingKey, vanish, type Grow, type Say, type Timeline } from './timeline.js'
 
-/** An edge nobody named comes with its ends, a frame with what is inside. */
-function showWithNodes(timeline: Timeline, { nodes, edges }: Diagram, frames: Frame[]): void {
-  const { seen, firstShown, draws } = timeline
-  const shownAt = (els: string[]) => els.flatMap((el) => firstShown.get(el) ?? [])
+/** Whether something is there at a time: from the start, unless the first thing said about it is that it is shown. */
+function thereAt(seen: Map<string, Change[]>, el: string): (time: number) => boolean {
+  const changes = [...(seen.get(el) ?? [])].sort((a, b) => a.at - b.at)
+  const first = changes[0]?.value === '1' ? '0' : '1'
+  return (time) => (changes.findLast((change) => change.at <= time)?.value ?? first) === '1'
+}
+
+/** An edge nobody named is there when both its ends are: it comes after them and goes with the first that goes. */
+function followEnds(timeline: Timeline, { nodes, edges }: Diagram): void {
+  const { seen, draws } = timeline
+  const named = new Set([...seen.keys(), ...draws.keys()])
   for (const e of edges.values()) {
-    if (seen.has(e.el) || draws.has(e.el)) continue
-    const times = shownAt([nodes.get(e.from)!.el, nodes.get(e.to)!.el])
-    if (times.length) appear(timeline, e.el, Math.max(...times) + 0.15)
+    if (named.has(e.el)) continue
+    const ends = [nodes.get(e.from)!.el, nodes.get(e.to)!.el]
+    const there = ends.map((el) => thereAt(seen, el))
+    const times = [...new Set(ends.flatMap((el) => (seen.get(el) ?? []).map((change) => change.at)))]
+    let was = there.every((at) => at(-1))
+    for (const time of times.sort((a, b) => a - b)) {
+      const now = there.every((at) => at(time))
+      if (now && !was) appear(timeline, e.el, time + 0.15)
+      if (!now && was) vanish(timeline, e.el, time)
+      was = now
+    }
   }
+}
+
+/** A frame nobody named comes with what is inside. */
+function showWithNodes(timeline: Timeline, frames: Frame[]): void {
+  const { seen, firstShown } = timeline
+  const shownAt = (els: string[]) => els.flatMap((el) => firstShown.get(el) ?? [])
   for (const frame of frames) {
     if (seen.has(frame.el)) continue
     const times = shownAt(frame.of.map((n) => n.el))
@@ -95,15 +116,16 @@ function playSeen({ seen, settings }: Timeline, clock: Clock, { sheet, opacityOf
 }
 
 /** The borders of the nodes with `mark` and `done`. */
-function playBorders({ marks, done }: Timeline, clock: Clock, sheet: Sheet, paint: Paint): void {
+function playBorders({ marks, done, borders }: Timeline, clock: Clock, sheet: Sheet, paint: Paint): void {
   for (const el of new Set([...marks.keys(), ...done.keys()])) {
     const spans = marks.get(el) ?? []
     const doneAt = done.get(el) ?? Infinity
+    const own = borders.get(el) ?? paint('line')
     const colorAt = (time: number) =>
-      paint(spans.some(([a, b]) => time >= a && time < b) ? 'accent' : time >= doneAt ? 'green' : 'line')
+      spans.some(([a, b]) => time >= a && time < b) ? paint('accent') : time >= doneAt ? paint('green') : own
     const cuts = [...new Set([...spans.flat(), doneAt].filter(Number.isFinite))].sort((a, b) => a - b)
     const changes = cuts.map((at) => ({ at, value: colorAt(at + 1e-6), ramp: 0.2 }))
-    sheet.play(el, track('stroke', paint('line'), changes, clock, REPAINT), timing(clock))
+    sheet.play(el, track('stroke', own, changes, clock, REPAINT), timing(clock))
   }
 }
 
@@ -189,7 +211,8 @@ export function playSteps(
 ): Playing {
   const { sheet, paint } = stage
   const clock = clockFor(d, timeline.last, stage)
-  showWithNodes(timeline, diagram, frames)
+  followEnds(timeline, diagram)
+  showWithNodes(timeline, frames)
   playDraws(timeline, clock, stage)
   hideMovedAtEnd(timeline, clock)
   playReturns(timeline, clock, stage)

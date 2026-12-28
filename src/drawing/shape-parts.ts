@@ -34,6 +34,15 @@ export interface Place extends Context {
 
 export const NOTHING: Drawn = { svg: '' }
 
+/** After how many px a dash pattern repeats; nothing without one, or with one that cannot be read. */
+export function dashPeriod(dash: unknown): number | undefined {
+  if (dash === undefined || dash === false) return undefined
+  const lengths = (Array.isArray(dash) ? dash : dash === true ? [5, 5] : String(dash).split(/[\s,]+/)).map(Number)
+  const sum = lengths.reduce((a, b) => a + b, 0)
+  if (!(sum > 0)) return undefined
+  return lengths.length % 2 ? 2 * sum : sum
+}
+
 export function styleOf(s: Obj, fill: string, paint: Paint, extra = ''): string {
   const out: string[] = []
   const fillOf = s.fill ?? (s.stroke !== undefined && fill !== 'text' ? 'none' : fill)

@@ -58,14 +58,21 @@ function readGrow({ step, where, main, stagger, ease }: Step, grown: Target[], t
   )
 }
 
-function readBorders({ step, where, start, main, end }: Step, { marks, done }: Timeline, { err, find }: Stage): void {
-  for (const { strokeEl } of find.pick(step.mark, `${where}.mark`)) {
-    if (strokeEl) append(marks, strokeEl, [main, end])
-    else err(`${where}.mark: only nodes can be marked`)
+function readBorders({ step, where, start, main, end }: Step, timeline: Timeline, { err, find }: Stage): void {
+  const { marks, done, borders } = timeline
+  for (const { strokeEl, base } of find.pick(step.mark, `${where}.mark`)) {
+    if (!strokeEl) err(`${where}.mark: only nodes can be marked`)
+    else {
+      append(marks, strokeEl, [main, end])
+      if (base) borders.set(strokeEl, base.stroke)
+    }
   }
-  for (const { strokeEl } of find.pick(step.done, `${where}.done`)) {
+  for (const { strokeEl, base } of find.pick(step.done, `${where}.done`)) {
     if (!strokeEl) err(`${where}.done: only nodes can be done`)
-    else if (!done.has(strokeEl)) done.set(strokeEl, start)
+    else if (!done.has(strokeEl)) {
+      done.set(strokeEl, start)
+      if (base) borders.set(strokeEl, base.stroke)
+    }
   }
 }
 

@@ -18,3 +18,6 @@
 - The `ok` line of a drawing with only `motion` says how long its longest round is.
 - A diagram with a circle (`idle > loading > ready > idle`) begins where it is written to begin, and an edge with nodes
   between its ends goes around them in an arc instead of behind them.
+- An edge that no step names goes with a node that is hidden; `mark` and `done` give a coloured node its colour back;
+  `dash` on a dashed line, `blink` and `flash` on a pale shape do what they say.
+- Errors instead of silence for `times` that are none and for `fill` and its like on a group or on raw SVG.
