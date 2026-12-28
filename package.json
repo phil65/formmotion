@@ -17,19 +17,24 @@
     },
     "./package.json": "./package.json"
   },
+  "bin": {
+    "formmotion": "./dist/cli.js"
+  },
   "files": [
     "dist",
+    "kinds",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "rm -rf dist && bun build src/index.ts --outdir dist --root src --target browser --format esm --packages external --dts",
+    "build": "rm -rf dist && bun build src/index.ts --outdir dist --root src --target browser --format esm --packages external --dts && bun build src/cli.ts --outdir dist --root src --target bun --format esm --packages external",
     "typecheck": "bun check --no-script",
-    "lint": "bun lint --no-script --max-warnings=0 src test",
-    "fmt": "bun fmt --no-script src test",
-    "fmt:check": "bun fmt --no-script --check src test",
-    "test": "bun test"
+    "lint": "bun lint --no-script --max-warnings=0 src test scripts",
+    "fmt": "bun fmt --no-script src test scripts",
+    "fmt:check": "bun fmt --no-script --check src test scripts",
+    "test": "bun test",
+    "kinds": "bun scripts/kinds.ts && bun fmt --no-script src/kinds.ts"
   },
   "dependencies": {
     "psychoscript": "^0.21.0",

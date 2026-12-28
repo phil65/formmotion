@@ -6,7 +6,6 @@ import { drawingOf } from '../src/source.js'
 
 const ROOT = join(import.meta.dir, '..')
 const read = (...parts: string[]) => readFileSync(join(ROOT, ...parts), 'utf8')
-const kind = (name: string) => read('kinds', `${name}.kind.ts`)
 
 export interface Fixture {
   /** `drawings/arch-draw` */
@@ -30,7 +29,7 @@ const loop = (data: unknown, seconds: number) =>
 
 /** What the trial's tool printed for it, without the path. */
 export async function made({ file }: Fixture): Promise<{ svg: string | undefined; said: string }> {
-  const data = await drawingOf({ name: file.split('/').at(-1)!, text: read('fixtures', file) }, { kind })
+  const data = await drawingOf({ name: file.split('/').at(-1)!, text: read('fixtures', file) })
   const { svg, errors, warnings, width, height, seconds } = compile(data)
   const lines = [...warnings.map((text) => `warning: ${text}`), ...errors.map((text) => `error: ${text}`)]
   if (svg) lines.push(`ok: ${width} x ${height}${seconds ? loop(data, seconds) : ''}`)

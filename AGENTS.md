@@ -13,7 +13,9 @@ bun test                      # all tests; one file: bun test test/sandbox.test.
 bun run typecheck             # bun check
 bun run lint                  # warnings fail
 bun run fmt                   # single quotes, no semicolons, 120 columns
-bun run build                 # dist/ with types (bun build --dts)
+bun run build                 # dist/ with types (bun build --dts) and the command dist/cli.js
+bun run kinds                 # src/kinds.ts again from kinds/ (a test fails when it is stale)
+bun src/cli.ts file.draw.yaml # one drawing: --check writes nothing, -o names the SVG
 ```
 
 ## Layout
@@ -21,6 +23,17 @@ bun run build                 # dist/ with types (bun build --dts)
 - `src/sandbox/`: runs a program somebody else wrote (psychoscript): `export default function name(input, dice)`, no clock,
   no chance but the dice, and only the host's functions it was given (`functions`). Copied from formhouse's `src/sandbox`;
   when formhouse fixes something there, take it over.
+- `src/drawing/`: `compile(data)` makes the SVG from the data of a drawing and says what is wrong with them.
+- `src/source.ts`: from a file to those data (`drawingOf`): YAML as it stands, a `.draw.ts` program by running it, a
+  `kind: name` file through its kind. `src/measure.ts`: `measure` and `wrap`, which every program may call (the host
+  hands them in), because a program cannot ask a page how wide a text is.
+- `kinds/<name>.kind.ts` with its guide for writers `<name>.md`: the kinds of the package. They are programs for the
+  sandbox, not modules: nothing imports them, the type check, lint and format leave them alone, and their test is their
+  fixtures. `src/kinds.ts` carries them as texts (written by `bun run kinds`).
+- `src/cli.ts`: the command `formmotion`. The library itself reads no files.
+- `fixtures/`: what agents wrote in the trial (`drawings/`) and each kind's own test files (`<kind>/`), each with the
+  SVG (`.svg`) and the messages (`.txt`) it gives. `test/drawing.test.ts` compares them byte for byte: when a change is
+  meant to alter the output, look at the new SVGs (framesheet) before the snapshots are written again.
 - `src/index.ts` is the public API, name by name.
 - `test/`: `bun test`.
 

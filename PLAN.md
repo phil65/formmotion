@@ -97,6 +97,17 @@ Each step ends with `bun test`, `bun run typecheck`, `bun run lint`, `bun run fm
     `linechart`, `titlecard`, `chartrace`). Each: a guide of about 500 tokens, three test files, checked with framesheet,
     and one small measurement (two fresh agents use it from the guide alone).
 
+Done differently than written above (2026-12-28, while building):
+
+- Step 2: not helper source before a program but **functions of the host** that a program may call (`functions` in
+  `generatorOf`): no text to splice in, and `measure` runs natively.
+- Step 4: files are read with the `yaml` package, not Bun's own YAML, so the library also runs in Node and on a page.
+  The fixtures came out the same.
+- Step 5: kinds are not type-checked, linted or formatted (they are sandbox programs, written fast; the strict index
+  checks alone gave 29 errors in `sequence`). The package carries them as texts in `src/kinds.ts`, written by a script.
+  The command also finds kinds of a project in `kinds/` beside the drawing.
+- Step 6: `measure(text, size, {bold, font})` and `wrap(text, max, size)` are the sequence kind's own, moved to the host.
+
 Left out on purpose: a general SVG shorthand, a helper kit for frame functions, recoding in YAML or JSON, anything that
 needs Remotion.
 

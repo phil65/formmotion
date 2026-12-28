@@ -1,4 +1,6 @@
 export { compile, type Result } from './drawing/compile.js'
-export { drawingOf, type Given, type SourceOptions } from './source.js'
+export { drawingOf, KindError, type Given, type SourceOptions } from './source.js'
+export { KINDS } from './kinds.js'
+export { measure, wrap, type TextOptions } from './measure.js'
 export { rollOf } from './dice.js'
 export { CodeError } from './sandbox/code.js'

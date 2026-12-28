@@ -1,4 +1,5 @@
 // Sequence diagrams: participants with lifelines, messages from top to bottom. Guide for writers: sequence.md.
+// From the host: measure(text, size, {bold}) gives a width in px, wrap(text, max, size) gives lines.
 
 type Person = { id: string; name: string; sub: string; box: number };
 type Message = { from: number; to: number; reply: boolean; text: string; color?: string };
@@ -14,43 +15,6 @@ const DASH = 10; // period of the tool's dash pattern (5 5)
 
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 const round = (n: number) => Math.round(n * 10) / 10;
-
-/** Estimated width of a text in the tool's sans-serif font; rather too wide than too narrow. */
-function measure(text: string, size: number, bold = false): number {
-  let em = 0;
-  for (const c of text) {
-    const code = c.codePointAt(0)!;
-    if (code >= 0x1f000) em += 1.35;
-    else if (code >= 0x2e80) em += 1;
-    else if ("iljI.,:;'|!".includes(c)) em += 0.27;
-    else if (' ftr()[]{}-/\\"`*'.includes(c)) em += 0.36;
-    else if ('mwMW@%'.includes(c)) em += 0.88;
-    else if (c >= 'A' && c <= 'Z') em += 0.66;
-    else em += 0.565;
-  }
-  return em * size * (bold ? 1.07 : 1.02);
-}
-
-/** Breaks a text into lines of at most `max` px, evenly filled. */
-function wrap(text: string, max: number, size: number): string[] {
-  const words = text.split(/\s+/).filter(Boolean);
-  const fill = (limit: number) => {
-    const lines: string[] = [];
-    for (const word of words) {
-      const longer = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
-      if (lines.length && measure(longer, size) <= limit) lines[lines.length - 1] = longer;
-      else lines.push(word);
-    }
-    return lines;
-  };
-  let best = fill(max);
-  for (let limit = max - 8; limit > 40; limit -= 8) {
-    const lines = fill(limit);
-    if (lines.length > best.length) break;
-    best = lines;
-  }
-  return best;
-}
 
 /** Raises the smallest gaps first until all of them together are `extra` larger. */
 function spread(gaps: number[], from: number, to: number, extra: number) {
@@ -188,7 +152,7 @@ export default function kind(input: any, _dice: unknown) {
     const boxHigh = hasSub ? font * 3 + 12 : font + 22;
     const persons: Person[] = known.map(({ id, label }) => {
       const [name, sub = ''] = label.split('|').map((s) => s.trim());
-      return { id, name, sub, box: Math.max(76, measure(name, font, true) + 28, measure(sub, font - 2) + 28) };
+      return { id, name, sub, box: Math.max(76, measure(name, font, { bold: true }) + 28, measure(sub, font - 2) + 28) };
     });
     const rows: Row[] = messages.map((m) => {
       const lines = m.text ? wrap(m.text, cap * Math.max(1, Math.abs(m.to - m.from)), font) : [];
@@ -210,7 +174,7 @@ export default function kind(input: any, _dice: unknown) {
     }
     const left = persons[0].box / 2;
     const need = Math.ceil(2 * MARGIN + left + sum(gaps) + right);
-    const titleNeed = title ? Math.ceil(measure(title, 20, true) + 2 * MARGIN) : 0;
+    const titleNeed = title ? Math.ceil(measure(title, 20, { bold: true }) + 2 * MARGIN) : 0;
     if (fixedWidth === undefined) for (let i = 0; i < gaps.length; i++) gaps[i] = Math.max(gaps[i], 150);
     const width = fixedWidth ?? Math.max(titleNeed, Math.ceil(2 * MARGIN + left + sum(gaps) + right));
     const free = width - 2 * MARGIN - left - sum(gaps) - right;
