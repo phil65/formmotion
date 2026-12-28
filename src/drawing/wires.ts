@@ -1,6 +1,6 @@
 /** The way of each edge: a curve from box to box, the arrowheads, the place of the label. */
 import { moved, wayTo, type Box, type Point } from './box.js'
-import { arcCurve, arcsAround, nodesOn, type Blocked, type PlacedArc } from './detours.js'
+import { arcCurve, arcsAround, nodesOn, roomsOf, type Blocked, type PlacedArc, type Rooms } from './detours.js'
 import { edgeKey, type DiagramEdge } from './edges.js'
 import type { DiagramNode } from './nodes.js'
 import type { Diagram } from './ranks.js'
@@ -100,7 +100,7 @@ function arcWire(edge: DiagramEdge, { side, start, end, apex, label, room }: Pla
 }
 
 /** The straight way of an edge, or what is in it. */
-function wireOf(edge: DiagramEdge, diagram: Diagram): Wire | Blocked {
+function wireOf(edge: DiagramEdge, diagram: Diagram, rooms: Rooms): Wire | Blocked {
   const { nodes, edges, across } = diagram
   const [a, b] = [nodes.get(edge.from)!, nodes.get(edge.to)!]
   if (a === b) return loopWire(edge, a, diagram)
@@ -115,10 +115,7 @@ function wireOf(edge: DiagramEdge, diagram: Diagram): Wire | Blocked {
   // two curves that go far to the side come as near to each other in the middle as they are apart at the ends
   const bend = off && along ? -off * Math.max(-1, Math.min(1, aside / along)) : 0
   const { c1, c2 } = curveBetween(s, t, dir, bend)
-  const inWay = nodesOn(
-    [s, c1, c2, t],
-    [...nodes.values()].filter((n) => n !== a && n !== b),
-  )
+  const inWay = nodesOn([s, c1, c2, t], a, b, rooms)
   if (inWay.length) return { edge, a, b, sideways: dir[0] !== 0, inWay }
   const d = curveText(s, c1, c2, t)
   if (dir[0]) {
@@ -140,10 +137,11 @@ export function lineOfWire(wires: Wire[], pathEl: string): Line | undefined {
 }
 
 export function drawWires(diagram: Diagram): Wire[] {
-  const ways = [...diagram.edges.values()].map((e) => wireOf(e, diagram))
+  const rooms = roomsOf(diagram)
+  const ways = [...diagram.edges.values()].map((e) => wireOf(e, diagram, rooms))
   const arcs = arcsAround(
     ways.filter((way) => 'inWay' in way),
-    diagram,
+    rooms,
   )
   return ways.map((way) => ('inWay' in way ? arcWire(way.edge, arcs.get(way.edge)!) : way))
 }

@@ -34,12 +34,19 @@ function givenRanks(given: unknown[], nodes: Nodes, ctx: Context): DiagramNode[]
   return ranks
 }
 
+/** The nodes from first to last, and for each those that point at it. */
+interface Order {
+  ids: string[]
+  before: Map<string, string[]>
+}
+
 /**
- * For each node those that point at it, without the edges that close a circle: the ones that lead back to a node the
- * walk came through. The walk begins where nothing points at, then goes on in the order the nodes were written, so a
- * circle is cut where its reader would say it ends.
+ * An order in which each node comes behind those that point at it. The edges that close a circle do not count: the
+ * ones that lead back to a node the walk came through. The walk begins where nothing points at, then goes on in the
+ * order the edges name the nodes, so a circle is cut where its reader would say it ends. No call calls itself here: a
+ * chain can be as long as it likes.
  */
-function comesBefore(nodes: Nodes, edges: Edges): Map<string, string[]> {
+function orderOf(nodes: Nodes, edges: Edges): Order {
   const after = new Map<string, string[]>()
   const pointedAt = new Set<string>()
   for (const { from, to } of edges.values()) {
@@ -48,30 +55,43 @@ function comesBefore(nodes: Nodes, edges: Edges): Map<string, string[]> {
   }
   const before = new Map<string, string[]>()
   const state = new Map<string, 'open' | 'done'>()
-  const walk = (id: string): void => {
-    state.set(id, 'open')
-    for (const to of after.get(id) ?? []) {
-      if (state.get(to) === 'open') continue
-      before.set(to, [...(before.get(to) ?? []), id])
-      if (!state.has(to)) walk(to)
+  const left: string[] = []
+  const walk = (first: string): void => {
+    // each node on the way with the number of its edges that are looked at
+    const way: [string, number][] = [[first, 0]]
+    state.set(first, 'open')
+    while (way.length) {
+      const here = way.at(-1)!
+      const [id, looked] = here
+      const to = after.get(id)?.[looked]
+      here[1]++
+      if (to === undefined) {
+        state.set(id, 'done')
+        left.push(id)
+        way.pop()
+      } else if (state.get(to) !== 'open') {
+        before.set(to, [...(before.get(to) ?? []), id])
+        if (!state.has(to)) {
+          state.set(to, 'open')
+          way.push([to, 0])
+        }
+      }
     }
-    state.set(id, 'done')
   }
-  const ids = [...nodes.keys()]
+  // as the edges name them: `nodes` lists only those with a look of their own, in any order
+  const ids = [...new Set([...[...edges.values()].flatMap(({ from, to }) => [from, to]), ...nodes.keys()])]
   for (const id of [...ids.filter((id) => !pointedAt.has(id)), ...ids]) if (!state.has(id)) walk(id)
-  return before
+  // a node is left only when all it points at are: backwards, each comes behind those that point at it
+  return { ids: left.toReversed(), before }
 }
 
 /** Each node one rank behind the last of those that point at it. */
 function ranksFromEdges(nodes: Nodes, edges: Edges): DiagramNode[][] {
-  const before = comesBefore(nodes, edges)
-  const known = new Map<string, number>()
-  const rankOf = (id: string): number => {
-    if (!known.has(id)) known.set(id, Math.max(-1, ...(before.get(id) ?? []).map(rankOf)) + 1)
-    return known.get(id)!
-  }
+  const { ids, before } = orderOf(nodes, edges)
+  const rankOf = new Map<string, number>()
+  for (const id of ids) rankOf.set(id, Math.max(-1, ...(before.get(id) ?? []).map((from) => rankOf.get(from)!)) + 1)
   const ranks: DiagramNode[][] = []
-  for (const n of nodes.values()) (ranks[rankOf(n.id)] ??= []).push(n)
+  for (const n of nodes.values()) (ranks[rankOf.get(n.id)!] ??= []).push(n)
   return ranks.filter(Boolean)
 }
 
