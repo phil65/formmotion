@@ -1,31 +1,20 @@
-/** The compiler of the trial (experiments/compact-drawings/tool/draw.ts), as it was: one function, to be split. */
-// The data come as somebody wrote them: every field is looked at before it is used.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Obj = Record<string, any>
-type Box = { x: number; y: number; w: number; h: number }
-interface NodeM extends Box {
-  id: string
-  el: string
-  label: string
-  sub?: string
-  color?: string
-  shape: string
-  rank: number
-}
-interface EdgeM {
-  key: string
-  from: string
-  to: string
-  kind: string
-  label?: string
-  dashed?: boolean
-  color?: string
-  el: string
-  d: string
-  head: string
-  lx: number
-  ly: number
-}
+/** From the data of a drawing to one animated SVG (CSS and SMIL, no script). */
+import { boxOfPath, type Box } from './box.js'
+import { placeOnCanvas } from './canvas.js'
+import { idMaker, type Context } from './context.js'
+import { edgeKey, readEdges, type DiagramEdge } from './edges.js'
+import { readGroups } from './groups.js'
+import { hasCaptions, hasTitle, isObj, list, type Obj } from './input.js'
+import { layOut, PAD } from './layout.js'
+import { newMessages } from './messages.js'
+import { nearest } from './nearest.js'
+import { readNodes } from './nodes.js'
+import { rankNodes, readDirection, type Diagram } from './ranks.js'
+import { parseSpec, type Hop } from './specs.js'
+import { esc, MONO, SANS, short as f, textWidth as textW } from './text.js'
+import { readTheme } from './theme.js'
+import { drawWires } from './wires.js'
+
 interface Target {
   kind: 'node' | 'edge' | 'shape' | 'frame'
   el: string
@@ -33,10 +22,10 @@ interface Target {
   box?: Box
   strokeEl?: string
   pathEl?: string
-  edge?: EdgeM
   dashed?: boolean
   base?: Record<string, string>
 }
+
 interface Ev {
   t: number
   v: string
@@ -44,49 +33,8 @@ interface Ev {
   ease?: string
 }
 
-const PAD = 32
-const GAP_RANK = 84
-const GAP_IN = 20
 const FADE = 0.6
 const DRAW = 0.5
-const SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif'
-const MONO = 'ui-monospace,SFMono-Regular,Menlo,monospace'
-const PALETTE: Record<string, Record<string, string>> = {
-  dark: {
-    bg: '#0d1117',
-    border: '#30363d',
-    panel: '#161b22',
-    line: '#4b5563',
-    text: '#e6edf3',
-    muted: '#8b949e',
-    accent: '#58a6ff',
-    blue: '#58a6ff',
-    green: '#3fb950',
-    red: '#f85149',
-    yellow: '#d29922',
-    purple: '#bc8cff',
-    orange: '#f0883e',
-    pink: '#f778ba',
-    teal: '#39c5cf',
-  },
-  light: {
-    bg: '#ffffff',
-    border: '#d0d7de',
-    panel: '#f6f8fa',
-    line: '#8c959f',
-    text: '#1f2328',
-    muted: '#59636e',
-    accent: '#0969da',
-    blue: '#0969da',
-    green: '#1a7f37',
-    red: '#cf222e',
-    yellow: '#9a6700',
-    purple: '#8250df',
-    orange: '#bc4c00',
-    pink: '#bf3989',
-    teal: '#1b7c83',
-  },
-}
 const TOP = [
   'version',
   'title',
@@ -155,83 +103,6 @@ const SHAPE_KEYS = [
   'origin',
 ]
 
-const esc = (s: unknown) =>
-  String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-const f = (n: number) => String(Math.round(n * 100) / 100)
-const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
-const list = (v: unknown): string[] =>
-  Array.isArray(v)
-    ? v.flatMap(list)
-    : v === undefined || v === null
-      ? []
-      : String(v)
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-const textW = (s: unknown, size: number, bold = false) =>
-  [...String(s ?? '')].reduce(
-    (w, ch) => w + (/[A-Z0-9mwMW@#%&]/.test(ch) ? 0.68 : /[iljtf.,:;|!' ()]/.test(ch) ? 0.34 : 0.56),
-    0,
-  ) *
-  size *
-  (bold ? 1.06 : 1)
-
-function distance(a: string, b: string): number {
-  const d = Array.from({ length: a.length + 1 }, (_, i) =>
-    Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)),
-  )
-  for (let i = 1; i <= a.length; i++)
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1
-      d[i]![j] = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + cost)
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
-        d[i]![j] = Math.min(d[i]![j]!, d[i - 2]![j - 2]! + 1)
-    }
-  return d[a.length]![b.length]!
-}
-const nearest = (name: string, known: string[]) => {
-  const best = known
-    .map((k) => [k, distance(name.toLowerCase(), k.toLowerCase())] as const)
-    .sort((a, b) => a[1] - b[1])[0]
-  return best && best[1] <= Math.floor(Math.max(name.length, best[0].length) / 3) ? best[0] : undefined
-}
-
-function pathBox(d: string): Box | undefined {
-  const tokens = String(d).match(/[a-zA-Z]|-?\d*\.?\d+(?:e-?\d+)?/g) ?? []
-  const [xs, ys]: [number[], number[]] = [[], []]
-  let cmd = ''
-  let args: number[] = []
-  const flush = () => {
-    const per = { M: 2, L: 2, T: 2, C: 6, S: 4, Q: 4, H: 1, V: 1, A: 7 }[cmd]
-    if (!per) return
-    for (let i = 0; i + per <= args.length; i += per) {
-      const part = args.slice(i, i + per)
-      if (cmd === 'H') xs.push(part[0]!)
-      else if (cmd === 'V') ys.push(part[0]!)
-      else if (cmd === 'A') {
-        xs.push(part[5]!)
-        ys.push(part[6]!)
-      } else part.forEach((v, k) => (k % 2 ? ys : xs).push(v))
-    }
-  }
-  for (const tok of tokens) {
-    if (/[a-zA-Z]/.test(tok)) {
-      flush()
-      if (tok !== tok.toUpperCase() && tok !== 'z') return undefined
-      cmd = tok.toUpperCase()
-      args = []
-    } else args.push(Number(tok))
-  }
-  flush()
-  if (!xs.length || !ys.length) return undefined
-  return {
-    x: Math.min(...xs),
-    y: Math.min(...ys),
-    w: Math.max(...xs) - Math.min(...xs),
-    h: Math.max(...ys) - Math.min(...ys),
-  }
-}
-
 export interface Result {
   svg?: string
   errors: string[]
@@ -242,404 +113,28 @@ export interface Result {
 }
 
 export function compile(d: unknown): Result {
-  const errors: string[] = []
-  const warnings: string[] = []
-  const err = (text: string) => void errors.push(text)
-  const warn = (text: string) => void warnings.push(text)
-  const done = (): Result => ({ errors, warnings })
-  if (!isObj(d)) return (err('the drawing is a map with keys like title, nodes, edges, shapes, motion, steps'), done())
-  const unknownKey = (key: string, known: string[], where: string) => {
-    const hint = nearest(key, known)
-    err(`${where}: there is no "${key}"${hint ? `; did you mean "${hint}"?` : ''} Known: ${known.join(', ')}`)
+  const messages = newMessages()
+  const { errors, warnings, err, warn, checkKeys, num, nums } = messages
+  if (!isObj(d)) {
+    err('the drawing is a map with keys like title, nodes, edges, shapes, motion, steps')
+    return { errors, warnings }
   }
-  for (const key of Object.keys(d)) if (!TOP.includes(key)) unknownKey(key, TOP, 'top level')
+  checkKeys(d, TOP, 'top level')
   if (d.version !== 0) err('write "version: 0" at the top: this format is a trial')
-  const num = (v: unknown, fallback: number, where: string): number => {
-    if (v === undefined || v === null) return fallback
-    const n = Number(v)
-    if (!Number.isFinite(n)) return (err(`${where}: "${v}" is no number`), fallback)
-    return n
-  }
+  const { auto, palette, dark: darkToo, paint } = readTheme(d, messages)
+  const elId = idMaker()
+  const ctx: Context = { ...messages, paint, elId }
 
-  // ---- colours
-  const themeName = d.theme ?? 'dark'
-  if (!['dark', 'light', 'auto'].includes(themeName)) err(`theme: "${themeName}" is none of dark, light, auto`)
-  const auto = themeName === 'auto'
-  const palette = { ...(PALETTE[themeName === 'light' || auto ? 'light' : 'dark'] as Record<string, string>) }
-  const darkToo = { ...PALETTE.dark }
-  if (d.accent) {
-    const given = String(d.accent)
-    palette.accent = palette[given] ?? given
-    darkToo.accent = darkToo[given] ?? given
-  }
-  const paint = (c: unknown): string => {
-    if (c === undefined || c === null || c === 'none') return 'none'
-    const [name, alpha] = String(c).split('/') as [string, string | undefined]
-    const pct = alpha === undefined ? undefined : Number(alpha)
-    if (!(name in palette))
-      return pct !== undefined && /^#[0-9a-f]{6}$/i.test(name)
-        ? name +
-            Math.round((pct / 100) * 255)
-              .toString(16)
-              .padStart(2, '0')
-        : String(c)
-    if (auto) return pct === undefined ? `var(--${name})` : `color-mix(in srgb,var(--${name}) ${pct}%,transparent)`
-    const hex = palette[name]!
-    return pct === undefined || !/^#[0-9a-f]{6}$/i.test(hex)
-      ? hex
-      : hex +
-          Math.round((pct / 100) * 255)
-            .toString(16)
-            .padStart(2, '0')
-  }
-
-  // ---- ids
-  const used = new Set<string>()
-  const elId = (hint: string) => {
-    const base = `d-${
-      String(hint)
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '') || 'x'
-    }`
-    let id = base
-    for (let i = 2; used.has(id); i++) id = `${base}-${i}`
-    used.add(id)
-    return id
-  }
+  const nodes = readNodes(d, ctx)
+  const edges = readEdges(d, nodes, ctx)
+  const horiz = readDirection(d, ctx)
+  const diagram: Diagram = { nodes, edges, across: horiz }
+  layOut(d, rankNodes(d, diagram, ctx), diagram)
+  const frames = readGroups(d, nodes, ctx)
+  const { width: W, height: H } = placeOnCanvas(d, nodes, frames, ctx)
+  const wires = drawWires(diagram)
   const targets = new Map<string, Target>()
   const origins = new Map<string, string>()
-
-  // ---- nodes and edges
-  const nodes = new Map<string, NodeM>()
-  const addNode = (id: string, v: unknown, where: string) => {
-    let o: Obj = {}
-    if (isObj(v)) o = v
-    else if (v !== undefined && v !== null) {
-      const [label, sub] = String(v)
-        .split('|')
-        .map((s) => s.trim())
-      o = { label, ...(sub ? { sub } : {}) }
-    }
-    for (const key of Object.keys(o))
-      if (!['label', 'sub', 'color', 'shape'].includes(key)) unknownKey(key, ['label', 'sub', 'color', 'shape'], where)
-    const shape = o.shape ?? 'box'
-    if (!['box', 'pill', 'circle'].includes(shape)) err(`${where}: shape "${shape}" is none of box, pill, circle`)
-    nodes.set(id, {
-      id,
-      el: elId(id),
-      label: String(o.label ?? id),
-      sub: o.sub === undefined ? undefined : String(o.sub),
-      color: o.color,
-      shape,
-      rank: 0,
-      x: 0,
-      y: 0,
-      w: 0,
-      h: 0,
-    })
-  }
-  const declared = d.nodes !== undefined
-  if (declared) {
-    if (!isObj(d.nodes)) err('nodes: write a map, id: label')
-    else for (const [id, v] of Object.entries(d.nodes)) addNode(id, v, `nodes.${id}`)
-  }
-  interface Hop {
-    from: string
-    to: string
-    kind: string
-  }
-  const parseSpec = (spec: string, where: string): Hop[][] => {
-    const parts = String(spec).split(/\s*(<>|--|>)\s*/)
-    if (parts.length < 3)
-      return (err(`${where}: "${spec}" is no edge; write "a > b" (arrow), "a -- b" (line) or "a <> b" (both ways)`), [])
-    const hops: Hop[][] = []
-    for (let i = 0; i + 2 < parts.length; i += 2) {
-      const [from, to] = [list(parts[i]), list(parts[i + 2])]
-      if (!from.length || !to.length) return (err(`${where}: "${spec}" has an empty side; write "a > b"`), [])
-      hops.push(from.flatMap((a) => to.map((b) => ({ from: a, to: b, kind: parts[i + 1]! }))))
-    }
-    return hops
-  }
-  const edges = new Map<string, EdgeM>()
-  let sealed = false
-  const knownNode = (id: string, where: string) => {
-    if (nodes.has(id)) return true
-    const hint = nearest(id, [...nodes.keys()])
-    if (!sealed) {
-      if (hint && declared) warn(`${where}: "${id}" is not in nodes and got a node of its own; did you mean "${hint}"?`)
-      addNode(id, undefined, where)
-      return true
-    }
-    err(
-      `${where}: there is no node "${id}"${hint ? `; did you mean "${hint}"?` : ''} Nodes: ${[...nodes.keys()].join(', ')}`,
-    )
-    return false
-  }
-  if (d.edges !== undefined && !Array.isArray(d.edges)) err('edges: write a list, one "a > b" per line')
-  for (const [i, entry] of (Array.isArray(d.edges) ? d.edges : []).entries()) {
-    const where = `edges[${i}]`
-    let spec: string
-    let o: Obj = {}
-    if (isObj(entry)) {
-      const keys = Object.keys(entry)
-      if (keys.length !== 1) {
-        err(`${where}: write one edge per entry, as "a > b" or "a > b: label"`)
-        continue
-      }
-      spec = keys[0]!
-      const v = entry[spec]
-      o = isObj(v) ? v : v === null || v === undefined ? {} : { label: v }
-    } else {
-      const labelled = /^(.*?(?:<>|--|>).*?):\s+(.+)$/.exec(String(entry))
-      spec = labelled ? labelled[1]! : String(entry)
-      if (labelled) o = { label: labelled[2] }
-    }
-    for (const key of Object.keys(o))
-      if (!['label', 'dashed', 'color'].includes(key)) unknownKey(key, ['label', 'dashed', 'color'], where)
-    for (const hop of parseSpec(spec, where))
-      for (const h of hop) {
-        if (!knownNode(h.from, where) || !knownNode(h.to, where)) continue
-        const key = `${h.from}>${h.to}`
-        if (edges.has(key)) continue
-        edges.set(key, {
-          key,
-          from: h.from,
-          to: h.to,
-          kind: h.kind,
-          label: o.label === undefined ? undefined : String(o.label),
-          dashed: !!o.dashed,
-          color: o.color,
-          el: elId(`e-${h.from}-${h.to}`),
-          d: '',
-          head: '',
-          lx: 0,
-          ly: 0,
-        })
-      }
-  }
-
-  sealed = true
-
-  // ---- ranks
-  const horiz = (d.dir ?? 'right') !== 'down'
-  if (d.dir !== undefined && !['right', 'down'].includes(d.dir)) err(`dir: "${d.dir}" is neither right nor down`)
-  let ranks: string[][] = []
-  if (d.ranks !== undefined) {
-    if (!Array.isArray(d.ranks))
-      err('ranks: write a list; each entry names the nodes of one column (dir: right) or row (dir: down)')
-    else {
-      ranks = d.ranks.map((entry: unknown, i: number) => list(entry).filter((id) => knownNode(id, `ranks[${i}]`)))
-      const placed = new Set(ranks.flat())
-      const left = [...nodes.keys()].filter((id) => !placed.has(id))
-      if (left.length) {
-        warn(`ranks leaves out ${left.join(', ')}: they got a rank of their own at the end`)
-        ranks.push(left)
-      }
-    }
-  } else if (nodes.size) {
-    const preds = new Map<string, string[]>()
-    for (const e of edges.values()) preds.set(e.to, [...(preds.get(e.to) ?? []), e.from])
-    const rank = new Map<string, number>()
-    const open = new Set<string>()
-    const rankOf = (id: string): number => {
-      if (rank.has(id)) return rank.get(id)!
-      if (open.has(id)) return -1
-      open.add(id)
-      const r = Math.max(-1, ...(preds.get(id) ?? []).map(rankOf)) + 1
-      open.delete(id)
-      rank.set(id, r)
-      return r
-    }
-    for (const id of nodes.keys()) (ranks[rankOf(id)] ??= []).push(id)
-    ranks = ranks.filter(Boolean)
-  }
-  ranks.forEach((ids, r) => ids.forEach((id) => (nodes.get(id)!.rank = r)))
-
-  // ---- layout
-  for (const n of nodes.values()) {
-    n.h = n.sub ? 58 : 44
-    n.w = Math.max(104, Math.ceil(Math.max(textW(n.label, 15, true), textW(n.sub, 12)) * 1.15) + 36)
-    if (n.shape === 'circle') n.w = n.h = Math.max(n.w, n.h)
-  }
-  const rankNodes = ranks.map((ids) => ids.map((id) => nodes.get(id)!))
-  const gaps = rankNodes.map((_, r) => {
-    let gap = GAP_RANK
-    if (horiz)
-      for (const e of edges.values())
-        if (
-          e.label &&
-          Math.min(nodes.get(e.from)!.rank, nodes.get(e.to)!.rank) === r &&
-          Math.abs(nodes.get(e.from)!.rank - nodes.get(e.to)!.rank) === 1
-        )
-          gap = Math.max(gap, textW(e.label, 12) * 1.15 + 56)
-    return gap
-  })
-  if (horiz) {
-    for (const row of rankNodes) {
-      const w = Math.max(...row.map((n) => n.w))
-      for (const n of row) if (n.shape !== 'circle') n.w = w
-    }
-    const totals = rankNodes.map((row) => row.reduce((s, n) => s + n.h, 0) + GAP_IN * (row.length - 1))
-    const tallest = Math.max(0, ...totals)
-    let x = 0
-    rankNodes.forEach((row, r) => {
-      const colW = Math.max(...row.map((n) => n.w))
-      let y = (tallest - totals[r]!) / 2
-      for (const n of row) {
-        n.x = x + (colW - n.w) / 2
-        n.y = y
-        y += n.h + GAP_IN
-      }
-      x += colW + gaps[r]!
-    })
-  } else {
-    for (const row of rankNodes) {
-      const h = Math.max(...row.map((n) => n.h))
-      for (const n of row) if (n.shape !== 'circle') n.h = h
-    }
-    const totals = rankNodes.map((row) => row.reduce((s, n) => s + n.w, 0) + 28 * (row.length - 1))
-    const widest = Math.max(0, ...totals)
-    let y = 0
-    rankNodes.forEach((row, r) => {
-      const rowH = Math.max(...row.map((n) => n.h))
-      let x = (widest - totals[r]!) / 2
-      for (const n of row) {
-        n.x = x
-        n.y = y + (rowH - n.h) / 2
-        x += n.w + 28
-      }
-      y += rowH + 64
-    })
-  }
-
-  // a given size is filled: the gaps grow, the nodes keep their size
-  if (Array.isArray(d.size) && nodes.size > 1) {
-    const all = [...nodes.values()]
-    const stretch = (pos: 'x' | 'y', ext: 'w' | 'h', room: number, most: number) => {
-      const start = Math.min(...all.map((n) => n[pos]))
-      const last = Math.max(...all.map((n) => n[pos]))
-      const span = Math.max(...all.map((n) => n[pos] + n[ext])) - start
-      const tail = Math.max(...all.filter((n) => n[pos] === last).map((n) => n[ext]))
-      if (last === start || room <= span) return
-      const k = Math.min(most, (room - tail) / (span - tail))
-      for (const n of all) n[pos] = start + (n[pos] - start) * k
-    }
-    const hasSay = Array.isArray(d.steps) && d.steps.some((s: unknown) => isObj(s) && s.say !== undefined)
-    stretch('x', 'w', Number(d.size[0]) - 2 * PAD, horiz ? 1.9 : 1.6)
-    stretch(
-      'y',
-      'h',
-      Number(d.size[1]) - 2 * PAD - (d.title !== undefined && d.title !== null ? 56 : 0) - (hasSay ? 36 : 0),
-      horiz ? 1.6 : 1.9,
-    )
-  }
-
-  // ---- groups (frames around nodes)
-  const frames: { name: string; label: string; el: string; of: NodeM[]; box: Box }[] = []
-  if (d.groups !== undefined && !isObj(d.groups)) err('groups: write a map, name: the nodes inside')
-  for (const [name, v] of Object.entries(isObj(d.groups) ? d.groups : {})) {
-    const o: Obj = isObj(v) ? v : { of: v }
-    for (const key of Object.keys(o))
-      if (!['of', 'label'].includes(key)) unknownKey(key, ['of', 'label'], `groups.${name}`)
-    const of = list(o.of)
-      .filter((id) => knownNode(id, `groups.${name}`))
-      .map((id) => nodes.get(id)!)
-    if (!of.length) {
-      err(`groups.${name}: say which nodes are inside, as "${name}: a, b"`)
-      continue
-    }
-    const [x1, y1] = [Math.min(...of.map((n) => n.x)) - 16, Math.min(...of.map((n) => n.y)) - 34]
-    const [x2, y2] = [Math.max(...of.map((n) => n.x + n.w)) + 16, Math.max(...of.map((n) => n.y + n.h)) + 16]
-    const frame = {
-      name,
-      label: String(o.label ?? name),
-      el: elId(`g-${name}`),
-      of,
-      box: { x: x1, y: y1, w: x2 - x1, h: y2 - y1 },
-    }
-    frames.push(frame)
-    for (const n of nodes.values())
-      if (!of.includes(n) && n.x < x2 && n.x + n.w > x1 && n.y < y2 && n.y + n.h > y1)
-        warn(
-          `groups.${name}: its frame also covers "${n.id}", which is not in it; put its nodes next to each other in ranks`,
-        )
-  }
-
-  // ---- canvas
-  const hasTitle = d.title !== undefined && d.title !== null
-  const captions = Array.isArray(d.steps) && d.steps.some((s: unknown) => isObj(s) && s.say !== undefined)
-  const boxes: Box[] = [...nodes.values(), ...frames.map((fr) => fr.box)]
-  let [W, H] = [0, 0]
-  const top = PAD + (hasTitle ? 40 : 0)
-  if (boxes.length) {
-    const [x1, y1] = [Math.min(...boxes.map((b) => b.x)), Math.min(...boxes.map((b) => b.y))]
-    const [cw, ch] = [Math.max(...boxes.map((b) => b.x + b.w)) - x1, Math.max(...boxes.map((b) => b.y + b.h)) - y1]
-    W = Math.max(cw, hasTitle ? textW(d.title, 20, true) * 1.15 : 0) + 2 * PAD
-    H = ch + top + PAD + (captions ? 36 : 0)
-    let [dx, dy] = [PAD - x1 + (W - 2 * PAD - cw) / 2, top - y1]
-    if (Array.isArray(d.size)) {
-      const [sw, sh] = [num(d.size[0], W, 'size'), num(d.size[1], H, 'size')]
-      if (sw < W || sh < H)
-        warn(
-          `size [${sw}, ${sh}] is smaller than what the nodes need (${Math.ceil(W)} x ${Math.ceil(H)}): the larger one is taken`,
-        )
-      dx += Math.max(0, sw - W) / 2
-      dy += Math.max(0, sh - H) / 2
-      ;[W, H] = [Math.max(W, sw), Math.max(H, sh)]
-    }
-    for (const b of boxes) {
-      b.x += dx
-      b.y += dy
-    }
-  } else if (Array.isArray(d.size) && d.size.length === 2)
-    [W, H] = [num(d.size[0], 0, 'size'), num(d.size[1], 0, 'size')]
-  else err('without nodes the drawing needs "size: [width, height]"')
-  ;[W, H] = [Math.ceil(W), Math.ceil(H)]
-
-  // ---- edge geometry
-  const cx = (n: NodeM) => n.x + n.w / 2
-  const cy = (n: NodeM) => n.y + n.h / 2
-  for (const e of edges.values()) {
-    const [a, b] = [nodes.get(e.from)!, nodes.get(e.to)!]
-    let s: [number, number], t: [number, number], dir: [number, number]
-    const along = horiz ? (n: NodeM) => n.rank : () => 0
-    if (horiz ? b.rank !== a.rank : b.rank === a.rank) {
-      const fwd = horiz ? b.rank > a.rank : cx(b) > cx(a)
-      dir = [fwd ? 1 : -1, 0]
-      s = [fwd ? a.x + a.w : a.x, cy(a)]
-      t = [fwd ? b.x : b.x + b.w, cy(b)]
-    } else {
-      const fwd = horiz ? cy(b) > cy(a) : b.rank > a.rank
-      dir = [0, fwd ? 1 : -1]
-      s = [cx(a), fwd ? a.y + a.h : a.y]
-      t = [cx(b), fwd ? b.y : b.y + b.h]
-    }
-    void along
-    const tip = t
-    const tail = s
-    if (e.kind !== '--') t = [t[0] - dir[0] * 8, t[1] - dir[1] * 8]
-    if (e.kind === '<>') s = [s[0] + dir[0] * 8, s[1] + dir[1] * 8]
-    const k = dir[0] ? (t[0] - s[0]) / 2 : (t[1] - s[1]) / 2
-    const [c1, c2] = dir[0]
-      ? [
-          [s[0] + k, s[1]],
-          [t[0] - k, t[1]],
-        ]
-      : [
-          [s[0], s[1] + k],
-          [t[0], t[1] - k],
-        ]
-    e.d = `M${f(s[0])} ${f(s[1])}C${f(c1![0]!)} ${f(c1![1]!)} ${f(c2![0]!)} ${f(c2![1]!)} ${f(t[0])} ${f(t[1])}`
-    const head = (p: [number, number], sign: number) => {
-      const base = [p[0] - dir[0] * 9 * sign, p[1] - dir[1] * 9 * sign]
-      const perp = [-dir[1] * 4.5, dir[0] * 4.5]
-      return `M${f(p[0])} ${f(p[1])}L${f(base[0]! + perp[0]!)} ${f(base[1]! + perp[1]!)}L${f(base[0]! - perp[0]!)} ${f(base[1]! - perp[1]!)}Z`
-    }
-    e.head = e.kind === '--' ? '' : head(tip, 1) + (e.kind === '<>' ? head(tail, -1) : '')
-    e.lx = (s[0] + 3 * c1![0]! + 3 * c2![0]! + t[0]) / 8
-    e.ly = (s[1] + 3 * c1![1]! + 3 * c2![1]! + t[1]) / 8
-  }
 
   // ---- shapes
   const styleOf = (s: Obj, fill: unknown, extra = '') => {
@@ -653,17 +148,12 @@ export function compile(d: unknown): Result {
     if (s.cap !== undefined) out.push(`stroke-linecap:${s.cap}`)
     return `style="${esc(out.join(';') + extra)}"`
   }
-  const nums = (v: unknown, n: number, where: string, what: string): number[] | undefined => {
-    if (Array.isArray(v) && v.length === n && v.every((x) => Number.isFinite(Number(x)))) return v.map(Number)
-    err(`${where}: write it as ${what}`)
-    return undefined
-  }
   const shapeOf = (s: unknown, where: string): { svg: string; box?: Box } => {
     if (!isObj(s)) return (err(`${where}: a shape is a map like {rect: [x, y, w, h], fill: accent}`), { svg: '' })
     const kinds = Object.keys(s).filter((k) => SHAPE_KINDS.includes(k))
     if (kinds.length !== 1) return (err(`${where}: a shape has exactly one of ${SHAPE_KINDS.join(', ')}`), { svg: '' })
     const kind = kinds[0]!
-    for (const key of Object.keys(s)) if (key !== kind && !SHAPE_KEYS.includes(key)) unknownKey(key, SHAPE_KEYS, where)
+    checkKeys(s, SHAPE_KEYS, where, kind)
     const el = s.id === undefined ? '' : elId(String(s.id))
     const idAttr = el ? ` id="${el}"` : ''
     let svg = ''
@@ -709,7 +199,7 @@ export function compile(d: unknown): Result {
       }
     } else if (kind === 'path') {
       pathEl = el
-      box = pathBox(s.path)
+      box = boxOfPath(s.path)
       svg = `<path${idAttr} d="${esc(s.path)}" ${styleOf(s.fill === undefined && s.stroke === undefined ? { stroke: 'line', ...s } : s, 'none')}/>`
     } else if (kind === 'poly') {
       const pts = Array.isArray(s.poly) ? s.poly.flat() : []
@@ -841,11 +331,11 @@ export function compile(d: unknown): Result {
   }
 
   // ---- who is meant
-  const edgeTarget = (e: EdgeM): Target => ({ kind: 'edge', el: e.el, pathEl: `${e.el}p`, edge: e, dashed: !!e.dashed })
-  const findEdge = (h: Hop, where: string): { edge: EdgeM; reverse: boolean } | undefined => {
-    const fwd = edges.get(`${h.from}>${h.to}`)
+  const edgeTarget = (e: DiagramEdge): Target => ({ kind: 'edge', el: e.el, pathEl: `${e.el}p`, dashed: e.dashed })
+  const findEdge = (h: Hop, where: string): { edge: DiagramEdge; reverse: boolean } | undefined => {
+    const fwd = edges.get(edgeKey(h.from, h.to))
     if (fwd) return { edge: fwd, reverse: false }
-    const back = edges.get(`${h.to}>${h.from}`)
+    const back = edges.get(edgeKey(h.to, h.from))
     if (back) return { edge: back, reverse: true }
     err(
       `${where}: there is no edge between "${h.from}" and "${h.to}"; edges: ${[...edges.values()].map((e) => `${e.from} > ${e.to}`).join(', ') || 'none'}`,
@@ -858,7 +348,7 @@ export function compile(d: unknown): Result {
     const tokens = Array.isArray(v) ? v.map(String) : isSpec(String(v)) ? [String(v)] : list(v)
     for (const tok of tokens) {
       if (isSpec(tok)) {
-        for (const hop of parseSpec(tok, where))
+        for (const hop of parseSpec(tok, where, ctx))
           for (const h of hop) {
             const found = findEdge(h, where)
             if (found) out.push(edgeTarget(found.edge))
@@ -985,7 +475,7 @@ export function compile(d: unknown): Result {
     steps.forEach((step, i) => {
       const where = `steps[${i}]`
       if (step.at !== undefined) t = Math.max(0, num(step.at, t, where))
-      for (const key of Object.keys(step)) if (!STEP.includes(key)) unknownKey(key, STEP, where)
+      checkKeys(step, STEP, where)
       const stagger = num(step.stagger, 0, where)
       const drawn =
         step.draw === undefined
@@ -1031,7 +521,7 @@ export function compile(d: unknown): Result {
         else if (!doneAt.has(x.strokeEl)) doneAt.set(x.strokeEl, t)
       }
       if (step.flow !== undefined) {
-        const hops = parseSpec(String(step.flow), `${where}.flow`)
+        const hops = parseSpec(String(step.flow), `${where}.flow`, ctx)
         const [a, b] = [t + later + 0.05, t + hold - 0.1]
         hops.forEach((hop, h) =>
           flows.push({
@@ -1211,8 +701,7 @@ export function compile(d: unknown): Result {
       continue
     }
     const verb = verbs[0]!
-    for (const key of Object.keys(m))
-      if (key !== verb && !AMBIENT[verb]!.includes(key)) unknownKey(key, AMBIENT[verb]!, `${where} (${verb})`)
+    checkKeys(m, AMBIENT[verb]!, `${where} (${verb})`, verb)
     const dur = num(
       m.dur,
       { flow: 1.6, glow: 3, pulse: 2, blink: 2, flash: 1.2, spin: 6, move: 4, dash: 0.8, anim: 2 }[verb]!,
@@ -1243,7 +732,7 @@ export function compile(d: unknown): Result {
         }
       }
       if (isSpec(spec)) {
-        for (const hop of parseSpec(spec, where))
+        for (const hop of parseSpec(spec, where, ctx))
           hop.forEach((h, j) => {
             const found = findEdge(h, where)
             if (found) emit(`${found.edge.el}p`, j / hop.length, found.reverse)
@@ -1324,7 +813,7 @@ export function compile(d: unknown): Result {
       }
     })
   }
-  if (errors.length) return done()
+  if (errors.length) return { errors, warnings }
 
   // ---- write it
   const vars = (p: Record<string, string>) =>
@@ -1334,7 +823,7 @@ export function compile(d: unknown): Result {
   const css: string[] = []
   if (auto) css.push(`svg{${vars(palette)}}@media(prefers-color-scheme:dark){svg{${vars(darkToo)}}}`)
   css.push(`text{font-family:${SANS}}`)
-  if (hasTitle) css.push(`.t{font-size:20px;font-weight:600;fill:${paint('text')}}`)
+  if (hasTitle(d)) css.push(`.t{font-size:20px;font-weight:600;fill:${paint('text')}}`)
   if (nodes.size)
     css.push(
       `.n rect{fill:${paint('panel')};stroke:${paint('line')};stroke-width:1.5}`,
@@ -1353,7 +842,7 @@ export function compile(d: unknown): Result {
       `.g text{font-size:12px;fill:${paint('muted')}}`,
     )
   if (dots.length) css.push(`.dot{fill:${paint('accent')}}`)
-  if (captions) css.push(`.cap{font-size:14px;fill:${paint('muted')};text-anchor:middle}`)
+  if (hasCaptions(d)) css.push(`.cap{font-size:14px;fill:${paint('muted')};text-anchor:middle}`)
   for (const [body, name] of keyframes) css.push(`@keyframes ${name}{${body}}`)
   for (const [el, list] of anims)
     css.push(
@@ -1376,17 +865,17 @@ export function compile(d: unknown): Result {
     out.push(
       `<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="14" style="fill:${paint('bg')};stroke:${paint('border')}"/>`,
     )
-  if (hasTitle) out.push(`<text class="t" x="${PAD}" y="${PAD + 20}">${esc(d.title)}</text>`)
+  if (hasTitle(d)) out.push(`<text class="t" x="${PAD}" y="${PAD + 20}">${esc(d.title)}</text>`)
   out.push(...under.map(lengthed), ...halos)
   for (const fr of frames)
     out.push(
       `<g id="${fr.el}" class="g"><rect x="${f(fr.box.x)}" y="${f(fr.box.y)}" width="${f(fr.box.w)}" height="${f(fr.box.h)}" rx="12"/><text x="${f(fr.box.x + 12)}" y="${f(fr.box.y + 18)}">${esc(fr.label)}</text></g>`,
     )
-  for (const e of edges.values()) {
+  for (const { edge: e, d: way, head, label } of wires) {
     const color = e.color === undefined ? '' : paint(e.color)
     const wire = `${color ? `stroke:${color};` : ''}${e.dashed ? 'stroke-dasharray:5 5' : ''}`
     out.push(
-      `<g id="${e.el}"><path id="${e.el}p" class="w"${attrs.get(`${e.el}p`) ?? ''} d="${e.d}"${wire ? ` style="${esc(wire)}"` : ''}/><g id="${e.el}h">${e.head ? `<path class="a" d="${e.head}"${color ? ` style="fill:${esc(color)}"` : ''}/>` : ''}${e.label ? `<text class="el" x="${f(e.lx)}" y="${f(e.ly - (horiz ? 7 : -4))}"${horiz ? '' : ' style="text-anchor:start" dx="8"'}>${esc(e.label)}</text>` : ''}</g></g>`,
+      `<g id="${e.el}"><path id="${e.el}p" class="w"${attrs.get(`${e.el}p`) ?? ''} d="${way}"${wire ? ` style="${esc(wire)}"` : ''}/><g id="${e.el}h">${head ? `<path class="a" d="${head}"${color ? ` style="fill:${esc(color)}"` : ''}/>` : ''}${e.label ? `<text class="el" x="${f(label[0])}" y="${f(label[1] - (horiz ? 7 : -4))}"${horiz ? '' : ' style="text-anchor:start" dx="8"'}>${esc(e.label)}</text>` : ''}</g></g>`,
     )
   }
   out.push(...dots)
