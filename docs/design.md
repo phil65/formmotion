@@ -15,8 +15,9 @@ It belongs to the family of formcad, formhouse and formfolk: a declarative file,
 
 ## Why (measured)
 
-`~/dev/oss/experiments/compact-drawings/README.md` has the two measurements (Claude Opus 5.6 as writer, one run per cell,
-20 tasks), the pages `compare.html` and `clips.html` show every result. In short:
+Two measurements came before the first line of code (Claude Opus 5.6 as writer, one run per cell, 20 tasks). The trial
+is not in this repo: it is in the owner's workspace under `experiments/compact-drawings` (its `README.md` has the
+tables). In short:
 
 - Recoding SVG as YAML or JSON saves nothing (+11 to 28 % / about equal).
 - A general format won only on box-and-arrow diagrams (whole run 5 031 output tokens against 9 239 for one-off scripts);
@@ -63,7 +64,7 @@ dashed line that draws itself has no standard recipe (four files, four workaroun
 ## Decided by the owner (2026-12-28)
 
 - The name is `formmotion` (free on npm, PyPI, crates.io that day). Static graphics are in: the case where nothing moves.
-- A greenfield project in `~/dev/oss/formmotion`.
+- A greenfield project, public on GitHub (the free CI is wanted).
 - Direction: runtime plus kinds, no new language.
 - Benchmarks and evals go on, **a little at a time**, not many series at once.
 - The kinds should come from patterns in what agents write when nothing is provided.
@@ -72,7 +73,6 @@ dashed line that draws itself has no standard recipe (four files, four workaroun
 
 - First target. My recommendation, not confirmed: graphics for READMEs and docs (animated SVG) first; video stays with
   contexter's HyperFrames files (`.anim.html`) for now.
-- The GitHub repo: not created. Private first, like formfolk was? Nothing is pushed anywhere yet.
 - Blind judging of the 33 clips: asked, not answered. The material is ready (see "Evals").
 
 ## What is built (2026-12-28)
@@ -87,7 +87,7 @@ ones: same SVG, same errors and warnings. Two things were dropped as dead code (
 
 ## What it was built from
 
-All in `~/dev/oss/experiments/compact-drawings/` (text files committed in `oss-workspace`, 9cfa561; pictures and videos local):
+The trial's folder (`experiments/compact-drawings` in the owner's workspace, not in this repo) had:
 
 | What | Where | Becomes |
 | --- | --- | --- |
@@ -100,9 +100,9 @@ All in `~/dev/oss/experiments/compact-drawings/` (text files committed in `oss-w
 | Agent-written files as fixtures: 23 `.draw.yaml` / `.draw.ts` (`runs/*/draw`, `draw2`), 6 more (`runs/c-*/draw`), 2 kind files (`runs/n-a/kind`, `runs/n-d/kind`), 6 `clip.js` (`runs/c-*/frames`) | `runs/` | `test/fixtures/` |
 | Patterns in what agents wrote | `PATTERNS.md` | the section above |
 
-The sandbox is formhouse's (`~/dev/oss/formhouse/src/sandbox/`: `code.ts`, `generator.ts`, `regexes.ts`, 486 lines, on
-`psychoscript` ^0.21). It is not exported by formhouse. Copy it and say where it is from; do not change formhouse for this
-without asking the owner. A shared package would be the tidy end.
+The sandbox is formhouse's (`src/sandbox/`: `code.ts`, `generator.ts`, `regexes.ts`, 486 lines, on `psychoscript`
+^0.21). formhouse does not export it, so it is copied here, with a note where it is from. A shared package would be the
+tidy end.
 
 ## Known faults of the compiler
 
@@ -204,11 +204,4 @@ One at a time, announced before it starts:
 4. One agent, many graphics in a row (the fixed cost is paid once).
 5. Another vendor's model as the writer.
 
-How a measurement is run is in the experiment: `tool/usage.py`, `split.py`, `notes.py`, `measure.py`; the workflow scripts
-of that session are under `~/.claude/projects/-home-phil65-dev-oss/119ab903-516a-4261-be2c-dfc5a8f96dbd/workflows/scripts/`.
-
-## Left lying around
-
-- `~/dev/.oss-worktrees/compact-drawings-remotion/` (Remotion 4 with `node_modules`, 265 MB): only for the experiment's
-  Remotion runs. Delete it when no more of them are planned.
-- `experiments/compact-drawings/`: `judge/`, `PATTERNS.md`, the videos and pictures are not committed.
+How a measurement is run is in the trial's folder: `tool/usage.py`, `split.py`, `notes.py`, `measure.py`.

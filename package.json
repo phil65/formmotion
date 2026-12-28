@@ -3,6 +3,13 @@
   "version": "0.0.0",
   "description": "Graphics and clips as data: a small file becomes an animated SVG or a clip",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/phil65/formmotion.git"
+  },
+  "bugs": {
+    "url": "https://github.com/phil65/formmotion/issues"
+  },
   "engines": {
     "bun": ">=1.5"
   },
