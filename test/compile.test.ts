@@ -369,3 +369,31 @@ describe('draw on a dashed line', () => {
     expect(valuesOf(svg, 'd-e-a-bh')).toContain('opacity:0')
   })
 })
+
+describe('draw together with other rules for the same line', () => {
+  const lineOf = (more: object) =>
+    compile({ version: 0, size: [300, 100], shapes: [{ line: [10, 50, 290, 50], id: 'l' }], ...more })
+  const drawnAt = (svg: string | undefined, el: string) =>
+    framesOf(svg, el).filter(
+      ([, value], i, all) => value.startsWith('stroke-dashoffset:1') && all[i + 1]?.[1].endsWith(':0'),
+    )
+
+  test('draws it as often as it is asked to', () => {
+    const { svg } = lineOf({ steps: [{ draw: 'l' }, { hide: 'l' }, { draw: 'l' }, { draw: 'l' }] })
+    expect(drawnAt(svg, 'd-l')).toHaveLength(3)
+    const edge = compile({ ...diagram, steps: [{ draw: 'a > b' }, { draw: 'a > b' }] }).svg
+    expect(drawnAt(edge, 'd-e-a-bp')).toHaveLength(2)
+    expect(
+      valuesOf(edge, 'd-e-a-bh').filter((value, i, all) => value === 'opacity:1' && all[i - 1] !== value),
+    ).toHaveLength(2)
+  })
+
+  test('leaves a line its marching dashes', () => {
+    const { svg, errors } = lineOf({ steps: [{ draw: 'l' }], motion: [{ dash: 'l' }] })
+    expect(errors).toEqual([])
+    expect(svg).toMatch(/<path id="d-l" mask="url\(#d-lm\)"/)
+    expect(svg).toMatch(/#d-l\{[^}]*stroke-dasharray:5 6\}/)
+    expect(svg).not.toMatch(/#d-l\{[^}]*stroke-dasharray:1[;}]/)
+    expect(drawnAt(svg, 'd-lq')).toHaveLength(1)
+  })
+})

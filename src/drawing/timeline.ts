@@ -45,7 +45,7 @@ export interface Timeline {
   /** Opacity 1 and 0. */
   seen: Map<string, Change[]>
   firstShown: Map<string, number>
-  draws: Map<string, Draw>
+  draws: Map<string, Draw[]>
   grows: Grow[]
   /** The spans in which a border has the accent colour, and the moment from which it is green. */
   marks: Map<string, [number, number][]>

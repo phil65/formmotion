@@ -6,7 +6,7 @@ import { placeFrames, readGroups } from './groups.js'
 import { isObj } from './input.js'
 import { layOut } from './layout.js'
 import { newMessages } from './messages.js'
-import { playMotion, type Playing } from './motion.js'
+import { marchingPaths, playMotion, type Playing } from './motion.js'
 import { readNodes } from './nodes.js'
 import { playSteps } from './play-steps.js'
 import { rankNodes, readDirection, type Diagram } from './ranks.js'
@@ -76,7 +76,16 @@ export function compile(d: unknown): Result {
 
   const sheet = new Sheet()
   const lineOf = (pathEl: string) => shapes.lines.get(pathEl) ?? lineOfWire(wires, pathEl)
-  const stage: Stage = { ...ctx, find: finderOf(targets, edges, ctx), opacityOf: opacitiesOf(targets), lineOf, sheet }
+  const quiet = { ...ctx, err: () => {}, warn: () => {} }
+  const marching = marchingPaths(d, finderOf(targets, edges, quiet))
+  const stage: Stage = {
+    ...ctx,
+    find: finderOf(targets, edges, ctx),
+    opacityOf: opacitiesOf(targets),
+    lineOf,
+    marching,
+    sheet,
+  }
   const timeline = readSteps(d, stage)
   const steps = timeline && playSteps(d, timeline, diagram, frames, canvas, stage)
   const motion = playMotion(d, stage)

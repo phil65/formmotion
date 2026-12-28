@@ -52,6 +52,8 @@ export interface Stage extends Context {
   opacityOf: (el: string) => string
   /** The line of an edge, or of a path or line with an id, by its element. */
   lineOf: (pathEl: string) => Line | undefined
+  /** The paths that `motion` gives marching dashes. */
+  marching: Set<string>
   sheet: Sheet
 }
 

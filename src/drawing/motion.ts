@@ -4,7 +4,7 @@ import { VERBS, type Turn } from './motion-verbs.js'
 import { didYouMean } from './nearest.js'
 import { dotSvg, type Stage } from './sheet.js'
 import { isSpec, parseSpec } from './specs.js'
-import { wireEl } from './targets.js'
+import { wireEl, type Finder } from './targets.js'
 import { short } from './text.js'
 
 /** What can stand next to each verb, and how long a round of it takes. */
@@ -95,10 +95,20 @@ function playEntry(m: unknown, where: string, stage: Stage): number | undefined 
   return m.alternate ? 2 * dur : dur
 }
 
+const entriesOf = (d: Obj): unknown[] => (Array.isArray(d.motion) ? d.motion : [])
+
+/** The paths with a `dash` entry: a step that draws one has to leave it its dashes. `find` keeps errors to itself. */
+export const marchingPaths = (d: Obj, find: Finder): Set<string> =>
+  new Set(
+    entriesOf(d)
+      .flatMap((m) => (isObj(m) && m.dash !== undefined ? find.pick(m.dash, '') : []))
+      .flatMap(({ pathEl }) => pathEl ?? []),
+  )
+
 export function playMotion(d: Obj, stage: Stage): Playing {
   if (d.motion !== undefined && !Array.isArray(d.motion))
     stage.err('motion: write a list; each entry is a map like {pulse: hub}')
-  const entries: unknown[] = Array.isArray(d.motion) ? d.motion : []
+  const entries = entriesOf(d)
   const lengths = entries.map((m, i) => playEntry(m, `motion[${i}]`, stage) ?? 0)
   if (!lengths.length) return { seconds: 0 }
   return { seconds: Math.max(...lengths), plays: entries.every((m) => isObj(m) && m.once) ? 'once' : 'rounds' }

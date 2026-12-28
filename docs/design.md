@@ -131,12 +131,12 @@ Each is to be fixed with a test, one at a time; a fix changes snapshots, so look
 | `show` on a shape with `opacity: 0.4` brought it to 1 | fixed: every step starts from and comes back to its own opacity (0 counts as hidden until `show`) |
 | `rotate` on `line` and `path` (and `circle`, `svg`) was ignored without a message | fixed: their points are turned, so that dots along them follow; raw SVG and a path that cannot be read are an error |
 | `blink` or `flash` on something that `show` or `hide` also controls: the later one won | fixed: the second rule for the opacity goes on an element around the first, so both count |
+| `draw` twice on one thing: only the last counted; `draw` plus `dash` on one path: two dash rules that did not fit | fixed: it is drawn each time; a line with marching dashes is drawn through a mask, like a dashed one |
 
 Found while the compiler was split (tried on the original, not fixed):
 
 - Two elements can get the same id: nodes `a` and `ar` both give `d-ar` (the suffixes for a node's rect, wires and
   heads are not known to the id maker); a shape with id `dot1` meets the dot of a `flow` step.
-- `draw` twice on one thing: only the last counts. `draw` plus `dash` on one path: two dash rules that do not fit.
 
 ## Steps
 

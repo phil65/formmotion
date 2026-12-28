@@ -165,7 +165,9 @@ function readStep(step: Obj, where: string, then: number, timeline: Timeline, st
   const main = start + wait
   const timed: Step = { step, where, start, main, end, stagger, ease }
 
-  drawn.forEach((target, j) => timeline.draws.set(target.el, { target, at: start + j * stagger, dur: drawDur, ease }))
+  drawn.forEach((target, j) =>
+    append(timeline.draws, target.el, { target, at: start + j * stagger, dur: drawDur, ease }),
+  )
   shown.forEach((x, j) => appear(timeline, x.el, main + j * stagger))
   hidden.forEach((x, j) => vanish(timeline, x.el, main + j * stagger))
   readGrow(timed, grown, timeline, stage)

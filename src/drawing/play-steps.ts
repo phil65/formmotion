@@ -28,14 +28,27 @@ function showWithNodes(timeline: Timeline, { nodes, edges }: Diagram, frames: Fr
 }
 
 /** A line draws itself as one dash that slides in. */
-function playDraws(timeline: Timeline, clock: Clock, { sheet, lineOf }: Stage): void {
-  for (const [el, { target, at, dur, ease }] of timeline.draws) {
-    const path = sheet.reveals.add(target.pathEl!, !!target.dashed, lineOf(target.pathEl!))
-    appear(timeline, el, at, 0.02)
-    const slide = track('stroke-dashoffset', '1', [{ at, value: '0', ramp: dur, ease }], clock)
+function playDraws(timeline: Timeline, clock: Clock, { sheet, lineOf, marching }: Stage): void {
+  for (const [el, all] of timeline.draws) {
+    // named twice at one moment, it is drawn once
+    const draws = [...new Map(all.map((draw) => [draw.at, draw])).values()]
+    const { target } = draws[0]!
+    const pathEl = target.pathEl!
+    const path = sheet.reveals.add(pathEl, target.dashed || marching.has(pathEl), lineOf(pathEl))
+    for (const { at } of draws) appear(timeline, el, at, 0.02)
+    // drawn again, it is gone first
+    const slides = draws.flatMap(({ at, dur, ease }) => [
+      { at, value: '1', ramp: 0 },
+      { at, value: '0', ramp: dur, ease },
+    ])
+    const slide = track('stroke-dashoffset', '1', slides, clock)
     sheet.play(path, slide, timing(clock), 'stroke-dasharray:1')
     if (target.kind !== 'edge') continue
-    const head = track('opacity', '0', [{ at: at + dur - 0.12, value: '1', ramp: 0.15 }], clock)
+    const heads = draws.flatMap(({ at, dur }) => [
+      { at, value: '0', ramp: 0 },
+      { at: at + dur - 0.12, value: '1', ramp: 0.15 },
+    ])
+    const head = track('opacity', '0', heads, clock)
     sheet.play(`${el}h`, head, timing(clock))
   }
 }
