@@ -33,3 +33,4 @@
   which the fewest edges cross, long edges go past nodes instead of behind them, labels have their room on the lines,
   a group keeps its nodes together and a group inside another lies inside its frame, and `size` also brings the nodes
   nearer. With `ranks` the nodes stand as written, as before.
+- The warning for a `size` that is too small names `ranks` as a way out when the nodes are not placed by hand yet.

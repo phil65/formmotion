@@ -24,16 +24,27 @@ export function readSize(d: Obj, { err }: Context): Canvas | undefined {
 /** A little is lost in reckoning. */
 const fits = (needed: number, given: number) => needed <= given + 0.01
 
-/** What was asked for where the content fits into it, else what the content needs (with a warning). */
-function sizeFor(needed: Canvas, asked: Canvas | undefined, { warn }: Context): Canvas {
+/** `a, b or c`. */
+const anyOf = (ways: string[]) => [ways.slice(0, -1).join(', '), ways.at(-1)].filter(Boolean).join(' or ')
+
+/**
+ * What was asked for where the content fits into it, else what the content needs (with a warning). `byHand` says
+ * that the writer can still place the nodes: fewer ranks need less room along the flow.
+ */
+function sizeFor(needed: Canvas, asked: Canvas | undefined, byHand: boolean, { warn }: Context): Canvas {
   const least = { width: Math.ceil(needed.width), height: Math.ceil(needed.height) }
   if (!asked) return least
   const short = (['width', 'height'] as const).filter((side) => !fits(needed[side], asked[side]))
   const size = { ...asked }
   for (const side of short) size[side] = least[side]
+  const ways = [
+    `write size: [${size.width}, ${size.height}]`,
+    ...(short.includes('width') ? ['make the texts shorter'] : []),
+    ...(byHand ? ['place the nodes by hand with ranks (fewer ranks, several nodes in each)'] : []),
+  ]
   if (short.length)
     warn(
-      `size [${asked.width}, ${asked.height}] is too small: the content needs ${short.map((side) => `a ${side} of ${least[side]}`).join(' and ')}, so the drawing is ${size.width} x ${size.height}; write size: [${size.width}, ${size.height}]${short.includes('width') ? ' or make the texts shorter' : ''}`,
+      `size [${asked.width}, ${asked.height}] is too small: the content needs ${short.map((side) => `a ${side} of ${least[side]}`).join(' and ')}, so the drawing is ${size.width} x ${size.height}; ${anyOf(ways)}`,
     )
   return size
 }
@@ -52,7 +63,7 @@ function canvasAround(d: Obj, asked: Canvas | undefined, { nodes, frames, rooms 
   const all = boxAround([...boxes, ...[...nodes.values()].map(roomOf), ...rooms])
   const width = Math.max(all.w, hasTitle(d) ? textWidth(d.title, 20, true) * 1.15 : 0) + 2 * PAD
   const height = all.h + top + PAD + (hasCaptions(d) ? 36 : 0)
-  const size = sizeFor({ width, height }, asked, ctx)
+  const size = sizeFor({ width, height }, asked, d.ranks === undefined, ctx)
   const dx = ((asked ? size.width : width) - all.w) / 2 - all.x
   const dy = top - all.y + (asked ? Math.max(0, asked.height - height) / 2 : 0)
   for (const b of boxes) {

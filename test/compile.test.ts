@@ -231,7 +231,7 @@ describe('size with nodes', () => {
     expect(drawn({ size: [300, 200] })).toEqual({
       size: [444, 200],
       warnings: [
-        'size [300, 200] is too small: the content needs a width of 444, so the drawing is 444 x 200; write size: [444, 200] or make the texts shorter',
+        'size [300, 200] is too small: the content needs a width of 444, so the drawing is 444 x 200; write size: [444, 200], make the texts shorter or place the nodes by hand with ranks (fewer ranks, several nodes in each)',
       ],
     })
     expect(drawn({ size: [300, 60] }).warnings[0]).toContain('needs a width of 444 and a height of 108, so')

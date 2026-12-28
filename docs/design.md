@@ -340,8 +340,16 @@ counted twice.
 
 The six fixture diagrams that changed (`arch`, `pipeline`, `static`, each twice) were looked at before and after: the
 same pictures, with edges side by side at the hub instead of in one point and labels on the lines. `n-b` without
-`ranks`: no crossing, no edge behind a node, labels free, 1 236 px wide. Not measured: whether a writer now gets `n-b`
-right in fewer rounds (the last run spent two of its three rounds on `ranks`); that is the next small run.
+`ranks`: no crossing, no edge behind a node, labels free, 1 236 px wide.
+
+The same three graphics again with it (one agent, `b17e256`, material in `runs/_animate3/`): 861 / 518 / 1 530 output
+tokens, all 4 204 (before: 494 / 555 / 2 289, all 4 807), sources of 66 / 32 / 175 tokens, rounds 2 / 1 / 3. `n-b`
+still took three rounds and still ends with `ranks`: at 960 px the machine has to stand in two rows, and no layout
+that follows the edges in one direction gives that. The writer saw the warning (1 287 px needed), wrote `ranks` at
+once without looking at the picture, and was done but for a colour. So the layout did not save this brief a round;
+what it saves is every diagram that fits (crossings, edges behind nodes, frames). Changed from the run: the warning
+now names `ranks` as a way out, the guide says when a diagram will be too wide and that a label keeps its colour on
+a fill. The extra round in `arch` was the writer's slip (`*` inside an edge), the message was enough.
 
 
 After that:

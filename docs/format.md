@@ -42,7 +42,7 @@ groups:                             # dashed frame with its name around nodes
   machine (`start: {shape: dot}` and `- start > Idle`); it stands right before the node it points at, `ranks` need
   not name it.
 - `color` on a node colours its border and tints its fill; `fill` is a fill of its own (`{color: red, fill: panel}` is a
-  red border and nothing else). `border: double` is a second outline inside the first, for an end state. A node is at
+  red border and nothing else; the label keeps its colour, so take a pale one like `green/30`). `border: double` is a second outline inside the first, for an end state. A node is at
   least 104 px wide, whatever its label.
 - Two nodes have one edge in each direction (`a > b` and `b > a`, drawn side by side); two texts for the same one go into
   one label. `a > a` is a small loop at the node.
@@ -52,7 +52,8 @@ groups:                             # dashed frame with its name around nodes
   at, else at the first one of the first edge; an edge back to an earlier node (`ready > idle`) does not move it. The
   nodes of a column are put in the order in which the fewest edges cross, a long edge is led past the nodes between
   its ends, a label stands on its line, and the nodes of a group stay together in its frame (a group inside another:
-  all its nodes are in that one too).
+  all its nodes are in that one too). A long chain with labels can need more width than the `size` has (a state
+  machine with edges back): then `ranks` with two or three nodes in each brings it in.
 - To place by hand, `ranks` lists the columns (rows with `dir: down`) in order, each as `- a, b, c` (stacked in that
   order); `_` is a place that stays empty (`- idle, _` and `- busy, failed` keep `idle` level with `busy`). Then the
   nodes stand as written, each column or row centred on the others; an edge with nodes between its ends goes around
