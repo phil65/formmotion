@@ -166,7 +166,6 @@ Still open, in the order they will be taken:
 | --- | --- |
 | Placed by itself, the state machine `n-b` is 1 236 px wide where 960 is asked: six ranks with the labels on their lines do not fit at the smallest gaps. The warning says so; `ranks` (two rows by hand) is the way out | `layered.ts`: `LEAST`, `labelBox` |
 | A diagram with groups is larger than it was (random diagrams: mean area 203 000 px² instead of 179 000): the edges into a group need room at its border. A group that shares only some of its nodes with another is not kept together: its frame comes afterwards, with the warning when it covers others. With `ranks`, no group is kept together | `layered.ts`: `nested`; pele's `compound.ts` |
-| The label of a loop that is longer than its node reaches towards the next rank when the diagram runs left to right: the layout keeps room for a loop across the flow only | `layered.ts`: `place` |
 | With `ranks`: an edge keeps the middle of a side, on the start of another one, when its own point there would lead it behind a node; on a dot there is no room for two points | `wires.ts`: `drawWires`, `ports.ts` |
 | With `ranks`: a dot that is lined up with its node can come to stand on an edge that passes there | `layout.ts`: `alignDots` looks at the nodes of its rank only |
 | With `ranks`: an arc whose both sides are blocked still runs behind a node | `detours.ts` |
