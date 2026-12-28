@@ -8,3 +8,10 @@
 - `formmotion file.clip.js` checks every frame of a clip (`frame(t)` gives one SVG) and writes a page that plays it;
   `scripts/clip.py` makes a video of the page.
 - `formmotion guide [name]` prints the guides for writers.
+- `arrow: end | start | both` puts arrowheads on `line` and `path` shapes; `a > a` is a loop at the node, `a > b` with
+  `b > a` two edges side by side.
+- `rotate` works on lines, paths and circles, `draw` on dashed lines, any CSS colour on nodes (`tomato`, `rgb(…)/50`).
+- Loops: colours and drawn lines hold until the end, what `hide` took away is there again when the next round starts, and a
+  shape's own `opacity` is kept by `show`, `hide`, `move` and `set`.
+- Errors instead of silence for a `size` or `loop` that is none, a second edge between two nodes, an unknown verb.
+- The `ok` line of a drawing with only `motion` says how long its longest round is.

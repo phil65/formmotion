@@ -4,7 +4,8 @@ import type { Canvas } from './canvas.js'
 import type { Context } from './context.js'
 import { isObj, type Obj } from './input.js'
 import { withOrigin, type Origins } from './origin.js'
-import { KINDS, type Drawn, type ShapeKind } from './shape-kinds.js'
+import { KINDS, type ShapeKind } from './shape-kinds.js'
+import type { Drawn } from './shape-parts.js'
 import type { Line } from './reveal.js'
 import type { Target, Targets } from './targets.js'
 import { short } from './text.js'
@@ -29,6 +30,7 @@ const KEYS = [
   'width',
   'opacity',
   'dash',
+  'arrow',
   'cap',
   'under',
   'r',
@@ -44,8 +46,9 @@ const KEYS = [
 
 /** What motion and steps need to know about a shape with an id. */
 function targetOf(s: Obj, kind: ShapeKind, el: string, drawn: Drawn, tfEl: string | undefined, paint: Paint): Target {
-  const { box, pathEl } = drawn
-  const isLine = kind === 'line' || (kind === 'path' && s.fill === undefined && s.stroke === undefined)
+  const { box, pathEl, headEl } = drawn
+  const isLine =
+    kind === 'line' || (kind === 'path' && s.stroke === undefined && (s.fill === undefined || s.arrow !== undefined))
   const fill = s.fill ?? (kind === 'text' ? 'text' : s.stroke !== undefined || isLine ? 'none' : 'muted')
   return {
     kind: 'shape',
@@ -53,6 +56,7 @@ function targetOf(s: Obj, kind: ShapeKind, el: string, drawn: Drawn, tfEl: strin
     tfEl,
     box,
     pathEl,
+    headEl,
     dashed: s.dash !== undefined && s.dash !== false,
     opacity: s.opacity === undefined ? undefined : String(s.opacity),
     base: { fill: paint(fill), stroke: paint(s.stroke ?? (isLine ? 'line' : 'none')) },
@@ -73,6 +77,8 @@ function drawShape(s: unknown, where: string, targets: Targets, shapes: Shapes, 
     return { svg: '' }
   }
   ctx.checkKeys(s, KEYS, where, kind)
+  if (s.arrow !== undefined && kind !== 'line' && kind !== 'path')
+    err(`${where}: arrow is for line and path, not for ${kind}`)
   const el = s.id === undefined ? '' : ctx.elId(String(s.id))
   const inner = (shape: unknown, at: string) => drawShape(shape, at, targets, shapes, ctx)
   const place = { ...ctx, where, el, idAttr: el ? ` id="${el}"` : '', inner }

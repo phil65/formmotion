@@ -458,3 +458,49 @@ describe('edges that would lie on each other', () => {
     expect(size(['a > b', 'a > a'])).toBe(size(['a > b']) + 28)
   })
 })
+
+describe('arrow on lines and paths', () => {
+  const line = { line: [20, 50, 120, 50], stroke: 'accent', width: 2 }
+  /** The points of all path data in the drawing. */
+  const pathsOf = (svg: string | undefined) =>
+    [...svg!.matchAll(/ d="([^"]*)"/g)].map(([, d]) => d!.match(/-?[\d.]+/g)!.map(Number))
+
+  test('puts a head in the colour of the line at its end, its start or both', () => {
+    const heads = ['end', 'start', 'both'].map((arrow) => pathsOf(shapes([{ ...line, arrow }]).svg))
+    const [end, start, both] = heads.map(([own]) => own!)
+    // the line itself stops inside the head
+    expect([end![0], start![2], both![0]! > 20, both![2]! < 120]).toEqual([20, 120, true, true])
+    expect(end![2]!).toBeLessThan(115)
+    expect(start![0]!).toBeGreaterThan(25)
+    expect(heads.map((paths) => paths.length)).toEqual([2, 2, 3])
+    const { svg } = shapes([{ ...line, arrow: 'end' }])
+    expect(svg).toContain('<g style="fill:none;stroke:#58a6ff;stroke-width:2"><path d=')
+  })
+
+  test('points the way a path goes at its end', () => {
+    const [, head] = pathsOf(shapes([{ path: 'M20 20H100V120', arrow: 'end' }]).svg)
+    const [x, y] = [0, 1].map((k) => head!.filter((_, i) => i % 2 === k))
+    expect(Math.max(...x!) - 100).toBeCloseTo(100 - Math.min(...x!))
+    expect(Math.max(...y!)).toBeLessThan(120)
+    expect(Math.min(...y!)).toBeGreaterThan(105)
+  })
+
+  test('comes when the line has been drawn, and follows its colour', () => {
+    const steps = [{ draw: 'a' }, { set: { a: { stroke: 'green' } } }]
+    const { svg, errors } = shapes([{ ...line, id: 'a', arrow: 'end' }], { steps })
+    expect(errors).toEqual([])
+    expect(svg).toMatch(/<g id="d-a" style="[^"]*"><path id="d-ap" pathLength="1" d="[^"]*"\/><g id="d-ah"><path/)
+    expect(valuesOf(svg, 'd-ap').at(-1)).toBe('stroke-dashoffset:0')
+    expect(valuesOf(svg, 'd-ah')).toEqual(expect.arrayContaining(['opacity:0', 'opacity:1']))
+  })
+
+  test('says what to write when it can not be', () => {
+    const said = (shape: object) => shapes([shape]).errors
+    expect(said({ ...line, arrow: 'right' })).toEqual(['shapes[0]: arrow "right" is none of end, start, both'])
+    expect(said({ rect: [0, 0, 9, 9], arrow: 'end' })).toEqual(['shapes[0]: arrow is for line and path, not for rect'])
+    expect(said({ path: 'M0 0H50V50Z', arrow: 'end' })).toEqual([
+      'shapes[0]: a closed path has no end for an arrow; leave out the Z, or the arrow',
+    ])
+    expect(said({ path: 'nope', arrow: 'end' })).toEqual([expect.stringContaining('path "nope" can\'t be read')])
+  })
+})

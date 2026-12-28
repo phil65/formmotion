@@ -43,13 +43,13 @@ function playDraws(timeline: Timeline, clock: Clock, { sheet, lineOf, marching }
     ])
     const slide = track('stroke-dashoffset', '1', slides, clock)
     sheet.play(path, slide, timing(clock), 'stroke-dasharray:1')
-    if (target.kind !== 'edge') continue
+    if (!target.headEl) continue
     const heads = draws.flatMap(({ at, dur }) => [
       { at, value: '0', ramp: 0 },
       { at: at + dur - 0.12, value: '1', ramp: 0.15 },
     ])
     const head = track('opacity', '0', heads, clock)
-    sheet.play(`${el}h`, head, timing(clock))
+    sheet.play(target.headEl, head, timing(clock))
   }
 }
 

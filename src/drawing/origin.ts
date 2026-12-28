@@ -1,7 +1,8 @@
 /** `origin`: the pivot a shape turns and grows around. */
 import type { Box } from './box.js'
 import type { Obj } from './input.js'
-import type { Drawn, Place, ShapeKind } from './shape-kinds.js'
+import type { ShapeKind } from './shape-kinds.js'
+import type { Drawn, Place } from './shape-parts.js'
 import { short } from './text.js'
 
 /** CSS for where an element is transformed around, by its id; the others turn around their own centre. */

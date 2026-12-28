@@ -1,5 +1,5 @@
 /** The way of each edge: a curve from box to box, the arrowheads, the place of the label. */
-import { centreOf, type Point } from './box.js'
+import { centreOf, moved, wayTo, type Point } from './box.js'
 import { edgeKey, type DiagramEdge } from './edges.js'
 import type { DiagramNode } from './nodes.js'
 import type { Diagram } from './ranks.js'
@@ -42,14 +42,6 @@ function sidesOf(a: DiagramNode, b: DiagramNode, across: boolean): [Side, Side] 
 }
 
 const AWAY: Record<Side, Point> = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] }
-
-const moved = ([x, y]: Point, [dx, dy]: Point, by: number): Point => [x + dx * by, y + dy * by]
-
-/** Which way it is from one point to another, as a step of length 1. */
-function wayTo([x, y]: Point, [tx, ty]: Point): Point {
-  const far = Math.hypot(tx - x, ty - y) || 1
-  return [(tx - x) / far, (ty - y) / far]
-}
 
 /** A triangle with its tip at `p`; `sign` -1 turns it around. */
 function arrowhead(p: Point, dir: Point, sign: number): string {

@@ -57,7 +57,7 @@ shapes:
   - {circle: [cx, cy, r], fill: accent}
   - {ellipse: [cx, cy, rx, ry]}
   - {line: [x1, y1, x2, y2], stroke: muted, width: 2, dash: true, cap: round}
-  - {path: "M0 0C…", stroke: accent}            # any SVG path data
+  - {path: "M0 0C…", stroke: accent, arrow: end} # any SVG path data; arrow: end | start | both, also on a line
   - {poly: [[x, y], [x, y], [x, y]], fill: green}
   - {text: Hello, at: [x, y], size: 14, weight: 600, anchor: middle, font: mono, fill: muted}   # y is the baseline
   - {group: [ …shapes… ], at: [x, y], id: robot}   # moves and animates as one

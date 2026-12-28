@@ -14,6 +14,14 @@ export interface Sides {
   bottom: number
 }
 
+export const moved = ([x, y]: Point, [dx, dy]: Point, by: number): Point => [x + dx * by, y + dy * by]
+
+/** Which way it is from one point to another, as a step of length 1. */
+export function wayTo([x, y]: Point, [tx, ty]: Point): Point {
+  const far = Math.hypot(tx - x, ty - y) || 1
+  return [(tx - x) / far, (ty - y) / far]
+}
+
 export const centreOf = (b: Box): Point => [b.x + b.w / 2, b.y + b.h / 2]
 
 export const NONE: Sides = { left: 0, right: 0, top: 0, bottom: 0 }

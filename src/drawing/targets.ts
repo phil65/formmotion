@@ -19,6 +19,8 @@ export interface Target {
   strokeEl?: string
   /** The path that can be drawn and that dots run along. */
   pathEl?: string
+  /** What comes when that is drawn: the arrowheads, and the label of an edge. */
+  headEl?: string
   dashed?: boolean
   /** The colours it has at the start. */
   base?: { fill: string; stroke: string }
@@ -84,7 +86,9 @@ export function finderOf(targets: Targets, edges: Edges, ctx: Context): Finder {
       .flat()
       .flatMap((hop) => {
         const found = edge(hop, where)?.edge
-        return found ? { kind: 'edge', el: found.el, pathEl: wireEl(found), dashed: found.dashed } : []
+        return found
+          ? { kind: 'edge', el: found.el, pathEl: wireEl(found), headEl: `${found.el}h`, dashed: found.dashed }
+          : []
       })
   const byPattern = (text: string, where: string): Target[] => {
     const pattern = patternOf(text)

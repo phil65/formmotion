@@ -1,49 +1,9 @@
 /** One function per kind of shape: what somebody wrote becomes an element. */
 import { boxAround, boxOfPoints, centreOf, type Box } from './box.js'
-import type { Context } from './context.js'
 import type { Obj } from './input.js'
-import { boxOfSegments, hullOfSegments, pathText, segmentsOf, turnPoint, type Segment } from './path.js'
-import type { Line } from './reveal.js'
+import { line, path } from './shape-lines.js'
+import { NOTHING, styleOf, type Drawn, type Place } from './shape-parts.js'
 import { esc, MONO, short, textWidth } from './text.js'
-import type { Paint } from './theme.js'
-
-export interface Drawn {
-  /** Empty when the shape was wrong; the error is said by then. */
-  svg: string
-  box?: Box
-  /** The box in the shape's own coordinates, where that is another one: in a group with `at`. */
-  own?: Box
-  pathEl?: string
-  /** The line along `pathEl`. */
-  line?: Line
-  /** A transform that belongs around the element, because its own is for the motion. */
-  outer?: string
-}
-
-/** What a shape is drawn with, besides its own fields. */
-export interface Place extends Context {
-  where: string
-  /** The id of its element; empty when nobody gave it one. */
-  el: string
-  /** The same as an attribute, with a space before it. */
-  idAttr: string
-  /** Draws a shape inside this one. */
-  inner: (shape: unknown, where: string) => { svg: string; box?: Box }
-}
-
-const NOTHING: Drawn = { svg: '' }
-
-function styleOf(s: Obj, fill: string, paint: Paint, extra = ''): string {
-  const out: string[] = []
-  const fillOf = s.fill ?? (s.stroke !== undefined && fill !== 'text' ? 'none' : fill)
-  out.push(`fill:${paint(fillOf)}`)
-  if (s.stroke !== undefined) out.push(`stroke:${paint(s.stroke)}`, `stroke-width:${s.width ?? 1.5}`)
-  if (s.opacity !== undefined) out.push(`opacity:${s.opacity}`)
-  if (s.dash !== undefined && s.dash !== false)
-    out.push(`stroke-dasharray:${Array.isArray(s.dash) ? s.dash.join(' ') : s.dash === true ? '5 5' : s.dash}`)
-  if (s.cap !== undefined) out.push(`stroke-linecap:${s.cap}`)
-  return `style="${esc(out.join(';') + extra)}"`
-}
 
 const rotation = (s: Obj, box: Box, { num, where }: Place) => {
   const [x, y] = centreOf(box)
@@ -99,51 +59,6 @@ function ellipse(s: Obj, place: Place): Drawn {
     box,
     outer,
     svg: `<ellipse${place.idAttr} cx="${short(cx)}" cy="${short(cy)}" rx="${short(rx)}" ry="${short(ry)}"${attr} ${styleOf(s, 'muted', place.paint)}/>`,
-  }
-}
-
-/** The points themselves are turned, not the element: dots that run along a path don't see its transform. */
-function turnedSegments(s: Obj, segments: Segment[], { num, where }: Place): Segment[] {
-  const hull = hullOfSegments(segments)
-  if (s.rotate === undefined || !hull) return segments
-  const [degrees, centre] = [num(s.rotate, 0, where), centreOf(hull)]
-  return segments.map((segment) => ({
-    ...segment,
-    points: segment.points.map((point) => turnPoint(point, degrees, centre)),
-  }))
-}
-
-/** A line is a path, so that it can be drawn and dots can run along it. */
-function line(s: Obj, place: Place): Drawn {
-  const v = place.nums(s.line, 4, place.where, 'line: [x1, y1, x2, y2]')
-  if (!v) return NOTHING
-  const [x1, y1, x2, y2] = v as [number, number, number, number]
-  const straight: Segment[] = [
-    { cmd: 'M', points: [[x1, y1]] },
-    { cmd: 'L', points: [[x2, y2]] },
-  ]
-  const segments = turnedSegments(s, straight, place)
-  const d = pathText(segments)
-  return {
-    box: boxOfSegments(segments),
-    pathEl: place.el,
-    line: { d, width: Number(s.width ?? 1.5) },
-    svg: `<path${place.idAttr} d="${d}" ${styleOf({ stroke: 'line', ...s }, 'none', place.paint)}/>`,
-  }
-}
-
-function path(s: Obj, place: Place): Drawn {
-  const styled = s.fill === undefined && s.stroke === undefined ? { stroke: 'line', ...s } : s
-  const segments = segmentsOf(s.path)
-  if (!segments && s.rotate !== undefined)
-    place.err(`${place.where}: path "${s.path}" can't be read; write path data like "M10 10C20 0 40 0 50 10"`)
-  const own = segments && turnedSegments(s, segments, place)
-  const d = own && s.rotate !== undefined ? pathText(own) : esc(s.path)
-  return {
-    box: own && boxOfSegments(own),
-    pathEl: place.el,
-    line: { d, width: Number(s.width ?? 1.5), filled: place.paint(s.fill) !== 'none' },
-    svg: `<path${place.idAttr} d="${d}" ${styleOf(styled, 'none', place.paint)}/>`,
   }
 }
 
