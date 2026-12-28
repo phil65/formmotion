@@ -158,7 +158,7 @@ Still open, in the order they will be taken:
 | Fault | Where it lives |
 | --- | --- |
 | Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas. Needs a word in the format. Proposals: A `on: <node>, side: right` on a shape (recommended: one key, no arithmetic); B node names as points (`api.right`) wherever a point is written |
-| Placed by itself, the state machine `n-b` is 1 288 px wide and edges cross two labels; with two rows given by `ranks` it is right, all of it as data (25 lines) | `ranks.ts`, `wires.ts` |
+| Placed by itself, the state machine `n-b` is 1 288 px wide and edges cross two labels; with `ranks` written it is right, all of it as data (25 lines). All three writers ended up writing `ranks` | `ranks.ts`, `wires.ts` |
 | An edge keeps the middle of a side, on the start of another one, when its own point there would lead it behind a node; on a dot there is no room for two points | `wires.ts`: `drawWires`, `ports.ts` |
 | A dot that is lined up with its node can come to stand on an edge that passes there (random diagrams: 46 more edges behind a node of 13 223) | `layout.ts`: `alignDots` looks at the nodes of its rank only |
 | An arc whose both sides are blocked still runs behind a node; `size` does not count the room of arcs when it spreads the nodes (the drawing grows, with the warning) | `detours.ts`, `layout.ts` |
@@ -262,6 +262,25 @@ counted with `tool/in_a_row.py` (per graphic from the transcript; rounds are the
   and rewrote a right file to make it shorter; the rest is `n-b`.
 - The pictures: all six are right and clean. Seen by the agents and confirmed: a hub with a second line stood 2.6 px
   above its row (fixed).
+
+**The same three again, 2026-12-28, after the changes that run led to** (one agent, formmotion at `7bbb759`; material in
+`runs/_animate2/`): the guide's new words, `flow` out of step, `shape: dot`, `border: double`, `fill`, points of their
+own for edges at one side.
+
+| | draft 2 | A and B before | after |
+| --- | ---: | ---: | ---: |
+| output tokens: arch | 1 414 | 1 519 / 636 | 494 |
+| pipeline | 1 917 | 1 309 / 1 174 | 555 |
+| n-b | 5 950 | 3 810 / 4 542 | 2 289 |
+| all three, with guide and report | 9 281 | 8 226 / 8 082 | 4 807 |
+| source tokens: arch / pipeline / n-b | 85 / 169 / 736 | 109 / 32 / 324, 89 / 176 / 343 | 66 / 32 / 171 |
+| rounds: arch / pipeline / n-b | 1 / 1 / 2 | 3 / 2 / 4, 1 / 1 / 4 | 1 / 1 / 3 |
+
+`animate` was taken for both animated graphics, at the first try. `n-b` has no coordinate left: 25 lines of nodes, edges
+and `ranks`. Its two extra rounds went into `ranks` (the automatic placement is too wide; the dot had to be named). What
+the writer still missed is built since: `_` as an empty place in `ranks` (the main path was not straight without it),
+a dot that `ranks` leaves out, and labels beside slanted edges instead of on them. One run, so the size of the gain is
+a hint, not a number to quote.
 
 After that:
 

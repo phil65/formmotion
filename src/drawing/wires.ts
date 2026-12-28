@@ -21,9 +21,14 @@ export interface Wire {
   label: Point
   /** Where the label stands, seen from the line. */
   side: Side
+  /** Above or below a slanted line the label begins or ends at its point, on the side the line leaves free. */
+  anchor?: 'start' | 'end'
   /** The room an edge takes that goes around nodes: more than the nodes themselves. */
   room?: Box
 }
+
+/** From this slope on a label above the middle of a line would stand on it. */
+const SLANTED = 0.25
 
 /** How far each edge of an opposite pair is from the middle. */
 const APART = 9
@@ -128,7 +133,10 @@ function wireOf(edge: DiagramEdge, diagram: Diagram, rooms: Rooms, port?: Port):
   const d = curveText(s, c1, c2, t)
   if (dir[0]) {
     const label: Point = [(s[0] + 3 * c1[0] + 3 * c2[0] + t[0]) / 8, (s[1] + 3 * c1[1] + 3 * c2[1] + t[1]) / 8]
-    return { edge, d, head, label, side: beside }
+    // in its middle the curve is twice as steep as the straight line between its ends
+    const slope = (2 * (t[1] - s[1])) / (t[0] - s[0] || 1)
+    const falls = slope > 0 === (beside === 'top')
+    return { edge, d, head, label, side: beside, ...(Math.abs(slope) > SLANTED && { anchor: falls ? 'start' : 'end' }) }
   }
   const label: Point = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2 + bend * 0.75]
   // its middle is nearly level

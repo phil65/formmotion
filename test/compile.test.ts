@@ -1153,3 +1153,56 @@ describe('edges that come and go at one side of a node', () => {
     expect(wayOf(svg, 'failed-idle').at(-1)![1]).toBeCloseTo(middle + 12, 5)
   })
 })
+
+describe('ranks written by hand', () => {
+  const machine = {
+    version: 0,
+    nodes: { start: { shape: 'dot' } },
+    edges: ['start > idle', 'idle > busy', 'busy > failed', 'failed > idle', 'busy > done'],
+  }
+
+  test('_ is a place that stays empty, so that a row runs straight', () => {
+    const { svg, errors, warnings } = compile({ ...machine, ranks: ['idle, _', 'busy, failed', 'done, _'] })
+    expect([errors, warnings]).toEqual([[], []])
+    const [idle, busy, done] = ['idle', 'busy', 'done'].map((id) => boxOf(svg, id).y)
+    expect(idle).toBe(busy!)
+    expect(done).toBe(busy!)
+    expect(svg).not.toContain('>_<')
+  })
+
+  test('a dot they leave out stands before the node it points at', () => {
+    const { svg, warnings } = compile({ ...machine, ranks: ['idle, _', 'busy, failed', 'done, _'] })
+    expect(warnings).toEqual([])
+    const [cx, cy] = /id="d-startr" cx="([\d.]+)" cy="([\d.]+)"/
+      .exec(svg ?? '')!
+      .slice(1)
+      .map(Number)
+    const idle = boxOf(svg, 'idle')
+    expect(cx).toBeLessThan(idle.x)
+    expect(cy).toBeCloseTo(idle.y + idle.h / 2, 5)
+  })
+
+  test('a rank of empty places alone is left out, and animate: build knows nothing of them', () => {
+    const { warnings } = compile({ ...machine, ranks: ['_', 'idle', 'busy, failed', 'done'] })
+    expect(warnings).toEqual([])
+    expect(compile({ ...machine, animate: 'build', ranks: ['idle, _', 'busy, failed', 'done, _'] }).errors).toEqual([])
+  })
+})
+
+describe('the label of a slanted edge', () => {
+  test('begins or ends at its point, on the side the line leaves free', () => {
+    const { svg, errors } = compile({
+      version: 0,
+      edges: ['hub > up: rises', 'hub > down: falls'],
+      ranks: ['hub', 'up, down'],
+    })
+    expect(errors).toEqual([])
+    expect(svg).toMatch(/style="text-anchor:end" dx="-4">rises</)
+    expect(svg).toMatch(/style="text-anchor:start" dx="4">falls</)
+  })
+
+  test('stays in the middle above a level one', () => {
+    const { svg } = compile({ version: 0, edges: ['a > b: level'] })
+    expect(svg).toMatch(/<text class="el" x="[\d.]+" y="[\d.]+">level</)
+  })
+})

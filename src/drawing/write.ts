@@ -49,14 +49,21 @@ const BESIDE: Record<Side, [number, string]> = {
   left: [4, ' style="text-anchor:end" dx="-8"'],
 }
 
-function wireSvg({ edge, d, head, side, label: [x, y] }: Wire, sheet: Sheet, paint: Paint): string {
+/** Above or below a slanted line: from its point to the side that the line leaves free. */
+const LEANING = {
+  start: ' style="text-anchor:start" dx="4"',
+  end: ' style="text-anchor:end" dx="-4"',
+}
+
+function wireSvg({ edge, d, head, side, anchor, label: [x, y] }: Wire, sheet: Sheet, paint: Paint): string {
   const { el, label } = edge
   const color = edge.color === undefined ? '' : paint(edge.color)
   const style = `${color ? `stroke:${color};` : ''}${edge.dashed ? 'stroke-dasharray:5 5' : ''}`
   const curve = `<path id="${wireEl(edge)}" class="w"${sheet.reveals.of(wireEl(edge))} d="${d}"${style ? ` style="${esc(style)}"` : ''}/>`
   const arrows = head ? `<path class="a" d="${head}"${color ? ` style="fill:${esc(color)}"` : ''}/>` : ''
   const [dy, beside] = BESIDE[side]
-  const text = label ? `<text class="el" x="${short(x)}" y="${short(y + dy)}"${beside}>${esc(label)}</text>` : ''
+  const tag = anchor ? LEANING[anchor] : beside
+  const text = label ? `<text class="el" x="${short(x)}" y="${short(y + dy)}"${tag}>${esc(label)}</text>` : ''
   return `<g id="${el}">${curve}<g id="${el}h">${arrows}${text}</g></g>`
 }
 

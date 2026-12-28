@@ -27,3 +27,5 @@
   side by side out of step.
 - Nodes: `shape: dot` (a start marker), `border: double` (an end state), `fill` (a fill of its own). Edges that come
   and go at one side of a node no longer meet in one point.
+- `ranks`: `_` is a place that stays empty, and a start dot need not be named. The label of a slanted edge stands
+  beside it, not on it.

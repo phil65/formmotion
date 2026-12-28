@@ -3,7 +3,7 @@ import type { Context } from './context.js'
 import { edgeKey, type DiagramEdge } from './edges.js'
 import { isObj, type Obj } from './input.js'
 import type { DiagramNode } from './nodes.js'
-import type { Diagram } from './ranks.js'
+import { isGap, type Diagram } from './ranks.js'
 import { parseSpec } from './specs.js'
 
 const HELP =
@@ -115,7 +115,8 @@ function walkSteps(path: string, { edges }: Diagram, every: number, ctx: Context
 }
 
 /** The drawing with what `animate` asks for written out: steps for `build` and `walk`, motion for `flow`. */
-export function withPreset(d: Obj, ranks: DiagramNode[][], diagram: Diagram, ctx: Context): Obj {
+export function withPreset(d: Obj, places: DiagramNode[][], diagram: Diagram, ctx: Context): Obj {
+  const ranks = places.map((row) => row.filter((n) => !isGap(n)))
   const asked = readAsked(d.animate, ctx)
   if (!asked) return d
   const { way, every } = asked

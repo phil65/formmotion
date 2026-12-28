@@ -39,7 +39,8 @@ groups:                             # dashed frame with its name around nodes
 - An id that only `edges` names is a node with the id as its label (ids may have spaces): `- Lint > Types > Tests` is a
   whole diagram. `nodes` is only for those that need another label, a second line or a colour.
 - `shape: box` (default), `pill`, `circle`, or `dot`: a small filled circle without a label, for the start of a state
-  machine (`start: {shape: dot}` and `- start > Idle`); it stands right before the node it points at.
+  machine (`start: {shape: dot}` and `- start > Idle`); it stands right before the node it points at, `ranks` need
+  not name it.
 - `color` on a node colours its border and tints its fill; `fill` is a fill of its own (`{color: red, fill: panel}` is a
   red border and nothing else). `border: double` is a second outline inside the first, for an end state. A node is at
   least 104 px wide, whatever its label.
@@ -50,7 +51,8 @@ groups:                             # dashed frame with its name around nodes
 - Placement follows the edges, left to right (`dir: down` for top to bottom), beginning at the node that nothing points
   at, else at the first one of the first edge; an edge back to an earlier node (`ready > idle`) does not move it. An edge with nodes
   between its ends goes around them in an arc. To place by hand, `ranks` lists the columns (rows with `dir: down`) in
-  order, each as `- a, b, c` (stacked in that order).
+  order, each as `- a, b, c` (stacked in that order); `_` is a place that stays empty (`- idle, _` and `- busy, failed`
+  keep `idle` level with `busy`). The nodes of a column or row are centred on the others.
 - `theme: dark` (default, own dark card), `light`, or `auto` (no background, follows the page). `accent: purple` or a CSS colour.
 - Colour names: text, muted, line, panel, bg, accent, blue, green, red, yellow, purple, orange, pink, teal; `green/20` is 20 % opaque.
   Any CSS colour works too, also for a node (`tomato`, `"#ffb31f/50"` at 50 %).

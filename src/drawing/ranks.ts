@@ -1,4 +1,5 @@
 /** Which node stands in which column (`dir: right`) or row (`dir: down`). */
+import { NONE } from './box.js'
 import type { Context } from './context.js'
 import type { Edges } from './edges.js'
 import { list, type Obj } from './input.js'
@@ -16,17 +17,46 @@ export function readDirection(d: Obj, { err }: Context): boolean {
   return (d.dir ?? 'right') !== 'down'
 }
 
-function givenRanks(given: unknown[], nodes: Nodes, ctx: Context): DiagramNode[][] {
+/** In a rank that is written out: a place that stays empty, as large as a node, so that the others stand in line. */
+const GAP = '_'
+export const isGap = ({ shape }: DiagramNode) => shape === 'gap'
+const gap = (): DiagramNode => ({
+  ...{ id: GAP, el: '', label: '', shape: 'gap', double: false, rank: 0, past: NONE },
+  ...{ x: 0, y: 0, w: 104, h: 44 },
+})
+
+/** The ranks with each dot that they leave out before the one node it has an edge with: a start marker. */
+function withDots(ranks: DiagramNode[][], left: DiagramNode[], { nodes, edges }: Diagram): DiagramNode[] {
+  const rest: DiagramNode[] = []
+  for (const dot of left) {
+    const ends = [...edges.values()].filter((e) => e.from === dot.id || e.to === dot.id)
+    const other = ends.length === 1 ? nodes.get(ends[0]!.from === dot.id ? ends[0]!.to : ends[0]!.from) : undefined
+    const row = other && ranks.find((rank) => rank.includes(other))
+    if (dot.shape !== 'dot' || !row) rest.push(dot)
+    else if (row === ranks[0]) ranks.unshift([dot])
+    else row.splice(row.indexOf(other!), 0, dot)
+  }
+  return rest
+}
+
+function givenRanks(given: unknown[], diagram: Diagram, ctx: Context): DiagramNode[][] {
+  const { nodes } = diagram
   given.forEach((entry, i) => {
     if (!list(entry).length)
       ctx.err(`ranks[${i}] is empty: write the ids of one rank per entry, like ranks: [a, "b, c", d]`)
   })
+  const placeOf = (id: string, i: number) =>
+    id === GAP && !nodes.has(GAP) ? [gap()] : knownNodes([id], nodes, `ranks[${i}]`, ctx)
   // A rank without nodes has no width: left in, everything after it would stand nowhere.
   const ranks = given
-    .map((entry, i) => knownNodes(list(entry), nodes, `ranks[${i}]`, ctx))
-    .filter((rank) => rank.length)
+    .map((entry, i) => list(entry).flatMap((id) => placeOf(id, i)))
+    .filter((rank) => rank.some((n) => !isGap(n)))
   const placed = new Set(ranks.flat())
-  const left = [...nodes.values()].filter((n) => !placed.has(n))
+  const left = withDots(
+    ranks,
+    [...nodes.values()].filter((n) => !placed.has(n)),
+    diagram,
+  )
   if (left.length) {
     ctx.warn(`ranks leaves out ${left.map((n) => n.id).join(', ')}: they got a rank of their own at the end`)
     ranks.push(left)
@@ -96,10 +126,11 @@ function ranksFromEdges(nodes: Nodes, edges: Edges): DiagramNode[][] {
 }
 
 /** The nodes by rank; each node is told its own. */
-export function rankNodes(d: Obj, { nodes, edges }: Diagram, ctx: Context): DiagramNode[][] {
+export function rankNodes(d: Obj, diagram: Diagram, ctx: Context): DiagramNode[][] {
+  const { nodes, edges } = diagram
   let ranks: DiagramNode[][] = []
   if (d.ranks === undefined) ranks = ranksFromEdges(nodes, edges)
-  else if (Array.isArray(d.ranks)) ranks = givenRanks(d.ranks, nodes, ctx)
+  else if (Array.isArray(d.ranks)) ranks = givenRanks(d.ranks, diagram, ctx)
   else ctx.err('ranks: write a list; each entry names the nodes of one column (dir: right) or row (dir: down)')
   ranks.forEach((row, r) => row.forEach((n) => (n.rank = r)))
   return ranks
