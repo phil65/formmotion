@@ -15,7 +15,7 @@ import { Sheet, type Stage } from './sheet.js'
 import { readSteps } from './steps.js'
 import { diagramTargets, finderOf, opacitiesOf } from './targets.js'
 import { readTheme } from './theme.js'
-import { drawWires, lineOfWire } from './wires.js'
+import { drawWires, lineOfWire, roomOfWires } from './wires.js'
 import { writeSvg } from './write.js'
 
 const KEYS = [
@@ -68,7 +68,7 @@ export function compile(d: unknown): Result {
   const frames = readGroups(d, nodes, ctx)
   layOut(d, size, ranks, frames, diagram)
   placeFrames(frames, nodes, ctx)
-  const canvas = placeOnCanvas(d, size, nodes, frames, ctx)
+  const canvas = placeOnCanvas(d, size, { nodes, frames, rooms: roomOfWires(diagram) }, ctx)
   const wires = drawWires(diagram)
 
   const targets = diagramTargets(nodes, frames, ctx.paint)

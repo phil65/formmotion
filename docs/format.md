@@ -41,8 +41,10 @@ groups:                             # dashed frame with its name around nodes
 - Two nodes have one edge in each direction (`a > b` and `b > a`, drawn side by side); two texts for the same one go into
   one label. `a > a` is a small loop at the node.
 - `size: [width, height]` is optional here: the diagram spreads out to fill it. When it needs more, a warning says how much.
-- Placement follows the edges, left to right (`dir: down` for top to bottom). To place by hand, `ranks` lists the columns
-  (rows with `dir: down`) in order, each as `- a, b, c` (stacked in that order).
+- Placement follows the edges, left to right (`dir: down` for top to bottom), beginning at the node that nothing points
+  at, else at the first one written; an edge back to an earlier node (`ready > idle`) does not move it. An edge with nodes
+  between its ends goes around them in an arc. To place by hand, `ranks` lists the columns (rows with `dir: down`) in
+  order, each as `- a, b, c` (stacked in that order).
 - `theme: dark` (default, own dark card), `light`, or `auto` (no background, follows the page). `accent: purple` or a CSS colour.
 - Colour names: text, muted, line, panel, bg, accent, blue, green, red, yellow, purple, orange, pink, teal; `green/20` is 20 % opaque.
   Any CSS colour works too, also for a node (`tomato`, `"#ffb31f/50"` at 50 %).

@@ -38,11 +38,18 @@ function sizeFor(needed: Canvas, asked: Canvas | undefined, { warn }: Context): 
   return size
 }
 
+export interface Content {
+  nodes: Nodes
+  frames: Frame[]
+  /** What else needs room, where the nodes stand now: the edges that go around nodes. */
+  rooms: Box[]
+}
+
 /** The size that holds the nodes and frames, the title and the captions; moves the boxes into it. */
-function canvasAround(d: Obj, asked: Canvas | undefined, nodes: Nodes, frames: Frame[], ctx: Context): Canvas {
+function canvasAround(d: Obj, asked: Canvas | undefined, { nodes, frames, rooms }: Content, ctx: Context): Canvas {
   const top = PAD + (hasTitle(d) ? 40 : 0)
   const boxes: Box[] = [...nodes.values(), ...frames.map((frame) => frame.box)]
-  const all = boxAround([...boxes, ...[...nodes.values()].map(roomOf)])
+  const all = boxAround([...boxes, ...[...nodes.values()].map(roomOf), ...rooms])
   const width = Math.max(all.w, hasTitle(d) ? textWidth(d.title, 20, true) * 1.15 : 0) + 2 * PAD
   const height = all.h + top + PAD + (hasCaptions(d) ? 36 : 0)
   const size = sizeFor({ width, height }, asked, ctx)
@@ -55,8 +62,8 @@ function canvasAround(d: Obj, asked: Canvas | undefined, nodes: Nodes, frames: F
   return size
 }
 
-export function placeOnCanvas(d: Obj, size: Canvas | undefined, nodes: Nodes, frames: Frame[], ctx: Context): Canvas {
-  if (nodes.size) return canvasAround(d, size, nodes, frames, ctx)
+export function placeOnCanvas(d: Obj, size: Canvas | undefined, content: Content, ctx: Context): Canvas {
+  if (content.nodes.size) return canvasAround(d, size, content, ctx)
   if (d.size === undefined || d.size === null) ctx.err('without nodes the drawing needs "size: [width, height]"')
   return size ?? { width: 0, height: 0 }
 }

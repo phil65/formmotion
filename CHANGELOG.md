@@ -16,3 +16,5 @@
 - Errors instead of silence for a `size` or `loop` that is none, a `loop` under 1 s, a line without a width, a second
   edge between two nodes, an unknown verb.
 - The `ok` line of a drawing with only `motion` says how long its longest round is.
+- A diagram with a circle (`idle > loading > ready > idle`) begins where it is written to begin, and an edge with nodes
+  between its ends goes around them in an arc instead of behind them.

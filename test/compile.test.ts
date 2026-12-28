@@ -655,3 +655,95 @@ describe('what was hidden and shown again, and also moved', () => {
     expect(opacity.at(-1)).toEqual([100, 'opacity:1'])
   })
 })
+
+/** The box of a node as it is drawn. */
+function boxOf(svg: string | undefined, id: string): { x: number; y: number; w: number; h: number } {
+  const found = new RegExp(`id="d-${id}r" x="([\\d.]+)" y="([\\d.]+)" width="([\\d.]+)" height="([\\d.]+)"`).exec(
+    svg ?? '',
+  )
+  const [x, y, w, h] = found!.slice(1).map(Number)
+  return { x: x!, y: y!, w: w!, h: h! }
+}
+
+/** Points along the curve of an edge. */
+function wayOf(svg: string | undefined, edge: string): [number, number][] {
+  const d = new RegExp(`id="d-e-${edge}p" class="w"[^>]* d="([^"]+)"`).exec(svg ?? '')![1]!
+  const [sx, sy, ax, ay, bx, by, tx, ty] = d.match(/-?[\d.]+/g)!.map(Number) as [number, ...number[]]
+  return Array.from({ length: 41 }, (_, i) => {
+    const [u, v] = [i / 40, 1 - i / 40]
+    const at = (s: number, a: number, b: number, t: number) =>
+      v ** 3 * s + 3 * v * v * u * a + 3 * v * u * u * b + u ** 3 * t
+    return [at(sx, ax!, bx!, tx!), at(sy!, ay!, by!, ty!)]
+  })
+}
+
+describe('the reading order of a diagram with a circle', () => {
+  const xOf = (svg: string | undefined, id: string) => boxOf(svg, id).x
+
+  test('begins where the writer begins: the edge back is the one that closes the circle', () => {
+    const { svg, errors } = compile({ version: 0, edges: ['idle > loading', 'loading > ready', 'ready > idle'] })
+    expect(errors).toEqual([])
+    expect(xOf(svg, 'idle')).toBeLessThan(xOf(svg, 'loading'))
+    expect(xOf(svg, 'loading')).toBeLessThan(xOf(svg, 'ready'))
+  })
+
+  test('begins at a node that nothing points at, wherever it is written', () => {
+    const { svg } = compile({ version: 0, edges: ['review > fix', 'fix > review', 'write > fix'] })
+    expect(xOf(svg, 'write')).toBeLessThan(xOf(svg, 'fix'))
+    expect(xOf(svg, 'fix')).toBeLessThan(xOf(svg, 'review'))
+  })
+
+  test('is as before without a circle: each node behind the last of those that point at it', () => {
+    const { svg } = compile({ version: 0, edges: ['b > d', 'a > b', 'a > c', 'c > d', 'a > d'] })
+    expect(xOf(svg, 'a')).toBeLessThan(xOf(svg, 'b'))
+    expect(xOf(svg, 'b')).toBe(xOf(svg, 'c'))
+    expect(xOf(svg, 'c')).toBeLessThan(xOf(svg, 'd'))
+  })
+})
+
+describe('an edge with nodes between its ends', () => {
+  const row = ['a > b', 'b > c', 'c > d']
+  const behind = (svg: string | undefined, edge: string, node: string) => {
+    const { x, y, w, h } = boxOf(svg, node)
+    return wayOf(svg, edge).some(([px, py]) => px > x && px < x + w && py > y && py < y + h)
+  }
+
+  test('goes around them, back above and forward below, and the drawing has the room', () => {
+    const { svg, errors, height } = compile({ version: 0, edges: [...row, 'a > d: skip', 'd > b: back'] })
+    expect(errors).toEqual([])
+    for (const node of ['b', 'c']) expect(behind(svg, 'a-d', node)).toBe(false)
+    expect(behind(svg, 'd-b', 'c')).toBe(false)
+    const { y, h } = boxOf(svg, 'c')
+    expect(Math.max(...wayOf(svg, 'a-d').map(([, py]) => py))).toBeGreaterThan(y + h)
+    expect(Math.min(...wayOf(svg, 'd-b').map(([, py]) => py))).toBeLessThan(y)
+    expect(Math.min(...wayOf(svg, 'd-b').map(([, py]) => py))).toBeGreaterThan(0)
+    expect(height).toBeGreaterThan(compile({ version: 0, edges: row }).height!)
+  })
+
+  test('goes around a shorter one on its side, and around its label', () => {
+    const { svg } = compile({ version: 0, edges: [...row, 'a > c: skip one', 'a > d: skip all'] })
+    const lowest = (edge: string) => Math.max(...wayOf(svg, edge).map(([, py]) => py))
+    expect(lowest('a-d')).toBeGreaterThan(lowest('a-c') + 20)
+  })
+
+  test('goes beside them when they stand one below the other', () => {
+    const { svg, errors } = compile({ version: 0, dir: 'down', edges: ['a > b', 'b > c', 'c > a: again'] })
+    expect(errors).toEqual([])
+    expect(behind(svg, 'c-a', 'b')).toBe(false)
+    const { x, w } = boxOf(svg, 'b')
+    expect(Math.max(...wayOf(svg, 'c-a').map(([px]) => px))).toBeGreaterThan(x + w)
+  })
+
+  test('takes the other side when a node stands right above its foot', () => {
+    const edges = ['idle > loading', 'loading > failed', 'loading > ready', 'ready > idle']
+    const { svg } = compile({ version: 0, edges })
+    for (const node of ['loading', 'failed']) expect(behind(svg, 'ready-idle', node)).toBe(false)
+  })
+
+  test('stays as it was when nothing is between: a straight way', () => {
+    const { svg } = compile({ version: 0, edges: ['a > b', 'a > c', 'b > d', 'c > d'] })
+    expect(svg).toContain('d="M136 ')
+    const ys = wayOf(svg, 'a-b').map(([, py]) => py)
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(boxOf(svg, 'b').y)
+  })
+})

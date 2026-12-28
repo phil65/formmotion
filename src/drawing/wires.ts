@@ -1,11 +1,12 @@
 /** The way of each edge: a curve from box to box, the arrowheads, the place of the label. */
-import { centreOf, moved, wayTo, type Point } from './box.js'
+import { moved, wayTo, type Box, type Point } from './box.js'
+import { arcCurve, arcsAround, nodesOn, type Blocked, type PlacedArc } from './detours.js'
 import { edgeKey, type DiagramEdge } from './edges.js'
 import type { DiagramNode } from './nodes.js'
 import type { Diagram } from './ranks.js'
 import type { Line } from './reveal.js'
 import { selfLoop } from './self-loops.js'
-import { insetAt, type Side } from './sides.js'
+import { onSide, type Side } from './sides.js'
 import { wireEl } from './targets.js'
 import { short } from './text.js'
 
@@ -18,18 +19,12 @@ export interface Wire {
   label: Point
   /** Where the label stands, seen from the line. */
   side: Side
+  /** The room an edge takes that goes around nodes: more than the nodes themselves. */
+  room?: Box
 }
 
 /** How far each edge of an opposite pair is from the middle. */
 const APART = 9
-
-/** On the outline of a node, `off` from the middle of one side. */
-function onSide(n: DiagramNode, side: Side, off: number): Point {
-  const [[x, y], inset] = [centreOf(n), insetAt(n, side, off)]
-  if (side === 'left') return [n.x + inset, y + off]
-  if (side === 'right') return [n.x + n.w - inset, y + off]
-  return [x + off, side === 'top' ? n.y + inset : n.y + n.h - inset]
-}
 
 /** The sides an edge leaves and reaches: left and right, or top and bottom between nodes of one column or two rows. */
 function sidesOf(a: DiagramNode, b: DiagramNode, across: boolean): [Side, Side] {
@@ -95,7 +90,17 @@ function curveBetween(s: Point, t: Point, dir: Point, bend: number): { c1: Point
   return { c1: [s[0], y], c2: [t[0], y] }
 }
 
-function wireOf(edge: DiagramEdge, diagram: Diagram): Wire {
+const BACK: Record<Side, Point> = { left: [1, 0], right: [-1, 0], top: [0, 1], bottom: [0, -1] }
+
+/** Around the nodes in its way: it leaves and arrives on the same side of both nodes. */
+function arcWire(edge: DiagramEdge, { side, start, end, apex, label, room }: PlacedArc): Wire {
+  const { s, t, head } = endsOf(edge.kind, { start, end, out: AWAY[side], into: BACK[side] })
+  const [, c1, c2] = arcCurve(s, t, side, apex)
+  return { edge, d: curveText(s, c1, c2, t), head, side, label, room }
+}
+
+/** The straight way of an edge, or what is in it. */
+function wireOf(edge: DiagramEdge, diagram: Diagram): Wire | Blocked {
   const { nodes, edges, across } = diagram
   const [a, b] = [nodes.get(edge.from)!, nodes.get(edge.to)!]
   if (a === b) return loopWire(edge, a, diagram)
@@ -110,6 +115,11 @@ function wireOf(edge: DiagramEdge, diagram: Diagram): Wire {
   // two curves that go far to the side come as near to each other in the middle as they are apart at the ends
   const bend = off && along ? -off * Math.max(-1, Math.min(1, aside / along)) : 0
   const { c1, c2 } = curveBetween(s, t, dir, bend)
+  const inWay = nodesOn(
+    [s, c1, c2, t],
+    [...nodes.values()].filter((n) => n !== a && n !== b),
+  )
+  if (inWay.length) return { edge, a, b, sideways: dir[0] !== 0, inWay }
   const d = curveText(s, c1, c2, t)
   if (dir[0]) {
     const label: Point = [(s[0] + 3 * c1[0] + 3 * c2[0] + t[0]) / 8, (s[1] + 3 * c1[1] + 3 * c2[1] + t[1]) / 8]
@@ -129,4 +139,14 @@ export function lineOfWire(wires: Wire[], pathEl: string): Line | undefined {
   return wire && { d: wire.d, width: WIRE_WIDTH }
 }
 
-export const drawWires = (diagram: Diagram): Wire[] => [...diagram.edges.values()].map((e) => wireOf(e, diagram))
+export function drawWires(diagram: Diagram): Wire[] {
+  const ways = [...diagram.edges.values()].map((e) => wireOf(e, diagram))
+  const arcs = arcsAround(
+    ways.filter((way) => 'inWay' in way),
+    diagram,
+  )
+  return ways.map((way) => ('inWay' in way ? arcWire(way.edge, arcs.get(way.edge)!) : way))
+}
+
+/** The room of the edges that go around nodes, as the nodes stand now. */
+export const roomOfWires = (diagram: Diagram): Box[] => drawWires(diagram).flatMap(({ room }) => (room ? [room] : []))
