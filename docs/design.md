@@ -159,6 +159,7 @@ Still open, in the order they will be taken:
 | --- | --- |
 | Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas. Needs a word in the format. Proposals: A `on: <node>, side: right` on a shape (recommended: one key, no arithmetic); B node names as points (`api.right`) wherever a point is written |
 | Placed by itself, the state machine `n-b` is 1 288 px wide and edges cross two labels; with two rows given by `ranks` it is right, all of it as data (25 lines) | `ranks.ts`, `wires.ts` |
+| An edge keeps the middle of a side, on the start of another one, when its own point there would lead it behind a node; on a dot there is no room for two points | `wires.ts`: `drawWires`, `ports.ts` |
 | A dot that is lined up with its node can come to stand on an edge that passes there (random diagrams: 46 more edges behind a node of 13 223) | `layout.ts`: `alignDots` looks at the nodes of its rank only |
 | An arc whose both sides are blocked still runs behind a node; `size` does not count the room of arcs when it spreads the nodes (the drawing grows, with the warning) | `detours.ts`, `layout.ts` |
 | The labels of an edge pair to a node that stands higher or lower sit on the other edges of a fan | `wires.ts` |
