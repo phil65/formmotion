@@ -183,7 +183,11 @@ function restsAt({ seen, settings, draws, grows, marks, done, says, flows }: Tim
     // the head of a drawn line comes a moment after it
     ...[...draws.values()].flat().map((draw) => draw.at + draw.dur + 0.03),
     ...grows.map((grow) => grow.at + grow.dur),
-    ...[...marks.values()].flat().map(([, until]) => until + 0.2),
+    // a mark comes and goes in 0.2 s; that of the last step does not go
+    ...[...marks.values()]
+      .flat(2)
+      .filter(Number.isFinite)
+      .map((at) => at + 0.2),
     ...[...done.values()].map((at) => at + 0.2),
     ...says.map((say) => say.from + 0.25),
     ...flows.map((flow) => flow.until),

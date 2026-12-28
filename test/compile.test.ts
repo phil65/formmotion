@@ -236,6 +236,17 @@ describe('size with nodes', () => {
     })
     expect(drawn({ size: [300, 60] }).warnings[0]).toContain('needs a width of 444 and a height of 108, so')
   })
+
+  test('that is too small along written ranks is told with fewer ranks as a way out', () => {
+    const [across] = drawn({ size: [300, 200], ranks: ['a', 'b', 'c'] }).warnings
+    expect(across).toEndWith(
+      'make the texts shorter or put two nodes into one of the ranks ("- a, b"), so that there are fewer',
+    )
+    // down the page the ranks follow one another along the height
+    const down = { dir: 'down', ranks: ['a', 'b', 'c'] }
+    expect(drawn({ ...down, size: [300, 100] }).warnings[0]).toEndWith('so that there are fewer')
+    expect(drawn({ ...down, size: [60, 400] }).warnings[0]).toEndWith('or make the texts shorter')
+  })
 })
 
 describe('size with nodes of different heights', () => {
@@ -1093,6 +1104,28 @@ describe('animate', () => {
     expect(errors).toEqual([])
     expect(svg).toBe(compile({ ...fan, motion: written }).svg!)
     expect(new Set(svg?.match(/begin="[^"]+"/g)).size).toBe(3)
+  })
+
+  test('what the last step marks stays marked while the end is held, and for good when it plays once', () => {
+    const steps = [
+      { mark: 'a', hold: 1 },
+      { mark: 'b', hold: 1 },
+    ]
+    const [line, accent] = ['#4b5563', '#58a6ff']
+    const borders = (more: object) => {
+      const { svg, seconds } = compile({ version: 0, edges: ['a > b'], steps, ...more })
+      return { seconds, frames: svg!.match(/@keyframes k\d+\{[^@]*stroke[^@]*\}\}/g)!.at(-1)! }
+    }
+    // 2 s of steps, 1.5 s held, 0.6 s to fade out: the border goes back when nothing is seen any more
+    const looped = borders({})
+    expect(looped.seconds).toBeCloseTo(4.1)
+    expect(looped.frames).toContain(`97.56%{stroke:${accent}}100%{stroke:${line}}`)
+    const once = borders({ loop: false })
+    expect(once.seconds).toBeCloseTo(2)
+    expect(once.frames).toEndWith(`100%{stroke:${accent}}}`)
+    // the mark of a step before the last one ends with that step, also when the last one holds nothing
+    const done = borders({ steps: [...steps, { done: 'b', hold: 0 }] })
+    expect(done.frames).not.toContain(`97.56%{stroke:${accent}}`)
   })
 
   test('walk is a dot from node to node, each marked while the dot leaves it', () => {

@@ -180,6 +180,7 @@ one rank per step along the edges, and a group is a box of its own.
 | A diagram with groups is larger than it was (random diagrams: mean area 203 000 px² instead of 179 000): the edges into a group need room at its border. A group that shares only some of its nodes with another is not kept together: its frame comes afterwards, with the warning when it covers others. With `ranks` the writer keeps a group together: its nodes next to each other | `layered.ts`: `nested`; pele's `compound.ts` |
 | With `ranks`: an edge keeps the middle of a side, on the start of another one, when its own point there would lead it behind a node, also with the point at one end only (random diagrams: 11 arrowheads on the start of another edge in 2 687 edges). On a dot there is no room for two points: meant so | `wires.ts`: `drawWires`, `ports.ts` |
 | With `ranks`: a label that finds no free place stays on a line (172 of 1 407 in random diagrams); a name of a frame as wide as the frame has a line through it wherever it stands | `labels.ts`, `groups.ts`: `placeNames` |
+| With `ranks`: a `size` only spreads the nodes; no gap gets smaller than it is without one (84 px, or a label's width times 1.15 plus 56), so a state machine that needs 965 px stays 5 px wider than the 960 asked (eval of 2026-12-28, one of its two extra rounds) | `layout.ts`: `gapBehind`, `labelRoom` |
 | With `ranks`: the rank gap knows nothing of arcs, so a frame with an arc inside comes within 8 px of the next rank | `layout.ts` |
 | In a loop, something that grows and whose opacity a `set` changes does not fade out at the end: it goes back to its full opacity and is gone at once | `play-steps.ts`: `playReturns` skips what has a setting for its opacity |
 | A frame whose only node was moved, hidden and shown again stays, empty, while that node fades out in the last 0.6 s of a round | `play-steps.ts`: `hideMovedAtEnd`; `followers.ts` |
@@ -440,3 +441,28 @@ How a measurement is run is in the trial's folder: `tool/usage.py`, `split.py`, 
 the layout: `tool/fuzz_layout.ts <repo>` (4 000 random diagrams: errors, `NaN`, edges that leave the drawing or run
 behind a node) and `tool/chain.ts <repo> <n>` (the time for a chain of n nodes); `examples-2026-12-28/` has the five
 drawings the arcs and `animate` were looked at with.
+
+### Notes again, `walk` and nested frames (2026-12-28)
+
+One agent, three graphics in a row at `2955e94` (material in the private workspace, `runs/_animate5/`): `arch-notes`
+again, the new brief `states-walk` (the state machine of `n-b` with a token that goes through one run, each state
+marked while the token is there) and the new static brief `arch-zones` (a region's frame with the frames of two zones
+inside it, eight labelled edges). It got the format guide alone.
+
+| Graphic | Output tokens | Rounds | Source, tokens | Before |
+| --- | ---: | ---: | ---: | --- |
+| `arch-notes` (`on`, `ranks`, steps) | 1 176 | 1 | 288 | 2 740 output, 3 rounds, source of 306 |
+| `states-walk` (`animate: {walk}`, `ranks`) | 2 473 | 2 | 197 | `n-b` without motion: 1 530 to 2 289, 3 rounds |
+| `arch-zones` (three groups, `ranks`) | 1 768 | 2 | 179 | new brief |
+
+All 7 101 with the start and the report (1 522). All three pictures are right and framesheet reports nothing. `walk`
+was taken at the first try and no coordinate is in the state machine; `arch-notes` needed no second round (the note
+that ran into its node has its room now). Both second rounds came from a width: the state machine needs 965 px where
+960 were asked, and `arch-zones` with a column for each of its five steps needs 1 158 px; the agent put two nodes into
+one column, which the warning did not name as a way. One run: a hint.
+
+Changed from the run: the warning names fewer ranks as a way out when `ranks` are written; what the last step marks
+stays marked while the end is held (the last state of a walk lost its mark for the 1.5 s the picture stood); the guide
+shows `end` as a key and no longer says that gaps shrink towards a `size`. Left open, in the table of faults: gaps
+never get smaller than they are without a `size`, so a diagram that is 5 px too wide stays so; a frame nobody names
+comes at its full size with its first node.

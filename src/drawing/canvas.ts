@@ -22,16 +22,18 @@ export function readSize(d: Obj, { err }: Context): Canvas | undefined {
 }
 
 /** A little is lost in reckoning. */
+type Side = 'width' | 'height'
+
 const fits = (needed: number, given: number) => needed <= given + 0.01
 
 /** `a, b or c`. */
 const anyOf = (ways: string[]) => [ways.slice(0, -1).join(', '), ways.at(-1)].filter(Boolean).join(' or ')
 
 /**
- * What was asked for where the content fits into it, else what the content needs (with a warning). `byHand` says
- * that the writer can still place the nodes: fewer ranks need less room along the flow.
+ * What was asked for where the content fits into it, else what the content needs (with a warning). `ranked` is the
+ * side that the written ranks follow one another along; without ranks the writer can still place the nodes by hand.
  */
-function sizeFor(needed: Canvas, asked: Canvas | undefined, byHand: boolean, { warn }: Context): Canvas {
+function sizeFor(needed: Canvas, asked: Canvas | undefined, ranked: Side | undefined, { warn }: Context): Canvas {
   const least = { width: Math.ceil(needed.width), height: Math.ceil(needed.height) }
   if (!asked) return least
   const short = (['width', 'height'] as const).filter((side) => !fits(needed[side], asked[side]))
@@ -40,7 +42,11 @@ function sizeFor(needed: Canvas, asked: Canvas | undefined, byHand: boolean, { w
   const ways = [
     `write size: [${size.width}, ${size.height}]`,
     ...(short.includes('width') ? ['make the texts shorter'] : []),
-    ...(byHand ? ['place the nodes by hand with ranks (fewer ranks, several nodes in each)'] : []),
+    ...(ranked ? [] : ['place the nodes by hand with ranks (fewer ranks, several nodes in each)']),
+    // fewer ranks are shorter along the flow
+    ...(ranked && short.includes(ranked)
+      ? ['put two nodes into one of the ranks ("- a, b"), so that there are fewer']
+      : []),
   ]
   if (short.length)
     warn(
@@ -76,7 +82,8 @@ export function overflow(d: Obj, size: Canvas, content: Content): Canvas {
 /** The size that holds all that; moves the boxes into it. */
 function canvasAround(d: Obj, asked: Canvas | undefined, content: Content, ctx: Context): Canvas {
   const { top, boxes, all, width, height } = around(d, content)
-  const size = sizeFor({ width, height }, asked, d.ranks === undefined, ctx)
+  const ranked = d.ranks === undefined ? undefined : d.dir === 'down' ? 'height' : 'width'
+  const size = sizeFor({ width, height }, asked, ranked, ctx)
   const dx = ((asked ? size.width : width) - all.w) / 2 - all.x
   const dy = top - all.y + (asked ? Math.max(0, asked.height - height) / 2 : 0)
   for (const b of boxes) {

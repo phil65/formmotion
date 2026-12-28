@@ -47,8 +47,9 @@ groups:                             # dashed frame with its name around nodes
   least 104 px wide, whatever its label.
 - Two nodes have one edge in each direction (`a > b` and `b > a`, drawn side by side); two texts for the same one go into
   one label. `a > a` is a small loop at the node.
-- `size: [width, height]` is optional here: the gaps between the nodes grow or shrink towards it (the nodes do not
-  grow) and the rest stays empty around them. When the diagram needs more, a warning says how much.
+- `size: [width, height]` is optional here: the gaps between the nodes grow towards it, to at most about twice (the
+  nodes do not grow, and no gap gets smaller than its label needs) and the rest stays empty around them. When the
+  diagram needs more, a warning says how much and what brings it in.
 - Placement follows the edges, left to right (`dir: down` for top to bottom), beginning at the node that nothing points
   at, else at the first one of the first edge; an edge back to an earlier node (`ready > idle`) does not move it. The
   nodes of a column are put in the order in which the fewest edges cross, a long edge is led past the nodes between
@@ -146,8 +147,8 @@ constant speed unless `ease: ease-in-out`. Numbers for `rotate` are degrees, `[x
 
 ## Steps: one after another
 
-A list of steps, played in order, then (unless `loop: false`) held for `end` seconds (1.5), faded out in 0.6 s and started
-again. What a `show`, `draw` or `grow` names is hidden until then; everything else is there from the start. Each step lasts
+A list of steps, played in order, then (unless `loop: false`) held for `end` seconds (1.5; `end: 2` beside `steps`, also
+with `animate`), faded out in 0.6 s and started again. What a `show`, `draw` or `grow` names is hidden until then; everything else is there from the start. Each step lasts
 `hold` seconds (default 1, longer if it needs it), then the next begins.
 
 For things that overlap or have fixed times, give a step `at: seconds` (from the start of the loop): it begins then, whatever
@@ -165,8 +166,8 @@ steps:
 
 - In one step, `draw` (an edge, path or line draws itself in `dur`, 0.5 s, dashed ones too) comes first, then the
   rest of that step.
-- `mark`: accent border on a node for this step. `done`: green border from the start of this step on. Nodes only; for
-  shapes use `set`.
+- `mark`: accent border on a node for this step; what the last step marks stays marked while the end is held. `done`:
+  green border from the start of this step on. Nodes only; for shapes use `set`.
 - An edge that no step names is there when both its nodes are: it comes after them and goes with one that is hidden.
   A group's frame that no step names is there while one of its nodes is.
 - `move` is counted from where the shape is drawn and stays; `set` tweens opacity, translate, scale, rotate, fill, stroke.

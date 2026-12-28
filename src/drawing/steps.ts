@@ -193,9 +193,14 @@ export function readSteps(d: Obj, stage: Stage): Timeline | undefined {
   if (!steps.length) return undefined
   const timeline = newTimeline()
   let time = 0
+  let had = new Map<string, number>()
   steps.forEach((step, i) => {
+    if (i === steps.length - 1) had = new Map([...timeline.marks].map(([el, spans]) => [el, spans.length]))
     time = readStep(step, `steps[${i}]`, time, timeline, stage)
     timeline.last = Math.max(timeline.last, time)
   })
+  // what the last step marks stays marked while the end is held: the picture that is held is the one the steps left
+  for (const [el, spans] of timeline.marks)
+    for (const span of spans.slice(had.get(el) ?? 0)) if (span[1] >= timeline.last - 1e-6) span[1] = Infinity
   return timeline
 }
