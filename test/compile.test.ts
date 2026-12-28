@@ -417,3 +417,44 @@ describe('the label of an edge', () => {
     expect(width('a rather long label') - width('text')).toBeGreaterThan(60)
   })
 })
+
+describe('edges that would lie on each other', () => {
+  const wiresOf = (more: object) => {
+    const { svg } = compile({ version: 0, ...more })
+    const ends = (el: string) => {
+      const d = new RegExp(`<path id="d-e-${el}p"[^>]* d="([^"]*)"`).exec(svg!)![1]!
+      const numbers = d.match(/-?[\d.]+/g)!.map(Number)
+      return { start: numbers.slice(0, 2), end: numbers.slice(-2) }
+    }
+    const label = (text: string) => {
+      const found = new RegExp(`<text class="el" x="([^"]*)" y="([^"]*)"[^>]*>${text}<`).exec(svg!)!
+      return { x: Number(found[1]), y: Number(found[2]) }
+    }
+    return { ends, label }
+  }
+
+  test('go side by side when there is one in each direction, each with its label outside', () => {
+    for (const dir of ['right', 'down']) {
+      const { ends, label } = wiresOf({ dir, ranks: ['a', 'b'], edges: ['a > b: there', 'b > a: back'] })
+      const across = dir === 'right' ? 1 : 0
+      const apart = ends('b-a').start[across]! - ends('a-b').end[across]!
+      expect(Math.abs(apart)).toBe(18)
+      const [there, back] = [label('there'), label('back')]
+      expect(dir === 'right' ? back.y - there.y : there.x - back.x).toBeGreaterThan(15)
+    }
+  })
+
+  test('make a loop when they go from a node to itself, with its label beside it', () => {
+    for (const more of [{}, { dir: 'down' }, { ranks: ['a, b'] }]) {
+      const { ends, label } = wiresOf({ ...more, edges: ['a > a: again', 'a > b'] })
+      const { start, end } = ends('a-a')
+      expect(Math.hypot(end[0]! - start[0]!, end[1]! - start[1]!)).toBeGreaterThan(15)
+      expect(label('again').x).toBeGreaterThan(0)
+    }
+  })
+
+  test('get the room they need', () => {
+    const size = (edges: string[]) => compile({ version: 0, edges }).height!
+    expect(size(['a > b', 'a > a'])).toBe(size(['a > b']) + 28)
+  })
+})

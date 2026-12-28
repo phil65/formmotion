@@ -110,7 +110,7 @@ Each is to be fixed with a test, one at a time; a fix changes snapshots, so look
 
 | Fault | Where it lives |
 | --- | --- |
-| Self-loops and opposite edge pairs overlap | `wires.ts`: `endsOf`, `wireOf` |
+| Self-loops and opposite edge pairs overlapped | fixed: a small loop at the node with room for it and its label; the two edges of a pair run side by side with their labels outside |
 | Labels on vertical edges sat on the line | fixed: the edge's own direction counts: beside one that goes up or down, above one that goes sideways, with room for it between two nodes of a row |
 | No arrowheads on `line` / `path` shapes | `shape-kinds.ts`: `line`, `path` |
 | Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas |

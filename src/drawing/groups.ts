@@ -2,7 +2,7 @@
 import { boxAround, grown, type Box, type Sides } from './box.js'
 import type { Context } from './context.js'
 import { isObj, list, type Obj } from './input.js'
-import { knownNodes, type DiagramNode, type Nodes } from './nodes.js'
+import { knownNodes, roomOf, type DiagramNode, type Nodes } from './nodes.js'
 
 export interface Frame {
   name: string
@@ -39,7 +39,7 @@ const meet = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y
 /** Puts each frame around its nodes. */
 export function placeFrames(frames: Frame[], nodes: Nodes, { warn }: Context): void {
   for (const { name, of, box } of frames) {
-    Object.assign(box, grown(boxAround(of), FRAME))
+    Object.assign(box, grown(boxAround(of.map(roomOf)), FRAME))
     for (const n of nodes.values())
       if (!of.includes(n) && meet(n, box))
         warn(

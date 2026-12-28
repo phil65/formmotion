@@ -16,6 +16,8 @@ export interface Sides {
 
 export const centreOf = (b: Box): Point => [b.x + b.w / 2, b.y + b.h / 2]
 
+export const NONE: Sides = { left: 0, right: 0, top: 0, bottom: 0 }
+
 export const grown = ({ x, y, w, h }: Box, { left, right, top, bottom }: Sides): Box => ({
   x: x - left,
   y: y - top,

@@ -4,7 +4,7 @@ import type { Context } from './context.js'
 import type { Frame } from './groups.js'
 import { hasCaptions, hasTitle, type Obj } from './input.js'
 import { PAD } from './layout.js'
-import type { Nodes } from './nodes.js'
+import { roomOf, type Nodes } from './nodes.js'
 import { textWidth } from './text.js'
 
 export interface Canvas {
@@ -38,10 +38,11 @@ function sizeFor(needed: Canvas, asked: Canvas | undefined, { warn }: Context): 
   return size
 }
 
-/** The size that holds these boxes, the title and the captions; moves the boxes into it. */
-function canvasAround(d: Obj, asked: Canvas | undefined, boxes: Box[], ctx: Context): Canvas {
+/** The size that holds the nodes and frames, the title and the captions; moves the boxes into it. */
+function canvasAround(d: Obj, asked: Canvas | undefined, nodes: Nodes, frames: Frame[], ctx: Context): Canvas {
   const top = PAD + (hasTitle(d) ? 40 : 0)
-  const all = boxAround(boxes)
+  const boxes: Box[] = [...nodes.values(), ...frames.map((frame) => frame.box)]
+  const all = boxAround([...boxes, ...[...nodes.values()].map(roomOf)])
   const width = Math.max(all.w, hasTitle(d) ? textWidth(d.title, 20, true) * 1.15 : 0) + 2 * PAD
   const height = all.h + top + PAD + (hasCaptions(d) ? 36 : 0)
   const size = sizeFor({ width, height }, asked, ctx)
@@ -55,8 +56,7 @@ function canvasAround(d: Obj, asked: Canvas | undefined, boxes: Box[], ctx: Cont
 }
 
 export function placeOnCanvas(d: Obj, size: Canvas | undefined, nodes: Nodes, frames: Frame[], ctx: Context): Canvas {
-  const boxes = [...nodes.values(), ...frames.map((frame) => frame.box)]
-  if (boxes.length) return canvasAround(d, size, boxes, ctx)
+  if (nodes.size) return canvasAround(d, size, nodes, frames, ctx)
   if (d.size === undefined || d.size === null) ctx.err('without nodes the drawing needs "size: [width, height]"')
   return size ?? { width: 0, height: 0 }
 }

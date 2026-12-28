@@ -8,6 +8,7 @@ import type { DiagramNode } from './nodes.js'
 import type { Diagram } from './ranks.js'
 import type { Shapes } from './shapes.js'
 import type { Sheet } from './sheet.js'
+import type { Side } from './sides.js'
 import { cssOf } from './style.js'
 import { wireEl } from './targets.js'
 import { esc, short } from './text.js'
@@ -40,16 +41,22 @@ const cardSvg = ({ width, height }: Canvas, paint: Paint) =>
 const frameSvg = ({ el, label, box }: Frame) =>
   `<g id="${el}" class="g"><rect x="${short(box.x)}" y="${short(box.y)}" width="${short(box.w)}" height="${short(box.h)}" rx="12"/><text x="${short(box.x + 12)}" y="${short(box.y + 18)}">${esc(label)}</text></g>`
 
-function wireSvg({ edge, d, head, upright, label: [x, y] }: Wire, sheet: Sheet, paint: Paint): string {
+/** How a label stands on each side of its line: how far below its point, and what else its tag has. */
+const BESIDE: Record<Side, [number, string]> = {
+  top: [-7, ''],
+  bottom: [16, ''],
+  right: [4, ' style="text-anchor:start" dx="8"'],
+  left: [4, ' style="text-anchor:end" dx="-8"'],
+}
+
+function wireSvg({ edge, d, head, side, label: [x, y] }: Wire, sheet: Sheet, paint: Paint): string {
   const { el, label } = edge
   const color = edge.color === undefined ? '' : paint(edge.color)
   const style = `${color ? `stroke:${color};` : ''}${edge.dashed ? 'stroke-dasharray:5 5' : ''}`
   const curve = `<path id="${wireEl(edge)}" class="w"${sheet.reveals.of(wireEl(edge))} d="${d}"${style ? ` style="${esc(style)}"` : ''}/>`
   const arrows = head ? `<path class="a" d="${head}"${color ? ` style="fill:${esc(color)}"` : ''}/>` : ''
-  const beside = upright ? ' style="text-anchor:start" dx="8"' : ''
-  const text = label
-    ? `<text class="el" x="${short(x)}" y="${short(y + (upright ? 4 : -7))}"${beside}>${esc(label)}</text>`
-    : ''
+  const [dy, beside] = BESIDE[side]
+  const text = label ? `<text class="el" x="${short(x)}" y="${short(y + dy)}"${beside}>${esc(label)}</text>` : ''
   return `<g id="${el}">${curve}<g id="${el}h">${arrows}${text}</g></g>`
 }
 

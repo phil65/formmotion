@@ -1,5 +1,5 @@
 /** The nodes of a diagram, as they are written. */
-import type { Box } from './box.js'
+import { grown, NONE, type Box, type Sides } from './box.js'
 import type { Context } from './context.js'
 import { isObj, type Obj } from './input.js'
 import { didYouMean } from './nearest.js'
@@ -13,6 +13,8 @@ export interface DiagramNode extends Box {
   color?: string
   shape: string
   rank: number
+  /** How far its loop reaches past it. */
+  past: Sides
 }
 export type Nodes = Map<string, DiagramNode>
 
@@ -29,6 +31,9 @@ function fieldsOf(v: unknown): Obj {
   return { label, ...(sub ? { sub } : {}) }
 }
 
+/** The box of a node and its loop. */
+export const roomOf = (n: DiagramNode): Box => grown(n, n.past)
+
 export function addNode(nodes: Nodes, id: string, v: unknown, where: string, ctx: Context): void {
   const o = fieldsOf(v)
   ctx.checkKeys(o, KEYS, where)
@@ -42,6 +47,7 @@ export function addNode(nodes: Nodes, id: string, v: unknown, where: string, ctx
     color: o.color,
     shape,
     rank: 0,
+    past: NONE,
     x: 0,
     y: 0,
     w: 0,

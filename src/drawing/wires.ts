@@ -1,9 +1,11 @@
 /** The way of each edge: a curve from box to box, the arrowheads, the place of the label. */
 import { centreOf, type Point } from './box.js'
-import type { DiagramEdge } from './edges.js'
+import { edgeKey, type DiagramEdge } from './edges.js'
 import type { DiagramNode } from './nodes.js'
 import type { Diagram } from './ranks.js'
 import type { Line } from './reveal.js'
+import { selfLoop } from './self-loops.js'
+import { insetAt, type Side } from './sides.js'
 import { wireEl } from './targets.js'
 import { short } from './text.js'
 
@@ -14,63 +16,117 @@ export interface Wire {
   /** Path data of the arrowheads; empty for a line. */
   head: string
   label: Point
-  /** It goes up or down: its label stands beside it, not above. */
-  upright: boolean
+  /** Where the label stands, seen from the line. */
+  side: Side
 }
 
-interface Ends {
-  start: Point
-  end: Point
-  /** Which way it leaves and arrives: one of the four directions, of length 1. */
-  dir: Point
+/** How far each edge of an opposite pair is from the middle. */
+const APART = 9
+
+/** On the outline of a node, `off` from the middle of one side. */
+function onSide(n: DiagramNode, side: Side, off: number): Point {
+  const [[x, y], inset] = [centreOf(n), insetAt(n, side, off)]
+  if (side === 'left') return [n.x + inset, y + off]
+  if (side === 'right') return [n.x + n.w - inset, y + off]
+  return [x + off, side === 'top' ? n.y + inset : n.y + n.h - inset]
 }
 
-/** From side to side, or from top to bottom between nodes of one column or of two rows. */
-function endsOf(a: DiagramNode, b: DiagramNode, across: boolean): Ends {
-  const [[ax, ay], [bx, by]] = [centreOf(a), centreOf(b)]
+/** The sides an edge leaves and reaches: left and right, or top and bottom between nodes of one column or two rows. */
+function sidesOf(a: DiagramNode, b: DiagramNode, across: boolean): [Side, Side] {
   if (across ? b.rank !== a.rank : b.rank === a.rank) {
-    const forward = across ? b.rank > a.rank : bx > ax
-    return {
-      dir: [forward ? 1 : -1, 0],
-      start: [forward ? a.x + a.w : a.x, ay],
-      end: [forward ? b.x : b.x + b.w, by],
-    }
+    const forward = across ? b.rank > a.rank : b.x + b.w / 2 > a.x + a.w / 2
+    return forward ? ['right', 'left'] : ['left', 'right']
   }
-  const forward = across ? by > ay : b.rank > a.rank
-  return {
-    dir: [0, forward ? 1 : -1],
-    start: [ax, forward ? a.y + a.h : a.y],
-    end: [bx, forward ? b.y : b.y + b.h],
-  }
+  const forward = across ? b.y + b.h / 2 > a.y + a.h / 2 : b.rank > a.rank
+  return forward ? ['bottom', 'top'] : ['top', 'bottom']
+}
+
+const AWAY: Record<Side, Point> = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] }
+
+const moved = ([x, y]: Point, [dx, dy]: Point, by: number): Point => [x + dx * by, y + dy * by]
+
+/** Which way it is from one point to another, as a step of length 1. */
+function wayTo([x, y]: Point, [tx, ty]: Point): Point {
+  const far = Math.hypot(tx - x, ty - y) || 1
+  return [(tx - x) / far, (ty - y) / far]
 }
 
 /** A triangle with its tip at `p`; `sign` -1 turns it around. */
 function arrowhead(p: Point, dir: Point, sign: number): string {
-  const [x, y] = [p[0] - dir[0] * 9 * sign, p[1] - dir[1] * 9 * sign]
+  const [x, y] = moved(p, dir, -9 * sign)
   const [px, py] = [-dir[1] * 4.5, dir[0] * 4.5]
   return `M${short(p[0])} ${short(p[1])}L${short(x + px)} ${short(y + py)}L${short(x - px)} ${short(y - py)}Z`
 }
 
-function wireOf(edge: DiagramEdge, { nodes, across }: Diagram): Wire {
-  const { start, end, dir } = endsOf(nodes.get(edge.from)!, nodes.get(edge.to)!, across)
-  const upright = dir[1] !== 0
-  // the curve stops inside the arrowhead, not at its tip
-  const s: Point = edge.kind === '<>' ? [start[0] + dir[0] * 8, start[1] + dir[1] * 8] : start
-  const t: Point = edge.kind !== '--' ? [end[0] - dir[0] * 8, end[1] - dir[1] * 8] : end
-  const k = dir[0] ? (t[0] - s[0]) / 2 : (t[1] - s[1]) / 2
-  const c1: Point = dir[0] ? [s[0] + k, s[1]] : [s[0], s[1] + k]
-  const c2: Point = dir[0] ? [t[0] - k, t[1]] : [t[0], t[1] - k]
-  const curve = [c1, c2, t].map(([x, y]) => `${short(x)} ${short(y)}`).join(' ')
-  const head = edge.kind === '--' ? '' : arrowhead(end, dir, 1) + (edge.kind === '<>' ? arrowhead(start, dir, -1) : '')
+const curveText = (s: Point, ...others: Point[]) =>
+  `M${short(s[0])} ${short(s[1])}C${others.map(([x, y]) => `${short(x)} ${short(y)}`).join(' ')}`
+
+interface Course {
+  start: Point
+  end: Point
+  /** Which way it leaves and arrives. */
+  out: Point
+  into: Point
+}
+
+/** The ends of the curve, which stops inside an arrowhead and not at its tip, and the heads. */
+function endsOf(kind: string, { start, end, out, into }: Course): { s: Point; t: Point; head: string } {
+  const [first, last] = [kind === '<>', kind !== '--']
   return {
-    edge,
-    d: `M${short(s[0])} ${short(s[1])}C${curve}`,
-    head,
-    upright,
-    label: upright
-      ? [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2]
-      : [(s[0] + 3 * c1[0] + 3 * c2[0] + t[0]) / 8, (s[1] + 3 * c1[1] + 3 * c2[1] + t[1]) / 8],
+    s: first ? moved(start, out, 8) : start,
+    t: last ? moved(end, into, -8) : end,
+    head: (last ? arrowhead(end, into, 1) : '') + (first ? arrowhead(start, out, -1) : ''),
   }
+}
+
+function loopWire(edge: DiagramEdge, n: DiagramNode, diagram: Diagram): Wire {
+  const { start, end, c1, c2, label, side } = selfLoop(n, diagram)
+  const { s, t, head } = endsOf(edge.kind, { start, end, out: wayTo(start, c1), into: wayTo(c2, end) })
+  return { edge, d: curveText(s, c1, c2, t), head, label, side }
+}
+
+const OFF: Record<Side, number> = { top: -APART, left: -APART, right: APART, bottom: APART }
+
+/** Where the label of an edge stands: of two opposite ones each has it on its outer side. */
+function labelSide(leaves: Side, paired: boolean): Side {
+  if (leaves === 'top' || leaves === 'bottom') return paired && leaves === 'top' ? 'left' : 'right'
+  return paired && leaves === 'left' ? 'bottom' : 'top'
+}
+
+/** A curve that leaves and arrives along `dir`; `bend` moves its middle that way. */
+function curveBetween(s: Point, t: Point, dir: Point, bend: number): { c1: Point; c2: Point } {
+  if (dir[0]) {
+    const x = (s[0] + t[0]) / 2 + bend
+    return { c1: [x, s[1]], c2: [x, t[1]] }
+  }
+  const y = (s[1] + t[1]) / 2 + bend
+  return { c1: [s[0], y], c2: [t[0], y] }
+}
+
+function wireOf(edge: DiagramEdge, diagram: Diagram): Wire {
+  const { nodes, edges, across } = diagram
+  const [a, b] = [nodes.get(edge.from)!, nodes.get(edge.to)!]
+  if (a === b) return loopWire(edge, a, diagram)
+  const paired = edges.has(edgeKey(edge.to, edge.from))
+  const [leaves, reaches] = sidesOf(a, b, across)
+  const beside = labelSide(leaves, paired)
+  const off = paired ? OFF[beside] : 0
+  const [start, end] = [onSide(a, leaves, off), onSide(b, reaches, off)]
+  const dir = AWAY[leaves]
+  const { s, t, head } = endsOf(edge.kind, { start, end, out: dir, into: dir })
+  const [along, aside] = dir[0] ? [end[0] - start[0], end[1] - start[1]] : [end[1] - start[1], end[0] - start[0]]
+  // two curves that go far to the side come as near to each other in the middle as they are apart at the ends
+  const bend = off && along ? -off * Math.max(-1, Math.min(1, aside / along)) : 0
+  const { c1, c2 } = curveBetween(s, t, dir, bend)
+  const d = curveText(s, c1, c2, t)
+  if (dir[0]) {
+    const label: Point = [(s[0] + 3 * c1[0] + 3 * c2[0] + t[0]) / 8, (s[1] + 3 * c1[1] + 3 * c2[1] + t[1]) / 8]
+    return { edge, d, head, label, side: beside }
+  }
+  const label: Point = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2 + bend * 0.75]
+  // its middle is nearly level
+  const level = Math.abs(aside) > 0.75 * Math.abs(along)
+  return { edge, d, head, label, side: level ? (bend > 0 ? 'bottom' : 'top') : beside }
 }
 
 /** How wide an edge is drawn. */

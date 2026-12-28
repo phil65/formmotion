@@ -1,11 +1,12 @@
 /** Where the nodes go. Each function writes into the boxes of the nodes it is given. */
-import type { Sides } from './box.js'
+import { NONE } from './box.js'
 import type { Canvas } from './canvas.js'
 import { edgeKey } from './edges.js'
 import { FRAME, type Frame } from './groups.js'
 import { hasCaptions, hasTitle, type Obj } from './input.js'
-import type { DiagramNode, Nodes } from './nodes.js'
+import type { DiagramNode } from './nodes.js'
 import type { Diagram } from './ranks.js'
+import { pastOf } from './self-loops.js'
 import { textWidth } from './text.js'
 
 /** Room between the diagram and the edge of the drawing. */
@@ -16,13 +17,13 @@ const COLUMN_NODE_GAP = 20
 /** Between two rows, and between the nodes of one. */
 const ROW_GAP = 64
 const ROW_NODE_GAP = 28
-const NONE: Sides = { left: 0, right: 0, top: 0, bottom: 0 }
 
-function sizeNodes(nodes: Nodes): void {
-  for (const n of nodes.values()) {
+function sizeNodes(diagram: Diagram): void {
+  for (const n of diagram.nodes.values()) {
     n.h = n.sub ? 58 : 44
     n.w = Math.max(104, Math.ceil(Math.max(textWidth(n.label, 15, true), textWidth(n.sub, 12)) * 1.15) + 36)
     if (n.shape === 'circle') n.w = n.h = Math.max(n.w, n.h)
+    n.past = pastOf(n, diagram)
   }
 }
 
@@ -32,13 +33,18 @@ const labelRoom = (label: string) => textWidth(label, 12) * 1.15 + 56
 /** Behind a node of a row, before the next one: more when an edge between the two has a label. */
 function gapAfter(n: DiagramNode, next: DiagramNode | undefined, { edges }: Diagram): number {
   if (!next) return 0
+  const loops = n.past.right + next.past.left + 12
   const between = [edges.get(edgeKey(n.id, next.id)), edges.get(edgeKey(next.id, n.id))]
-  return Math.max(ROW_NODE_GAP, ...between.map((e) => (e?.label ? labelRoom(e.label) : 0)))
+  return Math.max(ROW_NODE_GAP, loops, ...between.map((e) => (e?.label ? labelRoom(e.label) : 0)))
 }
 
-/** The room behind column `r`: more when the label of an edge to the next one needs it. */
+/** The room behind column `r`: more when the label of an edge to the next one needs it, or that of a loop. */
 function gapBehind(r: number, { nodes, edges }: Diagram): number {
   let gap = COLUMN_GAP
+  for (const { rank, past } of nodes.values()) {
+    const reach = rank === r ? past.right : rank === r + 1 ? past.left : 0
+    gap = Math.max(gap, reach + 24)
+  }
   for (const e of edges.values()) {
     const [a, b] = [nodes.get(e.from)!.rank, nodes.get(e.to)!.rank]
     if (e.label && Math.min(a, b) === r && Math.abs(a - b) === 1) gap = Math.max(gap, labelRoom(e.label))
@@ -51,18 +57,19 @@ function placeColumns(columns: DiagramNode[][], diagram: Diagram): void {
     const w = Math.max(...column.map((n) => n.w))
     for (const n of column) if (n.shape !== 'circle') n.w = w
   }
-  const totals = columns.map(
-    (column) => column.reduce((sum, n) => sum + n.h, 0) + COLUMN_NODE_GAP * (column.length - 1),
-  )
+  // the loop of the first one stands above all the others
+  const above = (n: DiagramNode, i: number) => (i ? COLUMN_NODE_GAP + n.past.top : 0)
+  const totals = columns.map((column) => column.reduce((sum, n, i) => sum + above(n, i) + n.h, 0))
   const tallest = Math.max(0, ...totals)
   let x = 0
   columns.forEach((column, r) => {
     const width = Math.max(...column.map((n) => n.w))
     let y = (tallest - totals[r]!) / 2
-    for (const n of column) {
+    for (const [i, n] of column.entries()) {
+      y += above(n, i)
       n.x = x + (width - n.w) / 2
       n.y = y
-      y += n.h + COLUMN_NODE_GAP
+      y += n.h
     }
     x += width + gapBehind(r, diagram)
   })
@@ -110,7 +117,7 @@ function stretch(nodes: DiagramNode[], frames: Frame[], pos: 'x' | 'y', room: nu
   const framed = new Set(frames.flatMap((frame) => frame.of))
   const stops = nodes.map((n) => {
     const past = framed.has(n) ? FRAME : NONE
-    return { at: n[pos], before: past[before], after: n[ext] + past[after] }
+    return { at: n[pos], before: past[before] + n.past[before], after: n[ext] + past[after] + n.past[after] }
   })
   const start = Math.min(...nodes.map((n) => n[pos]))
   const spread = spreadOf(stops, room, most)
@@ -126,7 +133,7 @@ export function layOut(
   diagram: Diagram,
 ): void {
   const { nodes, across } = diagram
-  sizeNodes(nodes)
+  sizeNodes(diagram)
   if (across) placeColumns(ranks, diagram)
   else placeRows(ranks, diagram)
   if (!size) return
