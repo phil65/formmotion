@@ -91,3 +91,23 @@ describe('size', () => {
     ])
   })
 })
+
+describe('a second edge between the same two nodes', () => {
+  const said = (edges: unknown[]) => compile({ version: 0, edges }).errors
+
+  test('is an error when something of it would get lost', () => {
+    expect(said(['a > b: one', 'a > b: two'])).toEqual([
+      'edges[1]: there is an edge "a > b" already, and two nodes have only one in each direction; write one entry with both: a > b: "one, two"',
+    ])
+    expect(said(['a > b', { 'a > b': { dashed: true } }])).toEqual([
+      'edges[1]: there is an edge "a > b" already, and two nodes have only one in each direction; write one entry for it, with label, dashed and color as they should be',
+    ])
+    expect(said(['a > b', 'a <> b'])).toEqual([
+      'edges[1]: there is an edge "a > b" already, and two nodes have only one in each direction; keep one of "a > b" and "a <> b"',
+    ])
+  })
+
+  test('is fine when it says the same again, as chains do, or goes the other way', () => {
+    expect(said(['a > b > c', 'a > b > d', 'b > a: back'])).toEqual([])
+  })
+})

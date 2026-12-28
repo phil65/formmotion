@@ -43,6 +43,21 @@ function entryOf(entry: unknown, where: string, { err }: Context): Entry | undef
   return { spec, fields: isObj(v) ? v : v === null || v === undefined ? {} : { label: v } }
 }
 
+const textOf = ({ from, kind, to }: DiagramEdge) => `${from} ${kind} ${to}`
+
+/** What a second edge between two nodes would lose; nothing when it only says the first one again. */
+function lostOf(first: DiagramEdge, second: DiagramEdge): string | undefined {
+  const [one, two] = [textOf(first), textOf(second)]
+  const told = `there is an edge "${one}" already, and two nodes have only one in each direction`
+  if (first.kind !== second.kind) return `${told}; keep one of "${one}" and "${two}"`
+  const { label, dashed, color } = second
+  if (label !== undefined && first.label !== undefined && label !== first.label)
+    return `${told}; write one entry with both: ${one}: "${first.label}, ${label}"`
+  const same =
+    (label ?? first.label) === first.label && (!dashed || first.dashed) && (color ?? first.color) === first.color
+  return same ? undefined : `${told}; write one entry for it, with label, dashed and color as they should be`
+}
+
 export function readEdges(d: Obj, nodes: Nodes, ctx: Context): Edges {
   const edges: Edges = new Map()
   const declared = d.nodes !== undefined
@@ -64,16 +79,12 @@ export function readEdges(d: Obj, nodes: Nodes, ctx: Context): Edges {
       needNode(from, where)
       needNode(to, where)
       const key = edgeKey(from, to)
-      if (edges.has(key)) continue
-      edges.set(key, {
-        from,
-        to,
-        kind,
-        label: fields.label === undefined ? undefined : String(fields.label),
-        dashed: !!fields.dashed,
-        color: fields.color,
-        el: ctx.elId(`e-${from}-${to}`),
-      })
+      const label = fields.label === undefined ? undefined : String(fields.label)
+      const edge = { from, to, kind, label, dashed: !!fields.dashed, color: fields.color, el: '' }
+      const first = edges.get(key)
+      const lost = first && lostOf(first, edge)
+      if (lost) ctx.err(`${where}: ${lost}`)
+      if (!first) edges.set(key, { ...edge, el: ctx.elId(`e-${from}-${to}`) })
     }
   }
   return edges
