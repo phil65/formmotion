@@ -265,6 +265,38 @@ describe('a size smaller than the diagram needs by itself', () => {
   })
 })
 
+describe('a size that the diagram fits as it is', () => {
+  const gapOf = (svg: string | undefined, first: string, second: string, pos: 'x' | 'y') => {
+    const [a, b] = [boxOf(svg, first), boxOf(svg, second)]
+    return pos === 'x' ? b.x - a.x - a.w : b.y - a.y - a.h
+  }
+
+  test('leaves the gaps alone: with a start dot whose edge has a label, and with a title above', () => {
+    const start = { nodes: { start: { shape: 'dot' } }, edges: ['start > a: initialize system', 'a > b'] }
+    const { svg, width } = drawn({ ...start, ranks: ['start', 'a', 'b'], size: [420, 120] })
+    expect([width, gapOf(svg, 'a', 'b', 'x')]).toEqual([420, 84])
+    const titled = { title: 'Flow', dir: 'down', ranks: ['a', 'b', 'c'], edges: ['a > b > c'], size: [300, 364] }
+    expect(gapOf(drawn(titled).svg, 'a', 'b', 'y')).toBe(64)
+  })
+
+  test('leaves them alone with two groups that share a node', () => {
+    const shared = {
+      dir: 'down',
+      ranks: ['a, b', 'c, d'],
+      edges: ['a > c', 'b > d'],
+      groups: { one: 'a, c', two: 'a, b' },
+    }
+    expect(gapOf(drawn({ ...shared, size: [360, 266] }).svg, 'a', 'c', 'y')).toBe(64)
+  })
+
+  test('a title that is wider than the size takes nothing off the gaps: they are not what is too wide', () => {
+    const title = 'A very long title that needs a lot of horizontal space to fit cleanly'
+    const { svg, width, warnings } = drawn({ title, size: [600, 180], ranks: ['a', 'b', 'c'], edges: ['a > b > c'] })
+    expect([width, warnings.length]).toEqual([838, 1])
+    expect(gapOf(svg, 'a', 'b', 'x')).toBeGreaterThanOrEqual(84)
+  })
+})
+
 describe('the label of an edge next to frames', () => {
   test('keeps off their borders', () => {
     const { svg } = drawn({

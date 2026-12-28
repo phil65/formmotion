@@ -20,10 +20,11 @@ const ROW_NODE_GAP = 28
 /** Where the size asked for is smaller than that: the least between two columns, and between two rows. */
 const TIGHT = { column: 48, row: 40 }
 /** Which way the gaps are at their least: the size leaves no more room that way. */
-interface Tight {
+export interface Tight {
   x: boolean
   y: boolean
 }
+export const LOOSE: Tight = { x: false, y: false }
 /** Next to a dot: room for a short arrow between two of one column, and less between two columns or rows. */
 const DOT_NODE_GAP = 36
 const DOT_GAP = 44
@@ -227,32 +228,16 @@ function spreadOf(stops: Stop[], room: number, most: number): number {
   return Math.max(1, spread)
 }
 
-/** The nodes as stops along one direction, each with its frames, its loop and what hangs on it. */
-function stopsOf(nodes: DiagramNode[], framing: Framing, pos: 'x' | 'y'): Stop[] {
-  const [ext, before, after] = pos === 'x' ? (['w', 'left', 'right'] as const) : (['h', 'top', 'bottom'] as const)
-  return nodes.map((n) => {
-    const past = framing.around(n)
-    const half = n[ext] / 2
-    return {
-      at: n[pos] + half,
-      before: half + past[before] + n.past[before],
-      after: half + past[after] + n.past[after],
-    }
-  })
-}
-
-/** From the first thing to the last one along that direction. */
-function reachOf(stops: Stop[]): number {
-  return (
-    Math.max(...stops.map((stop) => stop.at + stop.after)) - Math.min(...stops.map((stop) => stop.at - stop.before))
-  )
-}
-
 /** Spreads the nodes over the room there is; they keep their size, and their middles stay in line. */
 function stretch(nodes: DiagramNode[], framing: Framing, pos: 'x' | 'y', room: number, most: number): void {
-  const ext = pos === 'x' ? 'w' : 'h'
+  const [ext, before, after] = pos === 'x' ? (['w', 'left', 'right'] as const) : (['h', 'top', 'bottom'] as const)
   const middle = (n: DiagramNode) => n[pos] + n[ext] / 2
-  const spread = spreadOf(stopsOf(nodes, framing, pos), room, most)
+  const stops = nodes.map((n) => {
+    const past = framing.around(n)
+    const half = n[ext] / 2
+    return { at: middle(n), before: half + past[before] + n.past[before], after: half + past[after] + n.past[after] }
+  })
+  const spread = spreadOf(stops, room, most)
   if (spread <= 1) return
   const start = Math.min(...nodes.map((n) => n[pos]))
   for (const n of nodes) n[pos] = middle(n) * spread - n[ext] / 2
@@ -302,8 +287,8 @@ function alignDots({ nodes, edges, across }: Diagram, framing: Framing): void {
 }
 
 /**
- * `size` is what the drawing is asked to fill: the nodes are spread over it, and where they need more than it has, the
- * gaps that way are at their least.
+ * `size` is what the drawing is asked to fill: the nodes are spread over it. `tight` says where it has turned out to be
+ * smaller than the diagram: the gaps that way are at their least before the nodes are spread.
  */
 export function layOut(
   d: Obj,
@@ -311,23 +296,17 @@ export function layOut(
   ranks: DiagramNode[][],
   frames: Frame[],
   diagram: Diagram,
+  tight: Tight = LOOSE,
 ): void {
   const { nodes, across } = diagram
   sizeNodes(diagram)
   const framing = framingOf(frames, ranks, across)
-  const place = (tight: Tight) =>
-    across ? placeColumns(ranks, diagram, framing, tight) : placeRows(ranks, diagram, framing, tight)
-  place({ x: false, y: false })
-  if (!size || !nodes.size) return alignDots(diagram, framing)
+  if (across) placeColumns(ranks, diagram, framing, tight)
+  else placeRows(ranks, diagram, framing, tight)
+  if (!size) return alignDots(diagram, framing)
   const all = [...nodes.values()]
-  const room = {
-    x: size.width - 2 * PAD,
-    y: size.height - 2 * PAD - (hasTitle(d) ? 56 : 0) - (hasCaptions(d) ? 36 : 0),
-  }
-  const short = (pos: 'x' | 'y') => reachOf(stopsOf(all, framing, pos)) > room[pos] + 0.01
-  const tight = { x: short('x'), y: short('y') }
-  if (tight.x || tight.y) place(tight)
-  stretch(all, framing, 'x', room.x, across ? 1.9 : 1.6)
-  stretch(all, framing, 'y', room.y, across ? 1.6 : 1.9)
+  stretch(all, framing, 'x', size.width - 2 * PAD, across ? 1.9 : 1.6)
+  const height = size.height - 2 * PAD - (hasTitle(d) ? 56 : 0) - (hasCaptions(d) ? 36 : 0)
+  stretch(all, framing, 'y', height, across ? 1.6 : 1.9)
   alignDots(diagram, framing)
 }

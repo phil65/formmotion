@@ -7,7 +7,7 @@ import { readEdges } from './edges.js'
 import { placeFrames, placeNames, readGroups } from './groups.js'
 import { isObj } from './input.js'
 import { layOutLayered } from './layered.js'
-import { layOut } from './layout.js'
+import { layOut, LOOSE } from './layout.js'
 import { newMessages, type Messages } from './messages.js'
 import { marchingPaths, playMotion, type Playing } from './motion.js'
 import { pointsAlong } from './path.js'
@@ -119,10 +119,12 @@ export function compile(d: unknown): Result {
   }
   const anchors = anchorsOf(nodes, frames, meetings)
   const hanging = Array.isArray(full.shapes) && full.shapes.some(hangs)
+  // the gaps between written ranks are at their least that way, once the size has turned out smaller than the diagram
+  let tight = LOOSE
   /** The rest of the placing, for a drawing of this size: the frames, and what needs room besides nodes and frames. */
   const arrange = (asked: Canvas | undefined, again: boolean, say: Messages) => {
     if (again && early) layered = layOutLayered(d, asked, diagram, early)
-    if (!layered) layOut(full, asked, ranks, frames, diagram)
+    if (!layered) layOut(full, asked, ranks, frames, diagram, tight)
     // the arcs of long edges need room: frames and the drawing grow by it
     const drawn = layered ? wiresOfRoutes(diagram, layered) : drawWires(diagram)
     const arcs = layered ? [] : drawn.filter((wire): wire is Arc => !!wire.room)
@@ -149,14 +151,30 @@ export function compile(d: unknown): Result {
     const over = size && overflow(full, size, content())
     return over && (over.width > 0.01 || over.height > 0.01) ? over : undefined
   }
-  let asked = size
-  for (let round = 0, over = isOver(); asked && over && round < 3; round++, over = isOver()) {
-    asked = { width: Math.max(1, asked.width - over.width), height: Math.max(1, asked.height - over.height) }
-    placed = again(asked)
-  }
-  if (isOver()) {
+  const fit = () => {
+    let asked = size
+    for (let round = 0, over = isOver(); asked && over && round < 3; round++, over = isOver()) {
+      asked = { width: Math.max(1, asked.width - over.width), height: Math.max(1, asked.height - over.height) }
+      placed = again(asked)
+    }
+    if (!isOver()) return
     placed = again(undefined)
     if (isOver()) placed = again(asked)
+  }
+  fit()
+  // still more than the size has: the same with the gaps at their least that way, when that takes something off it
+  // (it does not when a title or one rank is what needs the room)
+  const over = isOver()
+  if (over && !layered) {
+    tight = { x: over.width > 0.01, y: over.height > 0.01 }
+    placed = again(size)
+    fit()
+    const still = isOver()
+    if (still && still.width > over.width - 0.01 && still.height > over.height - 0.01) {
+      tight = LOOSE
+      placed = again(size)
+      fit()
+    }
   }
   said.errors.forEach(ctx.err)
   said.warnings.forEach(ctx.warn)
