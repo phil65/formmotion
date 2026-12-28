@@ -1,0 +1,13 @@
+kind: sequence
+title: Device login
+participants: {cli: CLI, web: Browser, auth: Auth server | OAuth 2.1, api: API}
+animate: true
+messages:
+  - cli > auth: request device code
+  - auth --> cli: code and URL
+  - cli > web: open login page
+  - web > auth: approve
+  - cli > cli: wait for token
+  - auth --> cli: access token
+  - cli > api: GET /me with bearer token
+  - api --> cli: 200 OK

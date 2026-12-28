@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="drawing">
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}@keyframes k0{from{translate:0 0}to{translate:576px 0px}}@keyframes k1{0%{opacity:1}50%,100%{opacity:0}}#d-playhead{animation:k0 4s linear 0s infinite;transform-box:fill-box;transform-origin:center}#d-lit0{animation:k1 4s ease-out 0s infinite;transform-box:fill-box;transform-origin:center}#d-lit1{animation:k1 4s ease-out -3.33s infinite;transform-box:fill-box;transform-origin:center}#d-lit2{animation:k1 4s ease-out -2.67s infinite;transform-box:fill-box;transform-origin:center}#d-lit3{animation:k1 4s ease-out -2s infinite;transform-box:fill-box;transform-origin:center}#d-lit4{animation:k1 4s ease-out -1.33s infinite;transform-box:fill-box;transform-origin:center}#d-lit5{animation:k1 4s ease-out -0.67s infinite;transform-box:fill-box;transform-origin:center}@media(prefers-reduced-motion:reduce){*{animation:none!important}.dot{display:none}}</style>
+<rect x=".5" y=".5" width="1199" height="299" rx="14" style="fill:#0d1117;stroke:#30363d"/>
+<text x="60" y="158" style="fill:#e6edf3;font-size:72px;font-weight:800">framesheet</text>
+<text x="63" y="200" style="fill:#8b949e;font-size:22px">See every frame of your animation</text>
+<rect x="576" y="90" width="84" height="120" rx="8" style="fill:#161b22;stroke:#4b5563;stroke-width:1.5"/>
+<rect id="d-lit0" x="576" y="90" width="84" height="120" rx="8" style="fill:#58a6ff66;stroke:#58a6ff;stroke-width:1.5"/>
+<circle cx="618" cy="115" r="10" style="fill:#e6edf3"/>
+<rect x="672" y="90" width="84" height="120" rx="8" style="fill:#161b22;stroke:#4b5563;stroke-width:1.5"/>
+<rect id="d-lit1" x="672" y="90" width="84" height="120" rx="8" style="fill:#58a6ff66;stroke:#58a6ff;stroke-width:1.5"/>
+<circle cx="714" cy="133" r="10" style="fill:#e6edf3"/>
+<rect x="768" y="90" width="84" height="120" rx="8" style="fill:#161b22;stroke:#4b5563;stroke-width:1.5"/>
+<rect id="d-lit2" x="768" y="90" width="84" height="120" rx="8" style="fill:#58a6ff66;stroke:#58a6ff;stroke-width:1.5"/>
+<circle cx="810" cy="187" r="10" style="fill:#e6edf3"/>
+<rect x="864" y="90" width="84" height="120" rx="8" style="fill:#161b22;stroke:#4b5563;stroke-width:1.5"/>
+<rect id="d-lit3" x="864" y="90" width="84" height="120" rx="8" style="fill:#58a6ff66;stroke:#58a6ff;stroke-width:1.5"/>
+<circle cx="906" cy="133" r="10" style="fill:#e6edf3"/>
+<rect x="960" y="90" width="84" height="120" rx="8" style="fill:#161b22;stroke:#4b5563;stroke-width:1.5"/>
+<rect id="d-lit4" x="960" y="90" width="84" height="120" rx="8" style="fill:#58a6ff66;stroke:#58a6ff;stroke-width:1.5"/>
+<circle cx="1002" cy="115" r="10" style="fill:#e6edf3"/>
+<rect x="1056" y="90" width="84" height="120" rx="8" style="fill:#161b22;stroke:#4b5563;stroke-width:1.5"/>
+<rect id="d-lit5" x="1056" y="90" width="84" height="120" rx="8" style="fill:#58a6ff66;stroke:#58a6ff;stroke-width:1.5"/>
+<circle cx="1098" cy="133" r="10" style="fill:#e6edf3"/>
+<path id="d-playhead" d="M570 74L570 226" style="fill:none;stroke:#58a6ff;stroke-width:3;stroke-linecap:round"/>
+</svg>

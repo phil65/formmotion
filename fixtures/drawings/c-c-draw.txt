@@ -1,0 +1,3 @@
+warning: shapes[2] (win) reaches outside the drawing (1280 x 720): x 120 to 1160, y 740 to 1320
+warning: shapes[3] (cursor) reaches outside the drawing (1280 x 720): x 1300 to 1320, y 740 to 771
+ok: 1280 x 720, 11.5 s once

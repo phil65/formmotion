@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" width="720" height="300" role="img" aria-label="Build time per package (s)">
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.t{font-size:20px;font-weight:600;fill:#e6edf3}@keyframes k0{0%{opacity:0}29.27%{opacity:0}48.78%{opacity:1}100%{opacity:1}}@keyframes k1{0%{opacity:0}36.59%{opacity:0}56.1%{opacity:1}100%{opacity:1}}@keyframes k2{0%{opacity:0}43.9%{opacity:0}63.41%{opacity:1}100%{opacity:1}}@keyframes k3{0%{opacity:0}51.22%{opacity:0}70.73%{opacity:1}100%{opacity:1}}@keyframes k4{0%{opacity:0}58.54%{opacity:0}78.05%{opacity:1}100%{opacity:1}}@keyframes k5{0%{opacity:0}65.85%{opacity:0}85.37%{opacity:1}100%{opacity:1}}@keyframes k6{0%{scale:0 1}0.01%{scale:0 1}29.27%{scale:1}100%{scale:1}}@keyframes k7{0%{scale:0 1}7.32%{scale:0 1}36.59%{scale:1}100%{scale:1}}@keyframes k8{0%{scale:0 1}14.63%{scale:0 1}43.9%{scale:1}100%{scale:1}}@keyframes k9{0%{scale:0 1}21.95%{scale:0 1}51.22%{scale:1}100%{scale:1}}@keyframes k10{0%{scale:0 1}29.27%{scale:0 1}58.54%{scale:1}100%{scale:1}}@keyframes k11{0%{scale:0 1}36.59%{scale:0 1}65.85%{scale:1}100%{scale:1}}#d-value0{animation:k0 2.05s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-value1{animation:k1 2.05s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-value2{animation:k2 2.05s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-value3{animation:k3 2.05s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-value4{animation:k4 2.05s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-value5{animation:k5 2.05s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-bar0{animation:k6 2.05s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center;transform-origin:left center}#d-bar1{animation:k7 2.05s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center;transform-origin:left center}#d-bar2{animation:k8 2.05s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center;transform-origin:left center}#d-bar3{animation:k9 2.05s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center;transform-origin:left center}#d-bar4{animation:k10 2.05s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center;transform-origin:left center}#d-bar5{animation:k11 2.05s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center;transform-origin:left center}@media(prefers-reduced-motion:reduce){*{animation:none!important}.dot{display:none}}</style>
+<rect x=".5" y=".5" width="719" height="299" rx="14" style="fill:#0d1117;stroke:#30363d"/>
+<text class="t" x="32" y="52">Build time per package (s)</text>
+<text x="90" y="89" style="fill:#e6edf3;font-size:14px;text-anchor:end">core</text>
+<rect id="d-bar0" x="100" y="72" width="198.4" height="24" rx="4" style="fill:#8b949e"/>
+<text id="d-value0" x="306.4" y="89" style="fill:#e6edf3;font-size:14px">12.4</text>
+<text x="90" y="125" style="fill:#e6edf3;font-size:14px;text-anchor:end">cli</text>
+<rect id="d-bar1" x="100" y="108" width="129.6" height="24" rx="4" style="fill:#8b949e"/>
+<text id="d-value1" x="237.6" y="125" style="fill:#e6edf3;font-size:14px">8.1</text>
+<text x="90" y="161" style="fill:#e6edf3;font-size:14px;text-anchor:end">docs</text>
+<rect id="d-bar2" x="100" y="144" width="347.2" height="24" rx="4" style="fill:#8b949e"/>
+<text id="d-value2" x="455.2" y="161" style="fill:#e6edf3;font-size:14px">21.7</text>
+<text x="90" y="197" style="fill:#e6edf3;font-size:14px;text-anchor:end">web</text>
+<rect id="d-bar3" x="100" y="180" width="558.4" height="24" rx="4" style="fill:#58a6ff"/>
+<text id="d-value3" x="666.4" y="197" style="fill:#e6edf3;font-size:14px">34.9</text>
+<text x="90" y="233" style="fill:#e6edf3;font-size:14px;text-anchor:end">sdk</text>
+<rect id="d-bar4" x="100" y="216" width="84.8" height="24" rx="4" style="fill:#8b949e"/>
+<text id="d-value4" x="192.8" y="233" style="fill:#e6edf3;font-size:14px">5.3</text>
+<text x="90" y="269" style="fill:#e6edf3;font-size:14px;text-anchor:end">plugins</text>
+<rect id="d-bar5" x="100" y="252" width="256" height="24" rx="4" style="fill:#8b949e"/>
+<text id="d-value5" x="364" y="269" style="fill:#e6edf3;font-size:14px">16.0</text>
+</svg>

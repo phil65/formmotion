@@ -1,0 +1,10 @@
+version: 0
+edges:
+  - Lint > Types > Tests > Build > Publish
+steps:
+  - {show: Lint, mark: Lint}
+  - {draw: Lint > Types, show: Types, mark: Types, done: Lint}
+  - {draw: Types > Tests, show: Tests, mark: Tests, done: Types}
+  - {draw: Tests > Build, show: Build, mark: Build, done: Tests}
+  - {draw: Build > Publish, show: Publish, mark: Publish, done: Build}
+  - {done: Publish, hold: 0.3}

@@ -1,0 +1,7 @@
+version: 0
+edges:
+  - "Browser > CDN: HTTPS"
+  - "CDN > Load balancer: cache miss"
+  - Load balancer > App 1, App 2 > Postgres, Redis
+groups:
+  private network: App 1, App 2, Postgres, Redis

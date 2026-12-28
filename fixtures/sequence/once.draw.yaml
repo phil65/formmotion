@@ -1,0 +1,11 @@
+kind: sequence
+title: One message to itself and nobody else is here
+theme: light
+accent: purple
+every: 1.5
+loop: false
+messages:
+  - worker > worker: retry
+  - worker --> worker: done
+  - "a very long participant name > worker: {json: 1}"
+  - worker > b: {label: "boom", color: red}

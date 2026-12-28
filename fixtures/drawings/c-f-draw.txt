@@ -1,0 +1,2 @@
+warning: shapes[0] (map) reaches outside the drawing (1280 x 720): x -240 to 3250, y -60 to 1860
+ok: 1280 x 720, 10.5 s once

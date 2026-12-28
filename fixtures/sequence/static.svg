@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 646 450" width="646" height="450" role="img" aria-label="Order checkout">
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.t{font-size:20px;font-weight:600;fill:#e6edf3}</style>
+<rect x=".5" y=".5" width="645" height="449" rx="14" style="fill:#0d1117;stroke:#30363d"/>
+<text class="t" x="32" y="52">Order checkout</text>
+<path d="M70 112L70 426" style="fill:none;stroke:#4b5563;stroke-width:1.5;stroke-dasharray:5 5"/>
+<path d="M254.7 112L254.7 332" style="fill:none;stroke:#4b5563;stroke-width:1.5;stroke-dasharray:5 5"/>
+<path d="M254.7 362L254.7 426" style="fill:none;stroke:#4b5563;stroke-width:1.5;stroke-dasharray:5 5"/>
+<path d="M410.5 112L410.5 262" style="fill:none;stroke:#4b5563;stroke-width:1.5;stroke-dasharray:5 5"/>
+<path d="M410.5 292L410.5 332" style="fill:none;stroke:#4b5563;stroke-width:1.5;stroke-dasharray:5 5"/>
+<path d="M410.5 362L410.5 426" style="fill:none;stroke:#4b5563;stroke-width:1.5;stroke-dasharray:5 5"/>
+<path d="M561.3 112L561.3 426" style="fill:none;stroke:#4b5563;stroke-width:1.5;stroke-dasharray:5 5"/>
+<rect x="32" y="76" width="76" height="36" rx="8" style="fill:#161b22;stroke:#4b5563;stroke-width:1.5"/>
+<text x="70" y="98.9" style="fill:#e6edf3;font-size:14px;font-weight:600;text-anchor:middle">Shop</text>
+<rect x="203" y="76" width="103.3" height="36" rx="8" style="fill:#161b22;stroke:#4b5563;stroke-width:1.5"/>
+<text x="254.7" y="98.9" style="fill:#e6edf3;font-size:14px;font-weight:600;text-anchor:middle">Orders API</text>
+<rect x="361.1" y="76" width="98.8" height="36" rx="8" style="fill:#161b22;stroke:#4b5563;stroke-width:1.5"/>
+<text x="410.5" y="98.9" style="fill:#e6edf3;font-size:14px;font-weight:600;text-anchor:middle">Payments</text>
+<rect x="508.6" y="76" width="105.4" height="36" rx="8" style="fill:#161b22;stroke:#4b5563;stroke-width:1.5"/>
+<text x="561.3" y="98.9" style="fill:#e6edf3;font-size:14px;font-weight:600;text-anchor:middle">Mail queue</text>
+<path id="d-line0" d="M70 157.3L245.7 157.3" style="fill:none;stroke:#8b949e;stroke-width:1.5"/>
+<polygon id="d-head0" points="253.7 157.3 245.7 152.8 245.7 161.8" style="fill:#8b949e"/>
+<text id="d-text0-0" x="162.3" y="146.3" style="fill:#e6edf3;font-size:14px;text-anchor:middle">POST /orders</text>
+<path id="d-line1" d="M254.7 202.6L401.5 202.6" style="fill:none;stroke:#8b949e;stroke-width:1.5"/>
+<polygon id="d-head1" points="409.5 202.6 401.5 198.1 401.5 207.1" style="fill:#8b949e"/>
+<text id="d-text1-0" x="332.6" y="191.6" style="fill:#e6edf3;font-size:14px;text-anchor:middle">charge card</text>
+<path id="d-line2" d="M410.5 247.9L263.7 247.9" style="fill:none;stroke:#8b949e;stroke-width:1.5;stroke-dasharray:5 5"/>
+<polygon id="d-head2" points="255.7 247.9 263.7 243.4 263.7 252.4" style="fill:#8b949e"/>
+<text id="d-text2-0" x="332.6" y="236.9" style="fill:#e6edf3;font-size:14px;text-anchor:middle">402: card declined</text>
+<path id="d-line3" d="M254.7 293.1L552.3 293.1" style="fill:none;stroke:#8b949e;stroke-width:1.5"/>
+<polygon id="d-head3" points="560.3 293.1 552.3 288.6 552.3 297.6" style="fill:#8b949e"/>
+<text id="d-text3-0" x="408" y="282.1" style="fill:#e6edf3;font-size:14px;text-anchor:middle">enqueue &quot;payment failed&quot; mail</text>
+<path id="d-line4" d="M561.3 313.4L263.7 313.4" style="fill:none;stroke:#8b949e;stroke-width:1.5;stroke-dasharray:5 5"/>
+<polygon id="d-head4" points="255.7 313.4 263.7 308.9 263.7 317.9" style="fill:#8b949e"/>
+<path id="d-line5" d="M70 358.7L552.3 358.7" style="fill:none;stroke:#8b949e;stroke-width:1.5"/>
+<polygon id="d-head5" points="560.3 358.7 552.3 354.2 552.3 363.2" style="fill:#8b949e"/>
+<text id="d-text5-0" x="315.6" y="347.7" style="fill:#e6edf3;font-size:14px;text-anchor:middle">subscribe to order events for this customer</text>
+<path id="d-line6" d="M254.7 404L79 404" style="fill:none;stroke:#f85149;stroke-width:1.5;stroke-dasharray:5 5"/>
+<polygon id="d-head6" points="71 404 79 399.5 79 408.5" style="fill:#f85149"/>
+<text id="d-text6-0" x="162.3" y="393" style="fill:#f85149;font-size:14px;text-anchor:middle">402 Payment Required</text>
+</svg>

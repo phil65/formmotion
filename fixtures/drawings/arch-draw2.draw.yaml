@@ -1,0 +1,10 @@
+version: 0
+title: One pool, many agents
+size: [960, 360]
+nodes:
+  hub: agentpool | router
+edges:
+  - Web UI, CLI, IDE plugin > hub > Claude, Codex, Gemini
+motion:
+  - {flow: "Web UI, CLI, IDE plugin > hub > Claude, Codex, Gemini"}
+  - {glow: hub}

@@ -1,0 +1,2 @@
+warning: shapes[4] (disc) reaches outside the drawing (1280 x 720): x -100 to 1380, y -380 to 1100
+ok: 1280 x 720, 6.5 s once

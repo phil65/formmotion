@@ -1,0 +1,11 @@
+kind: sequence
+messages:
+  - App > Queue: enqueue event
+  - "Queue > Worker: deliver #1"
+  - Worker > Customer API: POST /hook
+  - Customer API --> Worker: 503
+  - Worker > Queue: retry in 30 s
+  - Worker > Customer API: POST /hook
+  - Customer API --> Worker: 200 OK
+size: [900, 560]
+every: 1.2

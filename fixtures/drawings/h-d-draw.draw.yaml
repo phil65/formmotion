@@ -1,0 +1,63 @@
+version: 0
+size: [720, 420]
+theme: auto
+shapes:
+  - {rect: [0, 0, 720, 420], r: 20, fill: "#dff1fb"}
+  - {circle: [632, 72, 34], fill: "#ffd257"}
+  - {group: &cloud [{ellipse: [0, 8, 46, 14], fill: white}, {circle: [-14, -2, 18], fill: white}, {circle: [13, -6, 22], fill: white}], at: [90, 90], id: cloud1}
+  - {group: *cloud, at: [500, 70], id: cloud2}
+  - {path: M0 330Q360 230 720 330V366H0Z, fill: "#8ccf7e", stroke: none}
+  - {path: M232 256V286M268 256V286, stroke: "#46658c", width: 16, cap: round}
+  - id: robot
+    group:
+      - {circle: [250, 74, 17], fill: "#ffc93c", opacity: 0, id: halo}
+      - {line: [250, 78, 250, 108], stroke: "#46658c", width: 5}
+      - {circle: [250, 74, 8], fill: "#ff8f5a"}
+      - {line: [216, 212, 194, 240], stroke: "#46658c", width: 13, cap: round}
+      - {rect: [208, 180, 84, 86], r: 26, fill: "#5f93d6"}
+      - {rect: [194, 102, 112, 84], r: 30, fill: "#8dbbec"}
+      - {group: [{circle: [228, 138, 9], fill: "#22324a"}, {circle: [272, 138, 9], fill: "#22324a"}], id: eyes}
+      - {path: M234 160Q250 174 266 160, stroke: "#22324a", width: 4, cap: round}
+      - id: can
+        group:
+          - {circle: [322, 170, 80], fill: none}   # puts the pivot at the hand
+          - {path: M336 156C318 150 318 190 336 184M368 182L396 152M389 146L403 159, stroke: "#e0574f", width: 6, cap: round}
+          - {rect: [334, 150, 38, 40], r: 5, fill: "#f0746a"}
+      - {line: [284, 212, 322, 170], stroke: "#46658c", width: 13, cap: round}
+  - id: rain
+    group:
+      - {ellipse: [399, 204, 3, 5], fill: "#3f9be0", id: drop1}
+      - {ellipse: [405, 204, 3, 5], fill: "#3f9be0", id: drop2}
+      - {ellipse: [396, 204, 3, 5], fill: "#3f9be0", id: drop3}
+  - id: plant
+    group:
+      - {line: [432, 165, 432, 246], stroke: "#3f9b52", width: 5}
+      - {path: M432 168q-4-13-17-13q2 13 17 13q4-13 17-13q-2 13-17 13, fill: "#5cb867", stroke: none}
+      # each leaf runs on to its mirrored tip, so that it scales from the stem
+      - {path: M432 222q-8-20-32-16q8 20 32 16l32 16z, fill: "#5cb867", stroke: none, id: leaf1}
+      - {path: M432 204q8-20 32-16q-8 20-32 16l-32 16z, fill: "#5cb867", stroke: none, id: leaf2}
+      - at: [432, 160]
+        group:
+          - id: flower
+            group:
+              - {circle: [0, -13, 10], fill: "#f58ab5"}
+              - {circle: [12.4, -4, 10], fill: "#f58ab5"}
+              - {circle: [7.6, 10.5, 10], fill: "#f58ab5"}
+              - {circle: [-7.6, 10.5, 10], fill: "#f58ab5"}
+              - {circle: [-12.4, -4, 10], fill: "#f58ab5"}
+              - {circle: [0, 0, 7], fill: "#ffd257"}
+  - {poly: [[394, 250], [470, 250], [460, 302], [404, 302]], fill: "#c8683f"}
+  - {rect: [386, 244, 92, 16], r: 4, fill: "#db7c50"}
+  - {text: "Small steps, every day", at: [360, 400], size: 20, weight: 600, anchor: middle, fill: "#2f4a63"}
+motion:
+  - {move: "cloud*", by: [24, 0], yoyo: true, dur: 8}
+  - {anim: eyes, prop: scale, values: [1 1, 1 1, 1 0.1, 1 1, 1 1], times: [0, 0.04, 0.06, 0.08, 1], dur: 8}
+  - {anim: can, prop: rotate, values: [0, 0, 35, 35, 0, 0], times: [0, 0.125, 0.21, 0.42, 0.5, 1], dur: 8}
+  - {anim: rain, prop: opacity, values: [0, 0, 1, 1, 0, 0], times: [0, 0.21, 0.22, 0.42, 0.43, 1], dur: 8}
+  - {move: "drop*", by: [0, 50], dur: 0.8, stagger: 0.27}
+  - {anim: plant, prop: translate, values: [0 54px, 0 54px, 0 0, 0 0, 0 54px], times: [0, 0.25, 0.6, 0.94, 1], dur: 8}
+  - {anim: leaf1, prop: scale, values: [0, 0, 1, 1, 0], times: [0, 0.4, 0.5, 0.94, 1], dur: 8}
+  - {anim: leaf2, prop: scale, values: [0, 0, 1, 1, 0], times: [0, 0.5, 0.62, 0.94, 1], dur: 8}
+  - {anim: flower, prop: scale, values: [0, 0, 1, 1, 0], times: [0, 0.625, 0.75, 0.94, 1], dur: 8}
+  - {anim: robot, prop: translate, values: [0 0, 0 0, 0 -8px, 0 0, 0 -8px, 0 0, 0 0], times: [0, 0.75, 0.797, 0.844, 0.891, 0.9375, 1], dur: 8}
+  - {anim: halo, prop: opacity, values: [0, 0, 0.6, 0.6, 0, 0], times: [0, 0.75, 0.8, 0.89, 0.9375, 1], dur: 8}

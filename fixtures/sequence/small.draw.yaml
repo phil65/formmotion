@@ -1,0 +1,10 @@
+kind: sequence
+theme: auto
+width: 520
+loop: 7
+messages:
+  - app > cache: get user:1
+  - cache --> app: miss
+  - app > db: select the user with all roles and teams
+  - db --> app: row
+  - db > db: write statistics

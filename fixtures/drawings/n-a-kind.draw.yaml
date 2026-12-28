@@ -1,0 +1,18 @@
+kind: sequence
+theme: light
+size: [880, 600]
+participants:
+  cli: CLI
+  browser: Browser
+  auth: Auth server
+  api: API
+messages:
+  - cli > auth: request device code
+  - auth --> cli: code + URL
+  - cli > browser: open URL
+  - browser > auth: enter code, approve
+  - cli > auth: poll for token
+  - auth --> cli: access token
+  - cli > api: GET /me
+  - api --> cli: 200 OK
+every: 1.2

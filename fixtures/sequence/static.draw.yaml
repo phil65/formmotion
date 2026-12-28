@@ -1,0 +1,10 @@
+kind: sequence
+title: Order checkout
+messages:
+  - Shop > Orders API: POST /orders
+  - Orders API > Payments: charge card
+  - Payments --> Orders API: "402: card declined"
+  - Orders API > Mail queue: enqueue "payment failed" mail
+  - Mail queue --> Orders API
+  - Shop > Mail queue: subscribe to order events for this customer
+  - Orders API --> Shop: {label: 402 Payment Required, color: red}

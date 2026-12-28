@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420" role="img" aria-label="Build time per week">
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.t{font-size:20px;font-weight:600;fill:#e6edf3}@keyframes k0{0%{opacity:0}6.25%{opacity:0}14.58%{opacity:1}100%{opacity:1}}@keyframes k1{0%{opacity:0}9.09%{opacity:0}17.42%{opacity:1}100%{opacity:1}}@keyframes k2{0%{opacity:0}11.93%{opacity:0}20.27%{opacity:1}100%{opacity:1}}@keyframes k3{0%{opacity:0}14.77%{opacity:0}23.11%{opacity:1}100%{opacity:1}}@keyframes k4{0%{opacity:0}17.61%{opacity:0}25.95%{opacity:1}100%{opacity:1}}@keyframes k5{0%{opacity:0}20.45%{opacity:0}28.79%{opacity:1}100%{opacity:1}}@keyframes k6{0%{opacity:0}23.3%{opacity:0}31.63%{opacity:1}100%{opacity:1}}@keyframes k7{0%{opacity:0}26.14%{opacity:0}34.47%{opacity:1}100%{opacity:1}}@keyframes k8{0%{opacity:0}28.98%{opacity:0}37.31%{opacity:1}100%{opacity:1}}@keyframes k9{0%{opacity:0}31.82%{opacity:0}40.15%{opacity:1}100%{opacity:1}}@keyframes k10{0%{opacity:0}34.66%{opacity:0}42.99%{opacity:1}100%{opacity:1}}@keyframes k11{0%{opacity:0}37.5%{opacity:0}45.83%{opacity:1}100%{opacity:1}}@keyframes k12{0%{opacity:0}47.92%{opacity:0}56.25%{opacity:1}100%{opacity:1}}@keyframes k13{0%{opacity:0}50.76%{opacity:0}59.09%{opacity:1}100%{opacity:1}}@keyframes k14{0%{opacity:0}53.6%{opacity:0}61.93%{opacity:1}100%{opacity:1}}@keyframes k15{0%{opacity:0}56.44%{opacity:0}64.77%{opacity:1}100%{opacity:1}}@keyframes k16{0%{opacity:0}59.28%{opacity:0}67.61%{opacity:1}100%{opacity:1}}@keyframes k17{0%{opacity:0}62.12%{opacity:0}70.45%{opacity:1}100%{opacity:1}}@keyframes k18{0%{opacity:0}64.96%{opacity:0}73.3%{opacity:1}100%{opacity:1}}@keyframes k19{0%{opacity:0}67.8%{opacity:0}76.14%{opacity:1}100%{opacity:1}}@keyframes k20{0%{opacity:0}70.64%{opacity:0}78.98%{opacity:1}100%{opacity:1}}@keyframes k21{0%{opacity:0}73.48%{opacity:0}81.82%{opacity:1}100%{opacity:1}}@keyframes k22{0%{opacity:0}76.33%{opacity:0}84.66%{opacity:1}100%{opacity:1}}@keyframes k23{0%{opacity:0}79.17%{opacity:0}87.5%{opacity:1}100%{opacity:1}}@keyframes k24{0%{clip-path:inset(-5px 100% -5px -5px)}16.67%{clip-path:inset(-5px 100% -5px -5px)}100%{clip-path:inset(-5px)}}@keyframes k25{0%{clip-path:inset(-5px 100% -5px -5px)}60.53%{clip-path:inset(-5px 100% -5px -5px)}100%{clip-path:inset(-5px)}}#d-off-0{animation:k0 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-off-1{animation:k1 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-off-2{animation:k2 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-off-3{animation:k3 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-off-4{animation:k4 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-off-5{animation:k5 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-off-6{animation:k6 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-off-7{animation:k7 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-off-8{animation:k8 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-off-9{animation:k9 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-off-10{animation:k10 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-off-11{animation:k11 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-offname{animation:k11 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-on-0{animation:k12 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-on-1{animation:k13 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-on-2{animation:k14 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-on-3{animation:k15 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-on-4{animation:k16 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-on-5{animation:k17 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-on-6{animation:k18 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-on-7{animation:k19 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-on-8{animation:k20 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-on-9{animation:k21 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-on-10{animation:k22 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-on-11{animation:k23 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-onname{animation:k23 4.8s cubic-bezier(.3,.6,.3,1) 1 both;transform-box:fill-box;transform-origin:center}#d-off{animation:k24 1.8s linear 0s 1 both;transform-box:fill-box;transform-origin:center}#d-on{animation:k25 3.8s linear 0s 1 both;transform-box:fill-box;transform-origin:center}@media(prefers-reduced-motion:reduce){*{animation:none!important}.dot{display:none}}</style>
+<rect x=".5" y=".5" width="799" height="419" rx="14" style="fill:#0d1117;stroke:#30363d"/>
+<text class="t" x="32" y="52">Build time per week</text>
+<text x="32" y="74" style="fill:#8b949e;font-size:13px">minutes, median</text>
+<path d="M56 372L628 372" style="fill:none;stroke:#4b5563;stroke-width:1"/>
+<text x="44" y="376" style="fill:#8b949e;font-size:12px;text-anchor:end">0</text>
+<path d="M56 304L628 304" style="fill:none;stroke:#4b5563;stroke-width:1"/>
+<text x="44" y="308" style="fill:#8b949e;font-size:12px;text-anchor:end">4</text>
+<path d="M56 236L628 236" style="fill:none;stroke:#4b5563;stroke-width:1"/>
+<text x="44" y="240" style="fill:#8b949e;font-size:12px;text-anchor:end">8</text>
+<path d="M56 168L628 168" style="fill:none;stroke:#4b5563;stroke-width:1"/>
+<text x="44" y="172" style="fill:#8b949e;font-size:12px;text-anchor:end">12</text>
+<path d="M56 100L628 100" style="fill:none;stroke:#4b5563;stroke-width:1"/>
+<text x="44" y="104" style="fill:#8b949e;font-size:12px;text-anchor:end">16</text>
+<text x="56" y="394" style="fill:#8b949e;font-size:12px;text-anchor:middle">W1</text>
+<text x="108" y="394" style="fill:#8b949e;font-size:12px;text-anchor:middle">W2</text>
+<text x="160" y="394" style="fill:#8b949e;font-size:12px;text-anchor:middle">W3</text>
+<text x="212" y="394" style="fill:#8b949e;font-size:12px;text-anchor:middle">W4</text>
+<text x="264" y="394" style="fill:#8b949e;font-size:12px;text-anchor:middle">W5</text>
+<text x="316" y="394" style="fill:#8b949e;font-size:12px;text-anchor:middle">W6</text>
+<text x="368" y="394" style="fill:#8b949e;font-size:12px;text-anchor:middle">W7</text>
+<text x="420" y="394" style="fill:#8b949e;font-size:12px;text-anchor:middle">W8</text>
+<text x="472" y="394" style="fill:#8b949e;font-size:12px;text-anchor:middle">W9</text>
+<text x="524" y="394" style="fill:#8b949e;font-size:12px;text-anchor:middle">W10</text>
+<text x="576" y="394" style="fill:#8b949e;font-size:12px;text-anchor:middle">W11</text>
+<text x="628" y="394" style="fill:#8b949e;font-size:12px;text-anchor:middle">W12</text>
+<path id="d-off" d="M56 215.60000000000002L108 208.8L160 200.3L212 205.39999999999998L264 190.10000000000002L316 179.89999999999998L368 185L420 166.3L472 157.8L524 161.2L576 145.89999999999998L628 137.39999999999998" style="fill:none;stroke:#8b949e;stroke-width:2"/>
+<circle id="d-off-0" cx="56" cy="215.6" r="3.5" style="fill:#8b949e"/>
+<circle id="d-off-1" cx="108" cy="208.8" r="3.5" style="fill:#8b949e"/>
+<circle id="d-off-2" cx="160" cy="200.3" r="3.5" style="fill:#8b949e"/>
+<circle id="d-off-3" cx="212" cy="205.4" r="3.5" style="fill:#8b949e"/>
+<circle id="d-off-4" cx="264" cy="190.1" r="3.5" style="fill:#8b949e"/>
+<circle id="d-off-5" cx="316" cy="179.9" r="3.5" style="fill:#8b949e"/>
+<circle id="d-off-6" cx="368" cy="185" r="3.5" style="fill:#8b949e"/>
+<circle id="d-off-7" cx="420" cy="166.3" r="3.5" style="fill:#8b949e"/>
+<circle id="d-off-8" cx="472" cy="157.8" r="3.5" style="fill:#8b949e"/>
+<circle id="d-off-9" cx="524" cy="161.2" r="3.5" style="fill:#8b949e"/>
+<circle id="d-off-10" cx="576" cy="145.9" r="3.5" style="fill:#8b949e"/>
+<circle id="d-off-11" cx="628" cy="137.4" r="3.5" style="fill:#8b949e"/>
+<text id="d-offname" x="640" y="141.4" style="fill:#8b949e;font-size:13px;font-weight:600">Without cache 13.8</text>
+<path id="d-on" d="M56 219L108 234.3L160 246.2L212 266.6L264 271.7L316 285.3L368 280.2L420 293.8L472 298.9L524 295.5L576 305.7L628 309.1" style="fill:none;stroke:#58a6ff;stroke-width:2"/>
+<circle id="d-on-0" cx="56" cy="219" r="3.5" style="fill:#58a6ff"/>
+<circle id="d-on-1" cx="108" cy="234.3" r="3.5" style="fill:#58a6ff"/>
+<circle id="d-on-2" cx="160" cy="246.2" r="3.5" style="fill:#58a6ff"/>
+<circle id="d-on-3" cx="212" cy="266.6" r="3.5" style="fill:#58a6ff"/>
+<circle id="d-on-4" cx="264" cy="271.7" r="3.5" style="fill:#58a6ff"/>
+<circle id="d-on-5" cx="316" cy="285.3" r="3.5" style="fill:#58a6ff"/>
+<circle id="d-on-6" cx="368" cy="280.2" r="3.5" style="fill:#58a6ff"/>
+<circle id="d-on-7" cx="420" cy="293.8" r="3.5" style="fill:#58a6ff"/>
+<circle id="d-on-8" cx="472" cy="298.9" r="3.5" style="fill:#58a6ff"/>
+<circle id="d-on-9" cx="524" cy="295.5" r="3.5" style="fill:#58a6ff"/>
+<circle id="d-on-10" cx="576" cy="305.7" r="3.5" style="fill:#58a6ff"/>
+<circle id="d-on-11" cx="628" cy="309.1" r="3.5" style="fill:#58a6ff"/>
+<text id="d-onname" x="640" y="313.1" style="fill:#58a6ff;font-size:13px;font-weight:600">With cache 3.7</text>
+</svg>

@@ -1,0 +1,12 @@
+kind: sequence
+theme: light
+size: [900, 520]
+participants: {ed: Editor, ls: Language server, fs: File system, idx: Index}
+messages:
+  - ed > ls: textDocument/didChange with the full new content of the file
+  - ls > ls: parse the file again and mark dependents dirty
+  - ls > fs: read imported modules that are not open in the editor
+  - fs --> ls: contents
+  - ls > idx: update symbols
+  - idx > idx: merge into the workspace symbol table
+  - idx --> ed: publishDiagnostics

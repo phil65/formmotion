@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520" role="img" aria-label="drawing">
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}</style>
+<rect x=".5" y=".5" width="899" height="519" rx="14" style="fill:#ffffff;stroke:#d0d7de"/>
+<path d="M70 60L70 496" style="fill:none;stroke:#8c959f;stroke-width:1.5;stroke-dasharray:5 5"/>
+<path d="M309.8 60L309.8 440" style="fill:none;stroke:#8c959f;stroke-width:1.5;stroke-dasharray:5 5"/>
+<path d="M309.8 470L309.8 496" style="fill:none;stroke:#8c959f;stroke-width:1.5;stroke-dasharray:5 5"/>
+<path d="M528.7 60L528.7 330" style="fill:none;stroke:#8c959f;stroke-width:1.5;stroke-dasharray:5 5"/>
+<path d="M528.7 360L528.7 496" style="fill:none;stroke:#8c959f;stroke-width:1.5;stroke-dasharray:5 5"/>
+<path d="M659.6 60L659.6 496" style="fill:none;stroke:#8c959f;stroke-width:1.5;stroke-dasharray:5 5"/>
+<rect x="32" y="24" width="76" height="36" rx="8" style="fill:#f6f8fa;stroke:#8c959f;stroke-width:1.5"/>
+<text x="70" y="46.9" style="fill:#1f2328;font-size:14px;font-weight:600;text-anchor:middle">Editor</text>
+<rect x="236.2" y="24" width="147.2" height="36" rx="8" style="fill:#f6f8fa;stroke:#8c959f;stroke-width:1.5"/>
+<text x="309.8" y="46.9" style="fill:#1f2328;font-size:14px;font-weight:600;text-anchor:middle">Language server</text>
+<rect x="472.6" y="24" width="112.3" height="36" rx="8" style="fill:#f6f8fa;stroke:#8c959f;stroke-width:1.5"/>
+<text x="528.7" y="46.9" style="fill:#1f2328;font-size:14px;font-weight:600;text-anchor:middle">File system</text>
+<rect x="621.6" y="24" width="76" height="36" rx="8" style="fill:#f6f8fa;stroke:#8c959f;stroke-width:1.5"/>
+<text x="659.6" y="46.9" style="fill:#1f2328;font-size:14px;font-weight:600;text-anchor:middle">Index</text>
+<path id="d-line0" d="M70 129L300.8 129" style="fill:none;stroke:#59636e;stroke-width:1.5"/>
+<polygon id="d-head0" points="308.8 129 300.8 124.5 300.8 133.5" style="fill:#59636e"/>
+<text id="d-text0-0" x="189.9" y="99" style="fill:#1f2328;font-size:14px;text-anchor:middle">textDocument/didChange with</text>
+<text id="d-text0-1" x="189.9" y="118" style="fill:#1f2328;font-size:14px;text-anchor:middle">the full new content of the file</text>
+<path id="d-line1" d="M309.8 161H337.8q6 0 6 6V179q0 6 -6 6H318.8" style="fill:none;stroke:#59636e;stroke-width:1.5"/>
+<polygon id="d-head1" points="310.8 185 318.8 180.5 318.8 189.5" style="fill:#59636e"/>
+<text id="d-text1-0" x="351.8" y="168" style="fill:#1f2328;font-size:14px">parse the file again and</text>
+<text id="d-text1-1" x="351.8" y="187" style="fill:#1f2328;font-size:14px">mark dependents dirty</text>
+<path id="d-line2" d="M309.8 261L519.7 261" style="fill:none;stroke:#59636e;stroke-width:1.5"/>
+<polygon id="d-head2" points="527.7 261 519.7 256.5 519.7 265.5" style="fill:#59636e"/>
+<text id="d-text2-0" x="419.2" y="231" style="fill:#1f2328;font-size:14px;text-anchor:middle">read imported modules that</text>
+<text id="d-text2-1" x="419.2" y="250" style="fill:#1f2328;font-size:14px;text-anchor:middle">are not open in the editor</text>
+<path id="d-line3" d="M528.7 311L318.8 311" style="fill:none;stroke:#59636e;stroke-width:1.5;stroke-dasharray:5 5"/>
+<polygon id="d-head3" points="310.8 311 318.8 306.5 318.8 315.5" style="fill:#59636e"/>
+<text id="d-text3-0" x="419.2" y="300" style="fill:#1f2328;font-size:14px;text-anchor:middle">contents</text>
+<path id="d-line4" d="M309.8 361L650.6 361" style="fill:none;stroke:#59636e;stroke-width:1.5"/>
+<polygon id="d-head4" points="658.6 361 650.6 356.5 650.6 365.5" style="fill:#59636e"/>
+<text id="d-text4-0" x="484.7" y="350" style="fill:#1f2328;font-size:14px;text-anchor:middle">update symbols</text>
+<path id="d-line5" d="M659.6 393H687.6q6 0 6 6V411q0 6 -6 6H668.6" style="fill:none;stroke:#59636e;stroke-width:1.5"/>
+<polygon id="d-head5" points="660.6 417 668.6 412.5 668.6 421.5" style="fill:#59636e"/>
+<text id="d-text5-0" x="701.6" y="400" style="fill:#1f2328;font-size:14px">merge into the</text>
+<text id="d-text5-1" x="701.6" y="419" style="fill:#1f2328;font-size:14px">workspace symbol table</text>
+<path id="d-line6" d="M659.6 474L79 474" style="fill:none;stroke:#59636e;stroke-width:1.5;stroke-dasharray:5 5"/>
+<polygon id="d-head6" points="71 474 79 469.5 79 478.5" style="fill:#59636e"/>
+<text id="d-text6-0" x="364.8" y="463" style="fill:#1f2328;font-size:14px;text-anchor:middle">publishDiagnostics</text>
+</svg>

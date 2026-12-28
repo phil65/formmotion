@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" width="1000" height="640" role="img" aria-label="Package graph">
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.t{font-size:20px;font-weight:600;fill:#1f2328}.n rect{fill:#f6f8fa;stroke:#8c959f;stroke-width:1.5}.n text{text-anchor:middle;fill:#1f2328;font-size:15px;font-weight:600}.n .s{font-size:12px;font-weight:400;fill:#59636e}.w{fill:none;stroke:#8c959f;stroke-width:1.6}.a{fill:#8c959f}.el{font-size:12px;fill:#59636e;text-anchor:middle;paint-order:stroke;stroke:#ffffff;stroke-width:5px}</style>
+<rect x=".5" y=".5" width="999" height="639" rx="14" style="fill:#ffffff;stroke:#d0d7de"/>
+<text class="t" x="32" y="52">Package graph</text>
+<rect x="24" y="142" width="952" height="72" rx="12" style="fill:#0969da1a"/>
+<rect x="24" y="250" width="952" height="72" rx="12" style="fill:#8250df1a"/>
+<rect x="24" y="358" width="952" height="72" rx="12" style="fill:#1a7f371a"/>
+<rect x="24" y="466" width="952" height="72" rx="12" style="fill:#bc4c001a"/>
+<g id="d-e-web-editor"><path id="d-e-web-editorp" class="w" d="M500 124C500 177.33 183.2 177.33 183.2 230.67"/><g id="d-e-web-editorh"><path class="a" d="M183.2 238.67L178.7 229.67L187.7 229.67Z"/></g></g>
+<g id="d-e-web-search"><path id="d-e-web-searchp" class="w" d="M500 124C500 177.33 816.8 177.33 816.8 230.67"/><g id="d-e-web-searchh"><path class="a" d="M816.8 238.67L812.3 229.67L821.3 229.67Z"/></g></g>
+<g id="d-e-web-sync"><path id="d-e-web-syncp" class="w" d="M500 124C500 177.33 605.6 177.33 605.6 230.67"/><g id="d-e-web-synch"><path class="a" d="M605.6 238.67L601.1 229.67L610.1 229.67Z"/></g></g>
+<g id="d-e-cli-search"><path id="d-e-cli-searchp" class="w" d="M711.2 124C711.2 177.33 816.8 177.33 816.8 230.67"/><g id="d-e-cli-searchh"><path class="a" d="M816.8 238.67L812.3 229.67L821.3 229.67Z"/></g></g>
+<g id="d-e-cli-export"><path id="d-e-cli-exportp" class="w" d="M711.2 124C711.2 177.33 394.4 177.33 394.4 230.67"/><g id="d-e-cli-exporth"><path class="a" d="M394.4 238.67L389.9 229.67L398.9 229.67Z"/></g></g>
+<g id="d-e-desktop-editor"><path id="d-e-desktop-editorp" class="w" d="M288.8 124C288.8 177.33 183.2 177.33 183.2 230.67"/><g id="d-e-desktop-editorh"><path class="a" d="M183.2 238.67L178.7 229.67L187.7 229.67Z"/></g></g>
+<g id="d-e-desktop-sync"><path id="d-e-desktop-syncp" class="w" d="M288.8 124C288.8 177.33 605.6 177.33 605.6 230.67"/><g id="d-e-desktop-synch"><path class="a" d="M605.6 238.67L601.1 229.67L610.1 229.67Z"/></g></g>
+<g id="d-e-desktop-export"><path id="d-e-desktop-exportp" class="w" d="M288.8 124C288.8 177.33 394.4 177.33 394.4 230.67"/><g id="d-e-desktop-exporth"><path class="a" d="M394.4 238.67L389.9 229.67L398.9 229.67Z"/></g></g>
+<g id="d-e-editor-theme"><path id="d-e-editor-themep" class="w" d="M183.2 282.67C183.2 336 288.8 336 288.8 389.33"/><g id="d-e-editor-themeh"><path class="a" d="M288.8 397.33L284.3 388.33L293.3 388.33Z"/></g></g>
+<g id="d-e-editor-model"><path id="d-e-editor-modelp" class="w" d="M183.2 282.67C183.2 336 500 336 500 389.33"/><g id="d-e-editor-modelh"><path class="a" d="M500 397.33L495.5 388.33L504.5 388.33Z"/></g></g>
+<g id="d-e-search-storage"><path id="d-e-search-storagep" class="w" d="M816.8 282.67C816.8 336 711.2 336 711.2 389.33"/><g id="d-e-search-storageh"><path class="a" d="M711.2 397.33L706.7 388.33L715.7 388.33Z"/></g></g>
+<g id="d-e-sync-model"><path id="d-e-sync-modelp" class="w" d="M605.6 282.67C605.6 336 500 336 500 389.33"/><g id="d-e-sync-modelh"><path class="a" d="M500 397.33L495.5 388.33L504.5 388.33Z"/></g></g>
+<g id="d-e-sync-storage"><path id="d-e-sync-storagep" class="w" d="M605.6 282.67C605.6 336 711.2 336 711.2 389.33"/><g id="d-e-sync-storageh"><path class="a" d="M711.2 397.33L706.7 388.33L715.7 388.33Z"/></g></g>
+<g id="d-e-export-model"><path id="d-e-export-modelp" class="w" d="M394.4 282.67C394.4 336 500 336 500 389.33"/><g id="d-e-export-modelh"><path class="a" d="M500 397.33L495.5 388.33L504.5 388.33Z"/></g></g>
+<g id="d-e-theme-types"><path id="d-e-theme-typesp" class="w" d="M288.8 441.33C288.8 494.67 288.8 494.67 288.8 548" style="stroke-dasharray:5 5"/><g id="d-e-theme-typesh"><path class="a" d="M288.8 556L284.3 547L293.3 547Z"/></g></g>
+<g id="d-e-model-types"><path id="d-e-model-typesp" class="w" d="M500 441.33C500 494.67 288.8 494.67 288.8 548" style="stroke-dasharray:5 5"/><g id="d-e-model-typesh"><path class="a" d="M288.8 556L284.3 547L293.3 547Z"/></g></g>
+<g id="d-e-storage-utils"><path id="d-e-storage-utilsp" class="w" d="M711.2 441.33C711.2 494.67 500 494.67 500 548"/><g id="d-e-storage-utilsh"><path class="a" d="M500 556L495.5 547L504.5 547Z"/></g></g>
+<g id="d-e-storage-logger"><path id="d-e-storage-loggerp" class="w" d="M711.2 441.33C711.2 494.67 711.2 494.67 711.2 548"/><g id="d-e-storage-loggerh"><path class="a" d="M711.2 556L706.7 547L715.7 547Z"/></g></g>
+<g id="d-desktop" class="n"><rect id="d-desktopr" x="236.8" y="80" width="104" height="44" rx="10" style="stroke:#0969da;fill:#0969da24"/><text x="288.8" y="107">desktop</text></g>
+<g id="d-web" class="n"><rect id="d-webr" x="448" y="80" width="104" height="44" rx="10" style="stroke:#0969da;fill:#0969da24"/><text x="500" y="107">web</text></g>
+<g id="d-cli" class="n"><rect id="d-clir" x="659.2" y="80" width="104" height="44" rx="10" style="stroke:#0969da;fill:#0969da24"/><text x="711.2" y="107">cli</text></g>
+<g id="d-editor" class="n"><rect id="d-editorr" x="131.2" y="238.67" width="104" height="44" rx="10" style="stroke:#8250df;fill:#8250df24"/><text x="183.2" y="265.67">editor</text></g>
+<g id="d-export" class="n"><rect id="d-exportr" x="342.4" y="238.67" width="104" height="44" rx="10" style="stroke:#8250df;fill:#8250df24"/><text x="394.4" y="265.67">export</text></g>
+<g id="d-sync" class="n"><rect id="d-syncr" x="553.6" y="238.67" width="104" height="44" rx="10" style="stroke:#8250df;fill:#8250df24"/><text x="605.6" y="265.67">sync</text></g>
+<g id="d-search" class="n"><rect id="d-searchr" x="764.8" y="238.67" width="104" height="44" rx="10" style="stroke:#8250df;fill:#8250df24"/><text x="816.8" y="265.67">search</text></g>
+<g id="d-theme" class="n"><rect id="d-themer" x="236.8" y="397.33" width="104" height="44" rx="10" style="stroke:#1a7f37;fill:#1a7f3724"/><text x="288.8" y="424.33">theme</text></g>
+<g id="d-model" class="n"><rect id="d-modelr" x="448" y="397.33" width="104" height="44" rx="10" style="stroke:#1a7f37;fill:#1a7f3724"/><text x="500" y="424.33">model</text></g>
+<g id="d-storage" class="n"><rect id="d-storager" x="659.2" y="397.33" width="104" height="44" rx="10" style="stroke:#1a7f37;fill:#1a7f3724"/><text x="711.2" y="424.33">storage</text></g>
+<g id="d-types" class="n"><rect id="d-typesr" x="236.8" y="556" width="104" height="44" rx="10" style="stroke:#bc4c00;fill:#bc4c0024"/><text x="288.8" y="583">types</text></g>
+<g id="d-utils" class="n"><rect id="d-utilsr" x="448" y="556" width="104" height="44" rx="10" style="stroke:#bc4c00;fill:#bc4c0024"/><text x="500" y="583">utils</text></g>
+<g id="d-logger" class="n"><rect id="d-loggerr" x="659.2" y="556" width="104" height="44" rx="10" style="stroke:#bc4c00;fill:#bc4c0024"/><text x="711.2" y="583">logger</text></g>
+<text x="44" y="184" style="fill:#0969da;font-size:16px;font-weight:600">Apps</text>
+<text x="44" y="292" style="fill:#8250df;font-size:16px;font-weight:600">Features</text>
+<text x="44" y="400" style="fill:#1a7f37;font-size:16px;font-weight:600">Core</text>
+<text x="44" y="508" style="fill:#bc4c00;font-size:16px;font-weight:600">Base</text>
+<path d="M700 596L740 596" style="fill:none;stroke:#8c959f;stroke-width:1.5"/>
+<text x="750" y="601" style="fill:#1f2328;font-size:14px">runtime</text>
+<path d="M840 596L880 596" style="fill:none;stroke:#8c959f;stroke-width:1.5;stroke-dasharray:5 5"/>
+<text x="890" y="601" style="fill:#1f2328;font-size:14px">types only</text>
+</svg>
