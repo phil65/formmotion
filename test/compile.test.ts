@@ -237,3 +237,23 @@ describe('size with nodes', () => {
     expect(drawn({ size: [300, 60] }).warnings[0]).toContain('needs a width of 544 and a height of 108, so')
   })
 })
+
+describe('how long a drawing has to be watched', () => {
+  const plays = (more: object) => {
+    const { seconds, plays } = compile({ ...diagram, ...more })
+    return [seconds, plays]
+  }
+  const anim = { anim: 'a, b', prop: 'opacity', values: [0, 1], dur: 2 }
+
+  test('is the longest round of its motion when there are no steps', () => {
+    expect(plays({ motion: [{ flow: 'a > b' }, { glow: 'a' }, { pulse: 'b' }] })).toEqual([3, 'rounds'])
+    expect(plays({ motion: [{ ...anim, alternate: true }] })).toEqual([4, 'rounds'])
+    expect(plays({ motion: [{ ...anim, once: true, delay: 1, stagger: 0.5 }] })).toEqual([3.5, 'once'])
+  })
+
+  test('is the round of the steps when there are some, and nothing when all stands still', () => {
+    expect(plays({ motion: [{ glow: 'a', dur: 9 }], steps: [{ show: 'a' }] })).toEqual([3.1, 'loop'])
+    expect(plays({ steps: [{ show: 'a' }], loop: false })).toEqual([1, 'once'])
+    expect(plays({})).toEqual([0, undefined])
+  })
+})

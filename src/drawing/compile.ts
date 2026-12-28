@@ -6,7 +6,7 @@ import { placeFrames, readGroups } from './groups.js'
 import { isObj } from './input.js'
 import { layOut } from './layout.js'
 import { newMessages } from './messages.js'
-import { playMotion } from './motion.js'
+import { playMotion, type Playing } from './motion.js'
 import { readNodes } from './nodes.js'
 import { playSteps } from './play-steps.js'
 import { rankNodes, readDirection, type Diagram } from './ranks.js'
@@ -36,13 +36,12 @@ const KEYS = [
   'end',
 ]
 
-export interface Result {
+export interface Result extends Partial<Playing> {
   svg?: string
   errors: string[]
   warnings: string[]
   width?: number
   height?: number
-  seconds?: number
 }
 
 /**
@@ -78,10 +77,10 @@ export function compile(d: unknown): Result {
   const sheet = new Sheet()
   const stage: Stage = { ...ctx, find: finderOf(targets, edges, ctx), opacityOf: opacitiesOf(targets), sheet }
   const timeline = readSteps(d, stage)
-  const seconds = timeline ? playSteps(d, timeline, diagram, frames, canvas, stage) : 0
-  playMotion(d, stage)
+  const steps = timeline && playSteps(d, timeline, diagram, frames, canvas, stage)
+  const motion = playMotion(d, stage)
 
   if (errors.length) return { errors, warnings }
   const svg = writeSvg(d, { theme, canvas, diagram, frames, wires, shapes, sheet })
-  return { svg, errors, warnings, ...canvas, seconds }
+  return { svg, errors, warnings, ...canvas, ...(steps ?? motion) }
 }

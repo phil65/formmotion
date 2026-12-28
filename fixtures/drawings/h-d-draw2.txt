@@ -1,1 +1,1 @@
-ok: 720 x 420
+ok: 720 x 420, motion in rounds of up to 8 s

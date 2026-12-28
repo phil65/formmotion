@@ -7,7 +7,7 @@ Layout, look, arrowheads, text sizes, loop timing and the usual SVG traps are th
 formmotion file.draw.yaml -o out.svg   # or file.draw.ts; --check writes nothing
 ```
 
-It prints `ok …` with the size, or errors that say what to write. Two kinds of file, same data:
+It prints `ok …` with the size and how long to look at it, or errors that say what to write. Two kinds of file, same data:
 
 - `name.draw.yaml`: the data itself.
 - `name.draw.ts`: a program, `export default function draw(input, dice) { return { version: 0, … } }`. Use it when loops or

@@ -1,1 +1,1 @@
-ok: 240 x 240
+ok: 240 x 240, motion in rounds of up to 6 s

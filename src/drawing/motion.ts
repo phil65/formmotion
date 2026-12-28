@@ -31,6 +31,14 @@ function noVerb(m: unknown, verbs: string[]): string {
   return `there is no verb "${unknown}"${hint} Verbs: ${NAMES.join(', ')}; write an entry like {pulse: hub, dur: 2}`
 }
 
+/** How long a drawing has to be watched to see all of it. */
+export interface Playing {
+  /** 0 when nothing moves. */
+  seconds: number
+  /** Again and again from the start, once, or each motion in rounds of its own: the longest takes these seconds. */
+  plays?: 'loop' | 'once' | 'rounds'
+}
+
 /** The rest of a division, also of a negative number: from 0 to below `round`. */
 const within = (seconds: number, round: number) => ((seconds % round) + round) % round
 
@@ -61,27 +69,37 @@ function playFlow(m: Obj, where: string, dur: number, stage: Stage): void {
   })
 }
 
-function playEntry(m: unknown, where: string, stage: Stage): void {
+/** Gives the seconds until it repeats, or until it is over when it plays once; nothing when the entry is wrong. */
+function playEntry(m: unknown, where: string, stage: Stage): number | undefined {
   const { err, num, find } = stage
   const verbs = isObj(m) ? Object.keys(m).filter((key) => NAMES.includes(key)) : []
-  if (!isObj(m) || verbs.length !== 1) return err(`${where}: ${noVerb(m, verbs)}`)
+  if (!isObj(m) || verbs.length !== 1) return void err(`${where}: ${noVerb(m, verbs)}`)
   const verb = verbs[0]!
   const known = AMBIENT[verb]!
   stage.checkKeys(m, known.keys, `${where} (${verb})`, verb)
   const dur = num(m.dur, known.dur, where)
-  if (dur <= 0) return err(`${where}: dur is seconds, more than 0`)
+  if (dur <= 0) return void err(`${where}: dur is seconds, more than 0`)
   const stagger = num(m.stagger, 0, where)
-  if (verb === 'flow') return playFlow(m, where, dur, stage)
-  find.pick(m[verb], where).forEach((x, j) => {
+  if (verb === 'flow') {
+    playFlow(m, where, dur, stage)
+    return dur
+  }
+  const named = find.pick(m[verb], where)
+  named.forEach((x, j) => {
     const offset = j * stagger
     const start = within(num(m.delay, 0, where) + offset, dur)
     const turn: Turn = { m, where, dur, offset, delay: `${short(start < 1e-9 ? 0 : start - dur)}s` }
     VERBS.get(verb)?.(x, turn, stage)
   })
+  if (m.once) return num(m.delay, 0, where) + Math.max(0, named.length - 1) * stagger + dur
+  return m.alternate ? 2 * dur : dur
 }
 
-export function playMotion(d: Obj, stage: Stage): void {
+export function playMotion(d: Obj, stage: Stage): Playing {
   if (d.motion !== undefined && !Array.isArray(d.motion))
     stage.err('motion: write a list; each entry is a map like {pulse: hub}')
-  for (const [i, m] of (Array.isArray(d.motion) ? d.motion : []).entries()) playEntry(m, `motion[${i}]`, stage)
+  const entries: unknown[] = Array.isArray(d.motion) ? d.motion : []
+  const lengths = entries.map((m, i) => playEntry(m, `motion[${i}]`, stage) ?? 0)
+  if (!lengths.length) return { seconds: 0 }
+  return { seconds: Math.max(...lengths), plays: entries.every((m) => isObj(m) && m.once) ? 'once' : 'rounds' }
 }

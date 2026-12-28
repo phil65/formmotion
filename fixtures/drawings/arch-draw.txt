@@ -1,1 +1,1 @@
-ok: 960 x 320
+ok: 960 x 320, motion in rounds of up to 3 s

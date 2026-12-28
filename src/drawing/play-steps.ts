@@ -3,6 +3,7 @@ import type { Canvas } from './canvas.js'
 import { clockFor, FADE, timing, track, type Clock } from './clock.js'
 import type { Frame } from './groups.js'
 import type { Obj } from './input.js'
+import type { Playing } from './motion.js'
 import type { Diagram } from './ranks.js'
 import { dotSvg, type Sheet, type Stage } from './sheet.js'
 import { wireEl } from './targets.js'
@@ -147,7 +148,7 @@ function playCaptions({ says }: Timeline, clock: Clock, { width, height }: Canva
   })
 }
 
-/** Plays the steps; gives the seconds of one round. */
+/** Plays the steps, all in one round. */
 export function playSteps(
   d: Obj,
   timeline: Timeline,
@@ -155,7 +156,7 @@ export function playSteps(
   frames: Frame[],
   canvas: Canvas,
   stage: Stage,
-): number {
+): Playing {
   const { sheet, paint } = stage
   const clock = clockFor(d, timeline.last, stage)
   showWithNodes(timeline, diagram, frames)
@@ -168,5 +169,5 @@ export function playSteps(
     sheet.play(el, track(prop, initial, changes, clock, isMove(prop)), timing(clock))
   playFlows(timeline, clock, stage)
   playCaptions(timeline, clock, canvas, sheet)
-  return clock.total
+  return { seconds: clock.total, plays: clock.loop ? 'loop' : 'once' }
 }

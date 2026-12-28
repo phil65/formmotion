@@ -5,7 +5,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { framesOf } from './clip/check.js'
 import { pageOf } from './clip/page.js'
 import { clipProgram, FrameError } from './clip/program.js'
-import { compile } from './drawing/compile.js'
+import { compile, type Result } from './drawing/compile.js'
 import { KINDS } from './kinds.js'
 import { drawingOf, KindError } from './source.js'
 
@@ -152,8 +152,13 @@ function guide(name: string | undefined, io: Io): number {
   return 0
 }
 
-const loopOf = (data: unknown, seconds: number) =>
-  `, ${Math.round(seconds * 10) / 10} s ${(data as { loop?: unknown } | null)?.loop === false ? 'once' : 'loop'}`
+/** What the command says about a drawing that is right: its size, and how long to look at it. */
+export function factsOf({ width, height, seconds = 0, plays }: Result): string {
+  const size = `${width} x ${height}`
+  if (!seconds) return size
+  const time = `${Math.round(seconds * 10) / 10} s`
+  return `${size}, ${plays === 'rounds' ? `motion in rounds of up to ${time}` : `${time} ${plays}`}`
+}
 
 /** Does what was asked and gives back the exit code: 0 done, 1 something is wrong with the file, 2 with the call. */
 export async function main(args: readonly string[], io: Io): Promise<number> {
@@ -192,8 +197,7 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
   if (!result.svg) return 1
   const path = out ?? `${resolve(file).replace(ENDING, '')}.svg`
   if (!check) writeFileSync(path, result.svg)
-  const time = result.seconds ? loopOf(data, result.seconds) : ''
-  io.out(`ok ${check ? '(not written)' : path}: ${result.width} x ${result.height}${time}`)
+  io.out(`ok ${check ? '(not written)' : path}: ${factsOf(result)}`)
   return 0
 }
 
