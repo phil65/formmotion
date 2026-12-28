@@ -46,13 +46,17 @@ groups:                             # dashed frame with its name around nodes
   least 104 px wide, whatever its label.
 - Two nodes have one edge in each direction (`a > b` and `b > a`, drawn side by side); two texts for the same one go into
   one label. `a > a` is a small loop at the node.
-- `size: [width, height]` is optional here: the nodes move apart towards it (up to nearly twice as far, they do not
+- `size: [width, height]` is optional here: the gaps between the nodes grow or shrink towards it (the nodes do not
   grow) and the rest stays empty around them. When the diagram needs more, a warning says how much.
 - Placement follows the edges, left to right (`dir: down` for top to bottom), beginning at the node that nothing points
-  at, else at the first one of the first edge; an edge back to an earlier node (`ready > idle`) does not move it. An edge with nodes
-  between its ends goes around them in an arc. To place by hand, `ranks` lists the columns (rows with `dir: down`) in
-  order, each as `- a, b, c` (stacked in that order); `_` is a place that stays empty (`- idle, _` and `- busy, failed`
-  keep `idle` level with `busy`). The nodes of a column or row are centred on the others.
+  at, else at the first one of the first edge; an edge back to an earlier node (`ready > idle`) does not move it. The
+  nodes of a column are put in the order in which the fewest edges cross, a long edge is led past the nodes between
+  its ends, a label stands on its line, and the nodes of a group stay together in its frame (a group inside another:
+  all its nodes are in that one too).
+- To place by hand, `ranks` lists the columns (rows with `dir: down`) in order, each as `- a, b, c` (stacked in that
+  order); `_` is a place that stays empty (`- idle, _` and `- busy, failed` keep `idle` level with `busy`). Then the
+  nodes stand as written, each column or row centred on the others; an edge with nodes between its ends goes around
+  them in an arc, and labels stand beside their lines.
 - `theme: dark` (default, own dark card), `light`, or `auto` (no background, follows the page). `accent: purple` or a CSS colour.
 - Colour names: text, muted, line, panel, bg, accent, blue, green, red, yellow, purple, orange, pink, teal; `green/20` is 20 % opaque.
   Any CSS colour works too, also for a node (`tomato`, `"#ffb31f/50"` at 50 %).

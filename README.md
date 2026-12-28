@@ -31,4 +31,5 @@ More in [AGENTS.md](AGENTS.md).
 
 ## License
 
-MIT
+MIT. The layout of diagrams is a copy of [pele](https://github.com/obsidianmd/pele)'s (MIT, see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).

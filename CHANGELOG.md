@@ -29,3 +29,7 @@
   and go at one side of a node no longer meet in one point.
 - `ranks`: `_` is a place that stays empty, and a start dot need not be named. The label of a slanted edge stands
   beside it, not on it.
+- A diagram without `ranks` is placed by pele's layered layout (a copy, MIT): the nodes of a rank stand in the order in
+  which the fewest edges cross, long edges go past nodes instead of behind them, labels have their room on the lines,
+  a group keeps its nodes together and a group inside another lies inside its frame, and `size` also brings the nodes
+  nearer. With `ranks` the nodes stand as written, as before.

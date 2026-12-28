@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { compile } from '../src/drawing/compile.js'
 
-/** A diagram that leaves its placing to the layered layout. */
-const drawn = (d: object) => compile({ version: 0, ...d, layout: 'layered' })
+/** A diagram that writes no ranks: the layered layout places it. */
+const drawn = (d: object) => compile({ version: 0, ...d })
 
 interface Box {
   x: number
@@ -129,15 +129,9 @@ describe('the layered layout', () => {
     }
   })
 
-  test('is not asked when the ranks are written out', () => {
-    const d = { edges: ['top > a, b', 'b > x', 'a > y'], ranks: ['top', 'a, b', 'x, y'] }
-    expect(drawn(d).svg).toBe(compile({ version: 0, ...d }).svg)
-  })
-
-  test('another layout is an error', () => {
-    expect(compile({ version: 0, edges: ['a > b'], layout: 'force' }).errors).toEqual([
-      'layout: the only one to ask for is "layered"',
-    ])
+  test('is not asked when the ranks are written out: the nodes stand as written', () => {
+    const { svg } = drawn({ edges: ['top > a, b', 'b > x', 'a > y'], ranks: ['top', 'a, b', 'x, y'] })
+    expect(boxOf(svg, 'x').y).toBeLessThan(boxOf(svg, 'y').y)
   })
 })
 

@@ -229,12 +229,12 @@ describe('size with nodes', () => {
 
   test('that is too small is told, with what is needed and what was taken', () => {
     expect(drawn({ size: [300, 200] })).toEqual({
-      size: [544, 200],
+      size: [444, 200],
       warnings: [
-        'size [300, 200] is too small: the content needs a width of 544, so the drawing is 544 x 200; write size: [544, 200] or make the texts shorter',
+        'size [300, 200] is too small: the content needs a width of 444, so the drawing is 444 x 200; write size: [444, 200] or make the texts shorter',
       ],
     })
-    expect(drawn({ size: [300, 60] }).warnings[0]).toContain('needs a width of 544 and a height of 108, so')
+    expect(drawn({ size: [300, 60] }).warnings[0]).toContain('needs a width of 444 and a height of 108, so')
   })
 })
 
@@ -418,7 +418,8 @@ describe('the label of an edge', () => {
     /<text class="el"[^>]*>/.exec(compile({ version: 0, edges: ['a > b: text'], ...more }).svg!)![0]
 
   test('stands beside an edge that goes up or down, and above one that goes sideways', () => {
-    const [sideways, upright] = [{}, { dir: 'down' }].map(labelOf)
+    const ranks = ['a', 'b']
+    const [sideways, upright] = [{ ranks }, { ranks, dir: 'down' }].map(labelOf)
     expect(sideways).not.toContain('dx=')
     expect(upright).toContain('style="text-anchor:start" dx="8"')
     // both nodes in one column, and both in one row
@@ -723,15 +724,16 @@ describe('the reading order of a diagram with a circle', () => {
   })
 })
 
-describe('an edge with nodes between its ends', () => {
+describe('an edge with nodes between its ends, in ranks written by hand', () => {
   const row = ['a > b', 'b > c', 'c > d']
+  const ranks = ['a', 'b', 'c', 'd']
   const behind = (svg: string | undefined, edge: string, node: string) => {
     const { x, y, w, h } = boxOf(svg, node)
     return wayOf(svg, edge).some(([px, py]) => px > x && px < x + w && py > y && py < y + h)
   }
 
   test('goes around them, back above and forward below, and the drawing has the room', () => {
-    const { svg, errors, height } = compile({ version: 0, edges: [...row, 'a > d: skip', 'd > b: back'] })
+    const { svg, errors, height } = compile({ version: 0, ranks, edges: [...row, 'a > d: skip', 'd > b: back'] })
     expect(errors).toEqual([])
     for (const node of ['b', 'c']) expect(behind(svg, 'a-d', node)).toBe(false)
     expect(behind(svg, 'd-b', 'c')).toBe(false)
@@ -739,17 +741,18 @@ describe('an edge with nodes between its ends', () => {
     expect(Math.max(...wayOf(svg, 'a-d').map(([, py]) => py))).toBeGreaterThan(y + h)
     expect(Math.min(...wayOf(svg, 'd-b').map(([, py]) => py))).toBeLessThan(y)
     expect(Math.min(...wayOf(svg, 'd-b').map(([, py]) => py))).toBeGreaterThan(0)
-    expect(height).toBeGreaterThan(compile({ version: 0, edges: row }).height!)
+    expect(height).toBeGreaterThan(compile({ version: 0, ranks, edges: row }).height!)
   })
 
   test('goes around a shorter one on its side, and around its label', () => {
-    const { svg } = compile({ version: 0, edges: [...row, 'a > c: skip one', 'a > d: skip all'] })
+    const { svg } = compile({ version: 0, ranks, edges: [...row, 'a > c: skip one', 'a > d: skip all'] })
     const lowest = (edge: string) => Math.max(...wayOf(svg, edge).map(([, py]) => py))
     expect(lowest('a-d')).toBeGreaterThan(lowest('a-c') + 20)
   })
 
   test('goes beside them when they stand one below the other', () => {
-    const { svg, errors } = compile({ version: 0, dir: 'down', edges: ['a > b', 'b > c', 'c > a: again'] })
+    const edges = ['a > b', 'b > c', 'c > a: again']
+    const { svg, errors } = compile({ version: 0, dir: 'down', ranks: ['a', 'b', 'c'], edges })
     expect(errors).toEqual([])
     expect(behind(svg, 'c-a', 'b')).toBe(false)
     const { x, w } = boxOf(svg, 'b')
@@ -758,12 +761,13 @@ describe('an edge with nodes between its ends', () => {
 
   test('takes the other side when a node stands right above its foot', () => {
     const edges = ['idle > loading', 'loading > failed', 'loading > ready', 'ready > idle']
-    const { svg } = compile({ version: 0, edges })
+    const { svg } = compile({ version: 0, ranks: ['idle', 'loading', 'failed, ready'], edges })
     for (const node of ['loading', 'failed']) expect(behind(svg, 'ready-idle', node)).toBe(false)
   })
 
   test('stays as it was when nothing is between: a straight way', () => {
-    const { svg } = compile({ version: 0, edges: ['a > b', 'a > c', 'b > d', 'c > d'] })
+    const edges = ['a > b', 'a > c', 'b > d', 'c > d']
+    const { svg } = compile({ version: 0, ranks: ['a', 'b, c', 'd'], edges })
     expect(svg).toContain('d="M136 ')
     const ys = wayOf(svg, 'a-b').map(([, py]) => py)
     expect(Math.min(...ys)).toBeGreaterThanOrEqual(boxOf(svg, 'b').y)
@@ -774,7 +778,7 @@ describe('two arcs on one side', () => {
   const row = ['a > b', 'b > c', 'c > d']
 
   test('that would cross take different sides', () => {
-    const { svg } = compile({ version: 0, edges: [...row, 'a > c', 'b > d'] })
+    const { svg } = compile({ version: 0, ranks: ['a', 'b', 'c', 'd'], edges: [...row, 'a > c', 'b > d'] })
     const { y } = boxOf(svg, 'b')
     const above = (edge: string) => wayOf(svg, edge).every(([, py]) => py <= y + 1)
     expect(above('a-c')).not.toBe(above('b-d'))
@@ -784,7 +788,8 @@ describe('two arcs on one side', () => {
 describe('an edge that would cut the corner of a node', () => {
   test('goes higher until it does not', () => {
     const edges = ['a > b', 'b > c', 'b > d', 'c > e', 'd > e', 'e > a']
-    const { svg } = compile({ version: 0, nodes: { b: 'A node with a very long name that is wide' }, edges })
+    const nodes = { b: 'A node with a very long name that is wide' }
+    const { svg } = compile({ version: 0, nodes, ranks: ['a', 'b', 'c, d', 'e'], edges })
     for (const node of ['b', 'c', 'd']) {
       const { x, y, w, h } = boxOf(svg, node)
       expect(wayOf(svg, 'e-a').some(([px, py]) => px > x && px < x + w && py > y && py < y + h)).toBe(false)
@@ -1040,7 +1045,7 @@ describe('a dot', () => {
     const [dot, idle, busy] = [dotOf(svg), boxOf(svg, 'idle'), boxOf(svg, 'busy')]
     expect(dot.r).toBe(7)
     expect(dot.cy).toBeCloseTo(idle.y + idle.h / 2, 5)
-    expect(idle.x - (dot.cx + dot.r)).toBeLessThan(busy.x - (idle.x + idle.w))
+    expect(idle.x - (dot.cx + dot.r)).toBeLessThanOrEqual(busy.x - (idle.x + idle.w))
   })
 
   test('in a rank of its own stands in line with its node, also when a size spreads the ranks', () => {
@@ -1123,7 +1128,7 @@ describe('edges that come and go at one side of a node', () => {
   })
 
   test('share its middle when all of them arrive', () => {
-    const { svg, errors } = compile({ version: 0, edges: ['a, b, c > hub'] })
+    const { svg, errors } = compile({ version: 0, edges: ['a, b, c > hub'], ranks: ['a, b, c', 'hub'] })
     expect(errors).toEqual([])
     const ends = ['a', 'b', 'c'].map((id) => wayOf(svg, `${id}-hub`).at(-1)!)
     expect(new Set(ends.map(([x, y]) => `${x} ${y}`)).size).toBe(1)

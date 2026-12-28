@@ -29,7 +29,6 @@ const KEYS = [
   'accent',
   'dir',
   'ranks',
-  'layout',
   'nodes',
   'edges',
   'groups',
@@ -69,9 +68,8 @@ export function compile(d: unknown): Result {
   const edges = readEdges(d, nodes, ctx)
   const diagram: Diagram = { nodes, edges, across: readDirection(d, ctx) }
   const size = readSize(d, ctx)
-  // a trial: pele's layout places the diagram, unless the ranks are written out
-  if (d.layout !== undefined && d.layout !== 'layered') err('layout: the only one to ask for is "layered"')
-  const early = d.layout === 'layered' && d.ranks === undefined && nodes.size ? readGroups(d, nodes, ctx) : undefined
+  // the layered layout places the diagram, unless its ranks are written out: then the nodes stand as written
+  const early = d.ranks === undefined && nodes.size ? readGroups(d, nodes, ctx) : undefined
   const layered = early && layOutLayered(d, size, diagram, early)
   const ranks = layered?.ranks ?? rankNodes(d, diagram, ctx)
   // what `animate` asks for is written out here: from now on it is steps and motion like any other
@@ -81,7 +79,7 @@ export function compile(d: unknown): Result {
   // the arcs of long edges need room: frames and the drawing grow by it
   const arcs = layered ? [] : arcsOf(diagram)
   placeFrames(layered?.loose ?? frames, nodes, arcs, ctx)
-  const rooms = layered ? [layered.room] : arcs.map((arc) => arc.room)
+  const rooms = layered?.rooms ?? arcs.map((arc) => arc.room)
   const canvas = placeOnCanvas(full, size, { nodes, frames, rooms }, ctx)
   const wires = layered ? wiresOfRoutes(diagram, layered) : drawWires(diagram)
 

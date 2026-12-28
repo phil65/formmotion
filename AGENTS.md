@@ -27,10 +27,15 @@ bun scripts/fixtures.ts       # the snapshots in fixtures/drawings and fixtures/
   no chance but the dice, and only the host's functions it was given (`functions`). Copied from formhouse's `src/sandbox`;
   when formhouse fixes something there, take it over.
 - `src/drawing/`: `compile(data)` makes the SVG from the data of a drawing and says what is wrong with them. `compile.ts`
-  calls the stages in order: reading (`theme`, `nodes`, `edges`, `specs`, `groups`), placing (`ranks`, `layout`,
-  `canvas`, `wires`, `sides`, `self-loops`), shapes (`shapes`, `shape-kinds`, `shape-lines`, `shape-parts`, `path`, `origin`), what can be named (`targets`), motion (`motion`,
+  calls the stages in order: reading (`theme`, `nodes`, `edges`, `specs`, `groups`), placing (`layered` and `route-wires`: the layered layout, for a diagram
+  without `ranks`; `ranks`, `layout`, `detours`, `ports`, `wires`: the nodes as `ranks` writes them; `canvas`, `sides`,
+  `self-loops`), shapes (`shapes`, `shape-kinds`, `shape-lines`, `shape-parts`, `path`, `origin`), what can be named (`targets`), motion (`motion`,
   `motion-verbs`: all the time; `steps`, `timeline`, `play-steps`, `reveal`, `clock`: one after another), writing (`sheet`,
   `style`, `write`). The order counts: ids, keyframes and messages come out in the order in which they are made.
+- `src/vendor/pele/`: a copy of the layout of [pele](https://github.com/obsidianmd/pele) (MIT), which the package does
+  not export: `layered.ts` and `compound.ts` as they are there in `src/layout/`, `route.ts` cut out of its
+  `src/svg/edges.ts`. The first lines of each file say which version. Never edit them: take a newer copy, keep the
+  header, run the tests and `fuzz_layout.ts` (see `docs/design.md`). Lint, format and type check skip the folder.
 - `src/source.ts`: from a file to those data (`drawingOf`): YAML as it stands, a `.draw.ts` program by running it, a
   `kind: name` file through its kind. `src/measure.ts`: `measure` and `wrap`, which every program may call (the host
   hands them in), because a program cannot ask a page how wide a text is.

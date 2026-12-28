@@ -35,7 +35,8 @@
     "scripts/clip.py",
     "README.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
     "build": "rm -rf dist && bun build src/index.ts --outdir dist --root src --target browser --format esm --packages external --dts && bun build src/cli.ts --outdir dist --root src --target bun --format esm --packages external",

@@ -152,20 +152,21 @@ Found in the trial and while the compiler was split. A fix may change snapshots:
 | `animate: flow` moved the dots of edges that leave one rank as one | fixed: they are spread over a round |
 | A state machine needed shapes with coordinates for the start dot, the double border of an end state and a border in a colour without its tint; both writers of the measurement below read the coordinates out of the SVG | fixed: `shape: dot` (stands right before its node, comes with it in `build`), `border: double`, `fill` on a node |
 | Two edges at one side of a node met in one point (`timeout` arrived where `reset()` left), so both writers drew one of them by hand | fixed (`ports.ts`): where edges come and go at one side, the two groups have a point each; one that runs straight keeps the middle. A fan still shares the middle |
+| Placed by itself, a diagram stood as written: edges crossed that need not (random diagrams without `ranks`: 887 pairs of 10 536 edges), 297 ran behind a node, the state machine `n-b` had edges across two labels, a frame covered nodes that are not in it (2 041 times in 904 diagrams with groups), and a chain of 2 000 nodes took about 3 s | fixed: a diagram without `ranks` is placed by pele's layered layout (`layered.ts`, `route-wires.ts`, `src/vendor/pele`): 13 crossing pairs, 0 behind a node, 0 frames over a foreign node, 0.65 s for the chain. See "pele's layout as the placement" below |
 
 Still open, in the order they will be taken:
 
 | Fault | Where it lives |
 | --- | --- |
 | Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas. Needs a word in the format. Proposals: A `on: <node>, side: right` on a shape (recommended: one key, no arithmetic); B node names as points (`api.right`) wherever a point is written |
-| Placed by itself, the state machine `n-b` is 1 288 px wide and edges cross two labels; with `ranks` written it is right, all of it as data (25 lines). All three writers ended up writing `ranks` | `ranks.ts`, `wires.ts` |
-| An edge keeps the middle of a side, on the start of another one, when its own point there would lead it behind a node; on a dot there is no room for two points | `wires.ts`: `drawWires`, `ports.ts` |
-| A dot that is lined up with its node can come to stand on an edge that passes there (random diagrams: 46 more edges behind a node of 13 223) | `layout.ts`: `alignDots` looks at the nodes of its rank only |
-| An arc whose both sides are blocked still runs behind a node; `size` does not count the room of arcs when it spreads the nodes (the drawing grows, with the warning) | `detours.ts`, `layout.ts` |
-| The labels of an edge pair to a node that stands higher or lower sit on the other edges of a fan | `wires.ts` |
-| A frame's name can stand on an arc that begins inside it and ends outside | `groups.ts` |
+| Placed by itself, the state machine `n-b` is 1 236 px wide where 960 is asked: six ranks with the labels on their lines do not fit at the smallest gaps. The warning says so; `ranks` (two rows by hand) is the way out | `layered.ts`: `LEAST`, `labelBox` |
+| A diagram with groups is larger than it was (random diagrams: mean area 204 000 px² instead of 179 000): the edges into a group need room at its border. A group that shares only some of its nodes with another is not kept together: its frame comes afterwards, with the warning when it covers others. With `ranks`, no group is kept together | `layered.ts`: `nested`; pele's `compound.ts` |
+| With `ranks`: an edge keeps the middle of a side, on the start of another one, when its own point there would lead it behind a node; on a dot there is no room for two points | `wires.ts`: `drawWires`, `ports.ts` |
+| With `ranks`: a dot that is lined up with its node can come to stand on an edge that passes there | `layout.ts`: `alignDots` looks at the nodes of its rank only |
+| With `ranks`: an arc whose both sides are blocked still runs behind a node; `size` does not count the room of arcs when it spreads the nodes (the drawing grows, with the warning) | `detours.ts`, `layout.ts` |
+| With `ranks`: the labels of an edge pair to a node that stands higher or lower sit on the other edges of a fan | `wires.ts` |
+| With `ranks`: a frame's name can stand on an arc that begins inside it and ends outside | `groups.ts` |
 | A frame nobody names comes with the first of its nodes that is shown, also when others are there from the start, and stays when all are hidden | `followers.ts`: `showWithNodes` |
-| A chain of thousands of nodes takes seconds (2 000: about 3 s): several stages look at every node for every node | `layout.ts`, `wires.ts` |
 | The kind `sequence` still fades out early by itself, which the compiler now does | `kinds/sequence.kind.ts` |
 
 ## Steps
@@ -308,6 +309,32 @@ Material in `runs/_mermaid/`.
 - What follows for this project: keep the format (size, node words, `animate`, steps), and take the placement from
   pele's layouter instead of growing an own one. `layered(nodes, edges, options)` is in the package (nodes and edges
   in, positions and edge points out, MIT) but not among its exports.
+
+**pele's layout as the placement, 2026-12-28** (the owner said yes to the trial). `src/vendor/pele` holds a copy of
+pele 1.13.0's `layered.ts` and `compound.ts` (3 200 lines, no imports, MIT) and its `routePath`; `layered.ts` here feeds
+them and reads the result, `route-wires.ts` makes the edges. A diagram that writes no `ranks` goes this way; with
+`ranks` the own layout stays, with its arcs and ports. What the glue adds: the nodes go in in reading order (so a
+circle is cut where the own layout cut it), the nodes of a rank get one width, a loop gets its room, groups go in as
+groups when they lie inside each other or apart, and with a `size` the gaps are set so that the diagram fills it (read
+off a second layout with doubled gaps, between 0.6 and 4 times the usual gap between ranks).
+
+4 000 random diagrams (`tool/fuzz_layout.ts`), own layout at `d7c279f` against this one:
+
+| | Own layout | pele's layout |
+| --- | --- | --- |
+| Errors, edges that leave the drawing | 0, 0 | 0, 0 |
+| Edges behind a node, of 10 536 in diagrams without `ranks` | 297 | 0 |
+| Pairs of edges that cross, same diagrams | 887 | 13 |
+| Frames over a node that is not theirs, 904 diagrams with groups | 2 041 | 0 |
+| Mean width and area of a drawing without `size` | 548 px, 173 000 px² | 552 px, 186 000 px² |
+| The same with groups in three of ten | 553 px, 179 000 px² | 570 px, 204 000 px² |
+| A chain of 2 000 nodes | about 3.5 s | 0.65 s |
+
+The six fixture diagrams that changed (`arch`, `pipeline`, `static`, each twice) were looked at before and after: the
+same pictures, with edges side by side at the hub instead of in one point and labels on the lines. `n-b` without
+`ranks`: no crossing, no edge behind a node, labels free, 1 236 px wide. Not measured: whether a writer now gets `n-b`
+right in fewer rounds (the last run spent two of its three rounds on `ranks`); that is the next small run.
+
 
 After that:
 

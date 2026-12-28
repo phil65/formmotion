@@ -31,8 +31,8 @@ export interface Layered {
   /** The nodes by rank, in the order they stand. */
   ranks: DiagramNode[][]
   routes: Map<DiagramEdge, Route>
-  /** All that was placed, with the edges. */
-  room: Box
+  /** What the edges and their labels take, where the nodes stand now. */
+  rooms: Box[]
   /** A node and where it stood when the routes were made: they move with it. */
   anchor?: { node: DiagramNode; at: Point }
   /** The frames that the layout did not place: one that shares only some of its nodes with another. */
@@ -172,8 +172,19 @@ export function layOutLayered(d: Obj, size: Canvas | undefined, diagram: Diagram
       return [e, { route, label: [labelX, labelY] as Point }]
     }),
   )
-  const room = boxOfPoints([0, placed.width], [0, placed.height])
+  const rooms = placed.cedges.flatMap(({ route, labelX, labelY, labelW, labelH }) => {
+    if (!route.length) return []
+    const points = Array.from({ length: route.length / 3 }, (_, k): Point => [route[3 * k]!, route[3 * k + 1]!])
+    const label: Point[] = [-1, 1].map((sign) => [labelX + (sign * labelW) / 2, labelY + (sign * labelH) / 2])
+    const all = labelW ? [...points, ...label] : points
+    return [
+      boxOfPoints(
+        all.map(([x]) => x),
+        all.map(([, y]) => y),
+      ),
+    ]
+  })
   const loose = frames.filter((frame) => !kept.includes(frame))
   const anchor = list[0] && { node: list[0], at: [list[0].x, list[0].y] as Point }
-  return { ranks, routes, room, anchor, loose }
+  return { ranks, routes, rooms, anchor, loose }
 }
