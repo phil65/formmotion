@@ -44,7 +44,7 @@ groups:                             # dashed frame with its name around nodes
   (rows with `dir: down`) in order, each as `- a, b, c` (stacked in that order).
 - `theme: dark` (default, own dark card), `light`, or `auto` (no background, follows the page). `accent: purple` or a CSS colour.
 - Colour names: text, muted, line, panel, bg, accent, blue, green, red, yellow, purple, orange, pink, teal; `green/20` is 20 % opaque.
-  Any CSS colour works too (`"#ffb31f/50"` for a hex colour at 50 %).
+  Any CSS colour works too, also for a node (`tomato`, `"#ffb31f/50"` at 50 %).
 
 ## Shapes: with coordinates
 

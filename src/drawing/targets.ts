@@ -7,7 +7,7 @@ import { list } from './input.js'
 import { didYouMean } from './nearest.js'
 import type { Nodes } from './nodes.js'
 import { isSpec, parseSpec, type Hop } from './specs.js'
-import type { Paint } from './theme.js'
+import { tinted, type Paint } from './theme.js'
 
 export interface Target {
   kind: 'node' | 'edge' | 'shape' | 'frame'
@@ -35,7 +35,7 @@ export function diagramTargets(nodes: Nodes, frames: Frame[], paint: Paint): Tar
       el: n.el,
       box: n,
       strokeEl: `${n.el}r`,
-      base: { fill: paint(n.color === undefined ? 'panel' : `${n.color}/14`), stroke: paint(n.color ?? 'line') },
+      base: { fill: paint(n.color === undefined ? 'panel' : tinted(n.color)), stroke: paint(n.color ?? 'line') },
     })
   for (const frame of frames)
     if (!targets.has(frame.name)) targets.set(frame.name, { kind: 'frame', el: frame.el, box: frame.box })

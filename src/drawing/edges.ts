@@ -74,6 +74,8 @@ export function readEdges(d: Obj, nodes: Nodes, ctx: Context): Edges {
     if (!entry) continue
     const { spec, fields } = entry
     ctx.checkKeys(fields, KEYS, where)
+    // a colour is used only when all is right: its errors have to come now
+    ctx.paint(fields.color)
     for (const { from, to, kind } of parseSpec(spec, where, ctx).flat()) {
       needNode(from, where)
       needNode(to, where)

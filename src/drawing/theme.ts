@@ -51,37 +51,48 @@ export interface Theme {
   paint: Paint
 }
 
-function withAccent(palette: Palette, accent: unknown): Palette {
-  if (!accent) return { ...palette }
-  const given = String(accent)
-  return { ...palette, accent: Object.hasOwn(palette, given) ? palette[given]! : given }
-}
-
 const isHex = (color: string) => /^#[0-9a-f]{6}$/i.test(color)
-const withAlpha = (hex: string, percent: number) =>
-  hex +
-  Math.round((percent / 100) * 255)
-    .toString(16)
-    .padStart(2, '0')
 
+/** A colour that lets through what is behind it. */
+const faded = (color: string, percent: number) =>
+  isHex(color)
+    ? color +
+      Math.round((percent / 100) * 255)
+        .toString(16)
+        .padStart(2, '0')
+    : `color-mix(in srgb,${color} ${percent}%,transparent)`
+
+/** `green/20`: the colour, and what stands behind the last slash that is not inside brackets. */
+const OPACITY = /^(.*)\/([^/)]*)$/
+
+/** The colour for an area that has this one as its border: 14 % of it, unless it says itself how opaque it is. */
+export const tinted = (color: unknown) => (OPACITY.test(String(color)) ? color : `${color}/14`)
+
+/** `err` hears of an opacity that is none. */
 const painter =
-  (palette: Palette, auto: boolean): Paint =>
+  (palette: Palette, auto: boolean, err: (color: string) => void): Paint =>
   (c) => {
-    if (c === undefined || c === null || c === 'none') return 'none'
-    const [name, alpha] = String(c).split('/') as [string, string | undefined]
-    const percent = alpha === undefined ? undefined : Number(alpha)
-    if (!Object.hasOwn(palette, name))
-      return percent !== undefined && isHex(name) ? withAlpha(name, percent) : String(c)
-    if (auto)
-      return percent === undefined ? `var(--${name})` : `color-mix(in srgb,var(--${name}) ${percent}%,transparent)`
-    const color = palette[name]!
-    return percent === undefined || !isHex(color) ? color : withAlpha(color, percent)
+    if (c === undefined || c === null) return 'none'
+    const [, name, alpha] = OPACITY.exec(String(c)) ?? [undefined, String(c), undefined]
+    if (name === 'none') return 'none'
+    const percent = alpha === undefined ? 100 : alpha.trim() === '' ? NaN : Number(alpha)
+    if (!(percent >= 0 && percent <= 100)) err(String(c))
+    const color = !Object.hasOwn(palette, name!) ? name! : auto ? `var(--${name})` : palette[name!]!
+    return alpha === undefined ? color : faded(color, percent)
   }
 
 export function readTheme(d: Obj, { err }: Messages): Theme {
   const name = d.theme ?? 'dark'
   if (!['dark', 'light', 'auto'].includes(name)) err(`theme: "${name}" is none of dark, light, auto`)
   const auto = name === 'auto'
-  const palette = withAccent(name === 'light' || auto ? LIGHT : DARK, d.accent)
-  return { auto, palette, dark: withAccent(DARK, d.accent), paint: painter(palette, auto) }
+  const told = new Set<string>()
+  const wrong = (color: string) => {
+    if (!told.has(color))
+      err(`color "${color}": behind the "/" stands how opaque it is in percent, from 0 to 100, like "red/20"`)
+    told.add(color)
+  }
+  const withAccent = (palette: Palette): Palette =>
+    d.accent ? { ...palette, accent: painter(palette, false, wrong)(d.accent) } : palette
+  const palette = withAccent(name === 'light' || auto ? LIGHT : DARK)
+  return { auto, palette, dark: withAccent(DARK), paint: painter(palette, auto, wrong) }
 }

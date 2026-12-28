@@ -11,7 +11,7 @@ import type { Sheet } from './sheet.js'
 import { cssOf } from './style.js'
 import { wireEl } from './targets.js'
 import { esc, short } from './text.js'
-import type { Paint, Theme } from './theme.js'
+import { tinted, type Paint, type Theme } from './theme.js'
 import type { Wire } from './wires.js'
 
 /** All that the stages before have made. */
@@ -59,7 +59,7 @@ function wireSvg({ edge, d, head, label: [x, y] }: Wire, across: boolean, sheet:
 
 function nodeSvg(n: DiagramNode, paint: Paint): string {
   const rx = n.shape === 'box' ? 10 : n.h / 2
-  const own = n.color === undefined ? '' : ` style="stroke:${esc(paint(n.color))};fill:${esc(paint(`${n.color}/14`))}"`
+  const own = n.color === undefined ? '' : ` style="stroke:${esc(paint(n.color))};fill:${esc(paint(tinted(n.color)))}"`
   const [cx, cy] = centreOf(n)
   const sub = n.sub ? `<text class="s" x="${short(cx)}" y="${short(cy + 15)}">${esc(n.sub)}</text>` : ''
   return `<g id="${n.el}" class="n"><rect id="${n.el}r" x="${short(n.x)}" y="${short(n.y)}" width="${short(n.w)}" height="${short(n.h)}" rx="${short(rx)}"${own}/><text x="${short(cx)}" y="${short(cy + (n.sub ? -3 : 5))}">${esc(n.label)}</text>${sub}</g>`

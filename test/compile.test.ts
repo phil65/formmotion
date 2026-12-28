@@ -130,3 +130,26 @@ describe('an id that is not in nodes', () => {
     expect(warned(['node 1'], ['node 1 > node 2 > node 11'])).toEqual([])
   })
 })
+
+describe('colours', () => {
+  const node = (color: string, more = {}) => compile({ version: 0, nodes: { a: { color } }, ...more })
+
+  test('a node takes any CSS colour, with a fill that is a tint of it', () => {
+    expect(node('tomato').svg).toContain('style="stroke:tomato;fill:color-mix(in srgb,tomato 14%,transparent)"')
+    expect(node('rgb(9 9 9 / 50%)').svg).toContain('fill:color-mix(in srgb,rgb(9 9 9 / 50%) 14%,transparent)')
+    expect(node('green').svg).toContain('style="stroke:#3fb950;fill:#3fb95024"')
+  })
+
+  test('an accent that is a CSS name can be made less opaque too', () => {
+    expect(node('accent/30', { accent: 'tomato' }).svg).toContain('stroke:color-mix(in srgb,tomato 30%,transparent)')
+  })
+
+  test('an opacity that is none is an error, once for each colour', () => {
+    const said = (color: string) => [
+      `color "${color}": behind the "/" stands how opaque it is in percent, from 0 to 100, like "red/20"`,
+    ]
+    for (const color of ['red/x', 'red/', 'tomato/120', '#ffb31f/-1']) expect(node(color).errors).toEqual(said(color))
+    expect(compile({ version: 0, edges: [{ 'a > b': { color: 'red/x' } }] }).errors).toEqual(said('red/x'))
+    expect(node('red', { accent: 'blue/x' }).errors).toEqual(said('blue/x'))
+  })
+})
