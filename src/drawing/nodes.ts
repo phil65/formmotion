@@ -41,7 +41,7 @@ export function addNode(nodes: Nodes, id: string, v: unknown, where: string, ctx
   if (!SHAPES.includes(shape)) ctx.err(`${where}: shape "${shape}" is none of box, pill, circle`)
   nodes.set(id, {
     id,
-    el: ctx.elId(id),
+    el: ctx.elId(id, ['r']),
     label: String(o.label ?? id),
     sub: o.sub === undefined ? undefined : String(o.sub),
     color: o.color,

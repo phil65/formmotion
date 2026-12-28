@@ -22,10 +22,10 @@ type Verb = (x: Target, turn: Turn, stage: Stage) => void
 
 const easeOf = (m: Obj) => m.ease ?? 'ease-in-out'
 
-const glow: Verb = (x, { m, where, dur }, { err, paint, sheet }) => {
+const glow: Verb = (x, { m, where, dur }, { err, paint, elId, sheet }) => {
   if (!x.box) return err(`${where}: glow needs a node or a rect, circle or ellipse`)
   const gradient = sheet.gradient(paint(m.color ?? 'accent'))
-  const id = `d-halo${sheet.halos.length}`
+  const id = elId(`halo${sheet.halos.length}`)
   const [cx, cy] = centreOf(x.box)
   sheet.halos.push(
     `<ellipse id="${id}" cx="${short(cx)}" cy="${short(cy)}" rx="${short(x.box.w / 2 + 34)}" ry="${short(x.box.h / 2 + 34)}" fill="url(#${gradient})"/>`,

@@ -58,7 +58,7 @@ export function compile(d: unknown): Result {
   messages.checkKeys(d, KEYS, 'top level')
   if (d.version !== 0) err('write "version: 0" at the top: this format is a trial')
   const theme = readTheme(d, messages)
-  const ctx: Context = { ...messages, paint: theme.paint, elId: idMaker() }
+  const ctx: Context = { ...messages, paint: theme.paint, elId: idMaker(d) }
 
   const nodes = readNodes(d, ctx)
   const edges = readEdges(d, nodes, ctx)
@@ -74,7 +74,7 @@ export function compile(d: unknown): Result {
   const targets = diagramTargets(nodes, frames, ctx.paint)
   const shapes = drawShapes(d, canvas, targets, ctx)
 
-  const sheet = new Sheet()
+  const sheet = new Sheet(ctx.elId)
   const lineOf = (pathEl: string) => shapes.lines.get(pathEl) ?? lineOfWire(wires, pathEl)
   const quiet = { ...ctx, err: () => {}, warn: () => {} }
   const marching = marchingPaths(d, finderOf(targets, edges, quiet))

@@ -110,7 +110,7 @@ function playGrow({ el, fader, from, at, dur, ease }: Grow, timeline: Timeline, 
   sheet.play(el, keyframes, timing(clock), `transform-origin:${origin}`)
 }
 
-function playFlows({ flows }: Timeline, clock: Clock, { find, sheet, paint }: Stage): void {
+function playFlows({ flows }: Timeline, clock: Clock, { find, sheet, paint, elId }: Stage): void {
   const { total, loop } = clock
   const part = (time: number) => Math.round((time / total) * 1000) / 1000
   let count = 0
@@ -118,7 +118,7 @@ function playFlows({ flows }: Timeline, clock: Clock, { find, sheet, paint }: St
     for (const hop of hops) {
       const found = find.edge(hop, where)
       if (!found) continue
-      const id = `d-dot${++count}`
+      const id = elId(`dot${++count}`)
       const rounds = loop ? 'repeatCount="indefinite"' : 'fill="freeze"'
       const points = found.reverse ? '1;1;0;0' : '0;0;1;1'
       const motion = `dur="${short(total)}s" ${rounds} calcMode="linear" keyTimes="0;${part(from)};${part(until)};1" keyPoints="${points}"`
@@ -145,9 +145,9 @@ function spokenLines(says: Say[], { total, loop }: Clock): Say[] {
   return kept
 }
 
-function playCaptions({ says }: Timeline, clock: Clock, { width, height }: Canvas, sheet: Sheet): void {
+function playCaptions({ says }: Timeline, clock: Clock, { width, height }: Canvas, { sheet, elId }: Stage): void {
   spokenLines(says, clock).forEach(({ text, from, until }, i) => {
-    const id = `d-say${i}`
+    const id = elId(`say${i}`)
     sheet.captions.push(
       `<text id="${id}" class="cap" x="${short(width / 2)}" y="${short(height - 22)}">${esc(text)}</text>`,
     )
@@ -186,6 +186,6 @@ export function playSteps(
     if (prop === 'opacity') sheet.faded.add(el)
   }
   playFlows(timeline, clock, stage)
-  playCaptions(timeline, clock, canvas, sheet)
+  playCaptions(timeline, clock, canvas, stage)
   return { seconds: clock.total, plays: clock.loop ? 'loop' : 'once' }
 }

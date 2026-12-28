@@ -504,3 +504,57 @@ describe('arrow on lines and paths', () => {
     expect(said({ path: 'nope', arrow: 'end' })).toEqual([expect.stringContaining('path "nope" can\'t be read')])
   })
 })
+
+describe('ids of elements', () => {
+  const idsOf = (svg: string) => [...svg.matchAll(/ id="([^"]*)"/g)].map(([, id]) => id!)
+
+  test('are never the same twice, whatever things are called, and every rule finds its element', () => {
+    const line = { line: [0, 0, 90, 90], arrow: 'end' }
+    const { svg, errors } = compile({
+      version: 0,
+      size: [900, 600],
+      nodes: { a: 'A', ar: 'AR', 'a r': 'A R', aw: 'AW', 'e-a-ar': 'x' },
+      edges: [{ 'a > ar': { dashed: true } }, 'ar > e-a-ar', 'a > arp'],
+      groups: { a: 'a', b: 'ar' },
+      shapes: [
+        ...['dot1', 'say0', 'halo0', 'glow0', 'g-b', 'e-a-ar h', 'e-a-ar-pm', 'e-a-arpq'].map((id) => ({
+          circle: [9, 9, 9],
+          id,
+        })),
+        { ...line, id: 'l' },
+        { ...line, id: 'lp', origin: [0, 0] },
+        { ...line, id: 'lh', dash: true },
+        { group: [{ rect: [0, 0, 9, 9], id: 'lp-o' }], id: 'lpp' },
+        { svg: '<g id="d-raw"/><g id=\'d-dot1-2\'/>' },
+        { rect: [0, 0, 9, 9], id: 'raw' },
+      ],
+      motion: [{ glow: 'a, ar' }, { blink: 'a, l, dot1' }, { spin: 'lp' }],
+      steps: [
+        { show: 'a, l, dot1', say: 'one' },
+        { draw: ['a > ar', 'lh', 'lp'], flow: 'a > ar', say: 'two' },
+      ],
+    })
+    expect(errors).toEqual([])
+    const ids = idsOf(svg!)
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([])
+    const named = [...svg!.matchAll(/#(d-[\w-]+)/g)].map(([, id]) => id!)
+    expect(named.filter((id) => !ids.includes(id))).toEqual([])
+  })
+
+  test('are as they were where nothing collides', () => {
+    const { svg } = compile({ ...diagram, steps: [{ flow: 'a > b', say: 'x' }], motion: [{ glow: 'a' }] })
+    expect(idsOf(svg!)).toEqual([
+      'd-glow0',
+      'd-halo0',
+      'd-e-a-b',
+      'd-e-a-bp',
+      'd-e-a-bh',
+      'd-dot1',
+      'd-a',
+      'd-ar',
+      'd-b',
+      'd-br',
+      'd-say0',
+    ])
+  })
+})

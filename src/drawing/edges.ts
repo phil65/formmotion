@@ -85,7 +85,7 @@ export function readEdges(d: Obj, nodes: Nodes, ctx: Context): Edges {
       const first = edges.get(key)
       const lost = first && lostOf(first, edge)
       if (lost) ctx.err(`${where}: ${lost}`)
-      if (!first) edges.set(key, { ...edge, el: ctx.elId(`e-${from}-${to}`) })
+      if (!first) edges.set(key, { ...edge, el: ctx.elId(`e-${from}-${to}`, ['p', 'h']) })
     }
   }
   return edges

@@ -63,6 +63,9 @@ function targetOf(s: Obj, kind: ShapeKind, el: string, drawn: Drawn, tfEl: strin
   }
 }
 
+/** The endings of the ids inside its element: those of a line and its arrowheads, and of what turns around `origin`. */
+const partsOf = (s: Obj) => [...(s.arrow === undefined ? [] : ['p', 'h']), ...(Array.isArray(s.origin) ? ['-o'] : [])]
+
 /** One shape with all that is in it. Those with an id become targets, the inner ones first. */
 function drawShape(s: unknown, where: string, targets: Targets, shapes: Shapes, ctx: Context): Drawn {
   const { err, paint } = ctx
@@ -79,7 +82,7 @@ function drawShape(s: unknown, where: string, targets: Targets, shapes: Shapes, 
   ctx.checkKeys(s, KEYS, where, kind)
   if (s.arrow !== undefined && kind !== 'line' && kind !== 'path')
     err(`${where}: arrow is for line and path, not for ${kind}`)
-  const el = s.id === undefined ? '' : ctx.elId(String(s.id))
+  const el = s.id === undefined ? '' : ctx.elId(String(s.id), partsOf(s))
   const inner = (shape: unknown, at: string) => drawShape(shape, at, targets, shapes, ctx)
   const place = { ...ctx, where, el, idAttr: el ? ` id="${el}"` : '', inner }
   const drawn = KINDS[kind](s, place)

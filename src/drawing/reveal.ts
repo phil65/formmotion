@@ -1,5 +1,6 @@
 /** Lines that draw themselves: a solid one as a single dash that slides in, a dashed one behind a mask that does so. */
 import { grown } from './box.js'
+import { idBeside, type IdMaker } from './context.js'
 import { hullOfSegments, segmentsOf } from './path.js'
 import { short } from './text.js'
 
@@ -31,14 +32,16 @@ export class Reveals {
   readonly attributes = new Map<string, string>()
   readonly masks: string[] = []
 
-  /** Prepares a path; gives the element whose dash has to slide in. */
+  constructor(private readonly elId: IdMaker) {}
+
+  /** Prepares a path, once; gives the element whose dash has to slide in. */
   add(path: string, dashed: boolean, line: Line | undefined): string {
     if (!dashed || !line) {
       this.attributes.set(path, UNIT)
       return path
     }
-    const [id, inner] = [`${path}m`, `${path}q`]
-    if (!this.attributes.has(path)) this.masks.push(maskSvg(id, inner, line))
+    const [id, inner] = [idBeside(path, 'm', this.elId), idBeside(path, 'q', this.elId)]
+    this.masks.push(maskSvg(id, inner, line))
     this.attributes.set(path, ` mask="url(#${id})"`)
     return inner
   }

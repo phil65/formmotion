@@ -1,5 +1,5 @@
 /** All that moves, collected while motion and steps are read: animations by element, halos, dots, captions. */
-import type { Context } from './context.js'
+import { idBeside, type Context, type IdMaker } from './context.js'
 import { Reveals, type Line } from './reveal.js'
 import type { Finder, Target } from './targets.js'
 import { esc, short } from './text.js'
@@ -11,7 +11,7 @@ export class Sheet {
   /** By element: its animations, and what its rule needs besides them. */
   readonly animations = new Map<string, string[]>()
   readonly extras = new Map<string, string[]>()
-  readonly reveals = new Reveals()
+  readonly reveals: Reveals
   /** Elements whose opacity is animated, and by element the ids of those around it. */
   readonly faded = new Set<string>()
   readonly layers = new Map<string, string[]>()
@@ -21,19 +21,31 @@ export class Sheet {
   readonly dots: string[] = []
   readonly captions: string[] = []
 
+  constructor(private readonly elId: IdMaker) {
+    this.reveals = new Reveals(elId)
+  }
+
   /** Animates an element; `timing` is the CSS after the name: duration, easing, delay, rounds. */
   play(el: string, keyframes: string, timing: string, extra?: string): void {
-    append(this.animations, el, `${nameIn(this.keyframes, keyframes, 'k')} ${timing}`)
+    append(this.animations, el, `${this.keyframesOf(keyframes)} ${timing}`)
     if (extra) append(this.extras, el, extra)
+  }
+
+  private keyframesOf(body: string): string {
+    const name = this.keyframes.get(body) ?? `k${this.keyframes.size}`
+    this.keyframes.set(body, name)
+    return name
   }
 
   /** The same for opacity. What has a rule for it already gets an element around it, so that both count. */
   fade(el: string, keyframes: string, timing: string): void {
-    const taken = this.faded.has(el)
-    const around = `${el}${'w'.repeat((this.layers.get(el)?.length ?? 0) + 1)}`
-    if (taken) append(this.layers, el, around)
-    this.faded.add(el)
-    this.play(taken ? around : el, keyframes, timing)
+    if (!this.faded.has(el)) {
+      this.faded.add(el)
+      return this.play(el, keyframes, timing)
+    }
+    const around = idBeside(el, 'w', this.elId)
+    append(this.layers, el, around)
+    this.play(around, keyframes, timing)
   }
 
   /** An element with the ones around it. */
@@ -41,7 +53,9 @@ export class Sheet {
     (this.layers.get(el) ?? []).reduce((inner, id) => `<g id="${id}">${inner}</g>`, svg)
 
   gradient(color: string): string {
-    return nameIn(this.gradients, color, 'd-glow')
+    const id = this.gradients.get(color) ?? this.elId(`glow${this.gradients.size}`)
+    this.gradients.set(color, id)
+    return id
   }
 }
 
@@ -59,12 +73,6 @@ export interface Stage extends Context {
 
 export const append = <T>(lists: Map<string, T[]>, key: string, value: T) =>
   void lists.set(key, [...(lists.get(key) ?? []), value])
-
-function nameIn(names: Map<string, string>, key: string, prefix: string): string {
-  const name = names.get(key) ?? `${prefix}${names.size}`
-  names.set(key, name)
-  return name
-}
 
 /** The element that turns, grows and moves. */
 export const movable = (x: Target) => x.tfEl ?? x.el

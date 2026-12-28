@@ -79,8 +79,8 @@ dashed line that draws itself has no standard recipe (four files, four workaroun
 
 Steps 1 to 8 below and the writers' guides of step 9: the sandbox, the trial's compiler with every file agents wrote as
 a fixture (byte for byte), split into short modules (28 files, the longest 195 lines), kinds in the package and beside
-a drawing, `measure` and `wrap`, clips with their page and video, the command with `guide`. Next: the compiler's known
-faults one at a time, then step 10.
+a drawing, `measure` and `wrap`, clips with their page and video, the command with `guide`. The compiler's known faults
+are fixed but for one, which needs a decision about the format (node positions for shapes). Next: step 10.
 
 The split was held against the original on 5 624 hand-written drawings (every line of both reached) and 60 000 mutated
 ones: same SVG, same errors and warnings. Two things were dropped as dead code (an unused helper, an unused field).
@@ -106,7 +106,8 @@ tidy end.
 
 ## Known faults of the compiler
 
-Each is to be fixed with a test, one at a time; a fix changes snapshots, so look at the new SVGs before writing them.
+Found in the trial and while the compiler was split. A fix may change snapshots: look at the new SVGs before writing them
+(`bun scripts/fixtures.ts`).
 
 | Fault | Where it lives |
 | --- | --- |
@@ -132,11 +133,7 @@ Each is to be fixed with a test, one at a time; a fix changes snapshots, so look
 | `rotate` on `line` and `path` (and `circle`, `svg`) was ignored without a message | fixed: their points are turned, so that dots along them follow; raw SVG and a path that cannot be read are an error |
 | `blink` or `flash` on something that `show` or `hide` also controls: the later one won | fixed: the second rule for the opacity goes on an element around the first, so both count |
 | `draw` twice on one thing: only the last counted; `draw` plus `dash` on one path: two dash rules that did not fit | fixed: it is drawn each time; a line with marching dashes is drawn through a mask, like a dashed one |
-
-Found while the compiler was split (tried on the original, not fixed):
-
-- Two elements can get the same id: nodes `a` and `ar` both give `d-ar` (the suffixes for a node's rect, wires and
-  heads are not known to the id maker); a shape with id `dot1` meets the dot of a `flow` step.
+| Two elements could get the same id (nodes `a` and `ar`; a shape `dot1` and the dot of a `flow`) | fixed: every id comes from the id maker, which also keeps the endings of inner elements and the ids in raw SVG free; without a collision they are as before |
 
 ## Steps
 
