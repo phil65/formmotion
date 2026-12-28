@@ -33,3 +33,17 @@ describe('ranks', () => {
     expect(errors).toEqual(['ranks[1]: there is no node "x" Nodes: a, b'])
   })
 })
+
+describe('loop', () => {
+  test.each([0, -2, 'long'])('loop: %p is an error that says what to write', (loop) => {
+    const { errors } = compile({ ...diagram, steps: [{ show: 'a' }], loop })
+    expect(errors).toEqual([
+      `loop: "${loop}" is no time; write the seconds of a whole round, like loop: 8, or loop: false to play once`,
+    ])
+  })
+
+  test('true, false and seconds are fine', () => {
+    const seconds = (loop: unknown) => compile({ ...diagram, steps: [{ show: 'a' }], loop }).seconds
+    expect([seconds(true), seconds(false), seconds(8), seconds('8')]).toEqual([3.1, 1, 8, 8])
+  })
+})

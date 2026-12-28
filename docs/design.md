@@ -123,6 +123,7 @@ Each is to be fixed with a test, one at a time; a fix changes snapshots, so look
 | An error thrown by a kind was reported as the writer's line | fixed: `KindError` names the kind |
 | The same `say` three times in a row disappeared after the second | fixed |
 | An empty entry in `ranks` gave `NaN` coordinates without an error | fixed: it is an error |
+| `loop: 0` gave `NaN%` keyframes and no error | fixed: anything but seconds above 0, true or false is an error |
 
 Found while the compiler was split (tried on the original, not fixed):
 
@@ -131,7 +132,6 @@ Found while the compiler was split (tried on the original, not fixed):
 - `show` on a shape with `opacity: 0.4` brings it to 1.
 - `rotate` on `line` and `path` is ignored without a message.
 - A node colour that is a CSS name (`tomato`) gives the invalid fill `tomato/14`; `red/x` gives `#f85149NaN`.
-- `loop: 0` gives `NaN%` keyframes and no error.
 - `draw` twice on one thing: only the last counts. `draw` plus `dash` on one path: two dash rules that do not fit.
 - A second edge between the same two nodes is dropped with its label, without a message.
 - A `motion` entry whose verb is an inherited name (`{toString: …}`) is accepted and does nothing; with another key

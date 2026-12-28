@@ -21,12 +21,18 @@ export interface Change {
 }
 
 /** `last` is when the last step is over. */
-export function clockFor(d: Obj, last: number, { num, warn }: Messages): Clock {
-  const loop = d.loop !== false
-  if (typeof d.loop !== 'number') return { loop, total: loop ? last + num(d.end, 1.5, 'end') + FADE : last }
-  if (d.loop < last + FADE)
-    warn(`loop: ${d.loop} s is shorter than the steps (${short(last)} s) plus the fade-out (${FADE} s): the end is cut`)
-  return { loop, total: d.loop }
+export function clockFor(d: Obj, last: number, { num, err, warn }: Messages): Clock {
+  if (d.loop === false) return { loop: false, total: last }
+  const natural = last + num(d.end, 1.5, 'end') + FADE
+  if (d.loop === undefined || d.loop === null || d.loop === true) return { loop: true, total: natural }
+  const total = Number(d.loop)
+  if (!(Number.isFinite(total) && total > 0)) {
+    err(`loop: "${d.loop}" is no time; write the seconds of a whole round, like loop: 8, or loop: false to play once`)
+    return { loop: true, total: natural }
+  }
+  if (total < last + FADE)
+    warn(`loop: ${total} s is shorter than the steps (${short(last)} s) plus the fade-out (${FADE} s): the end is cut`)
+  return { loop: true, total }
 }
 
 /** The CSS after the name of an animation that takes the whole round. */
