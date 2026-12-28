@@ -255,3 +255,68 @@ describe('a shape that hangs on a node, in steps', () => {
     expect(opacityRule(svg, 'd-badge')).toBe(true)
   })
 })
+
+describe('the room for a shape that hangs on a node', () => {
+  const chain = { edges: ['web > api > worker > db'], groups: { app: 'api, worker' } }
+  const made = (shapes: object[], more: object = {}) => compile({ version: 0, ...chain, ...more, shapes })
+  const frameOf = (svg: string | undefined, name: string) => {
+    const [x, y, w, h] = new RegExp(
+      `id="d-g-${name}"[^>]*><rect x="([\\d.]+)" y="([\\d.]+)" width="([\\d.]+)" height="([\\d.]+)"`,
+    )
+      .exec(svg ?? '')!
+      .slice(1)
+      .map(Number)
+    return { x: x!, y: y!, w: w!, h: h! }
+  }
+  const note = { text: 'a note of some length', size: 12 }
+
+  test('is inside the frame of its node, where the frame ends there', () => {
+    // the last node of the frame, by hand and by the layout
+    for (const more of [
+      { ranks: ['web', 'api', 'worker'], edges: ['web > api > worker'] },
+      { edges: ['web > api > worker'] },
+    ]) {
+      const plain = made([], more)
+      const { svg, errors } = made([{ ...note, on: 'worker', side: 'right' }], more)
+      expect(errors).toEqual([])
+      const [frame, worker] = [frameOf(svg, 'app'), boxOf(svg, 'worker')]
+      expect(frame.x + frame.w).toBeGreaterThan(worker.x + worker.w + 100)
+      expect(frame.w).toBeGreaterThan(frameOf(plain.svg, 'app').w + 80)
+    }
+  })
+
+  test('leaves the frame as it is when it would come over a node that is not in it', () => {
+    const { svg } = made([{ ...note, on: 'worker', side: 'top right' }])
+    const [frame, db] = [frameOf(svg, 'app'), boxOf(svg, 'db')]
+    expect(frame.x + frame.w).toBeLessThan(db.x)
+  })
+
+  test('moves the nodes of a rank apart, across the flow', () => {
+    const fan = { edges: ['web > api, worker'], groups: {} }
+    const gap = (svg: string | undefined) => boxOf(svg, 'worker').y - boxOf(svg, 'api').y
+    const plain = gap(made([], fan).svg)
+    expect(gap(made([{ ...note, on: 'api', side: 'bottom' }], fan).svg)).toBeGreaterThan(plain + 20)
+    // and when the nodes stand as written
+    const ranks = { ...fan, ranks: ['web', 'api, worker'] }
+    expect(gap(made([{ ...note, on: 'api', side: 'bottom' }], ranks).svg)).toBeGreaterThan(
+      gap(made([], ranks).svg) + 15,
+    )
+  })
+
+  test('is none for a small thing like a badge: the nodes stay where they are', () => {
+    const where = (svg: string | undefined) => ['web', 'api', 'worker', 'db'].map((id) => boxOf(svg, id))
+    const badge = { circle: [0, 0, 8], on: 'api', side: 'top right', fill: 'red' }
+    expect(where(made([badge]).svg)).toEqual(where(made([]).svg))
+  })
+
+  test('is not kept with room: false', () => {
+    const plain = made([])
+    const { svg, width, warnings } = made([{ ...note, on: 'db', side: 'right', room: false }])
+    expect(width).toBe(plain.width)
+    expect(frameOf(svg, 'app')).toEqual(frameOf(plain.svg, 'app'))
+    expect(warnings[0]).toContain('reaches outside the drawing')
+    expect(made([{ ...note, on: 'db', room: 3 }]).errors).toEqual([
+      'shapes[0]: room is false for a shape that takes no room in the drawing',
+    ])
+  })
+})

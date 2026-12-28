@@ -5,7 +5,7 @@
 import { boxAround, boxOfPoints, grown, NONE, type Box, type Point } from './box.js'
 import type { Canvas } from './canvas.js'
 import type { DiagramEdge } from './edges.js'
-import { FRAME, type Frame } from './groups.js'
+import { FRAME, holdRooms, type Frame } from './groups.js'
 import { hasCaptions, hasTitle, type Obj } from './input.js'
 import { PAD, sizeNodes } from './layout.js'
 import { isRound, type DiagramNode } from './nodes.js'
@@ -105,8 +105,11 @@ function place(list: DiagramNode[], frames: Frame[], { edges, across }: Diagram,
     return i < 0 ? -1 : list.length + i
   }
   const cnodes = list.map((n, i) => {
-    // a loop needs room beside its node: on both sides, so that the node stays in the middle of its place
-    const [wide, high] = across ? [0, 2 * n.past.top] : [2 * Math.max(n.past.left, n.past.right), 0]
+    // a loop or a note needs room beside its node: on both sides, so that the node stays in the middle of its place.
+    // Only across the flow: along it the edges begin at the node
+    const [wide, high] = across
+      ? [0, 2 * Math.max(n.past.top, n.past.bottom)]
+      : [2 * Math.max(n.past.left, n.past.right), 0]
     const inside = frames.filter((frame) => frame.of.includes(n)).toSorted((a, b) => a.of.length - b.of.length)[0]
     return { ...cnode(n.w + wide, n.h + high, inside ? parent(inside.of, true) : -1), seq: i, span: spanOf(n, across) }
   })
@@ -222,6 +225,7 @@ export function layOutLayered(d: Obj, size: Canvas | undefined, diagram: Diagram
     const c = placed.cnodes[list.length + i]!
     Object.assign(frame.box, boxOf(c, c.w, c.h))
   })
+  holdRooms(kept, nodes)
   const cross = across ? 'y' : 'x'
   const routes = new Map(
     [...edges.values()].map((e, i) => {

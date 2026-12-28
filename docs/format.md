@@ -112,7 +112,9 @@ shapes:
 
 `side`: `center` (default), `left`, `right`, `top`, `bottom`, `top left`, `top right`, `bottom left`, `bottom right`.
 `on` works for every kind of shape; a text on a node needs no `at`: it stands a little off that side, begins at a right
-side and ends at a left one. The drawing keeps room for such shapes (a group's frame does not: move a note past it), and in `steps` and with `animate` each comes and goes with its node unless a step
+side and ends at a left one. The drawing keeps room for such shapes: a group's frame holds the notes of its nodes, and
+nodes side by side in a rank move apart for one (not along the flow: there the edges run; `room: false` on a shape keeps
+none for it), and in `steps` and with `animate` each comes and goes with its node unless a step
 shows, hides, draws or grows it. One shape takes `on` or names as points, not both. Not inside a group that has `at` or
 `on` (write it on the group), and not inside path data.
 

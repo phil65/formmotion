@@ -1,6 +1,6 @@
 /** From the data of a drawing to one animated SVG (CSS and SMIL, no script). */
 import { anchorsOf, hangs } from './anchors.js'
-import { boxAround, type Box, type Sides } from './box.js'
+import { boxAround, widest, type Box, type Sides } from './box.js'
 import { placeOnCanvas, readSize, type Canvas } from './canvas.js'
 import { idMaker, type Context } from './context.js'
 import { readEdges } from './edges.js'
@@ -10,11 +10,11 @@ import { layOutLayered } from './layered.js'
 import { layOut } from './layout.js'
 import { newMessages, type Messages } from './messages.js'
 import { marchingPaths, playMotion, type Playing } from './motion.js'
-import { readNodes, roomOf } from './nodes.js'
+import { readNodes, roomOf, type DiagramNode, type Nodes } from './nodes.js'
 import { playSteps } from './play-steps.js'
 import { withPreset } from './presets.js'
 import { rankNodes, readDirection, type Diagram } from './ranks.js'
-import { drawShapes } from './shapes.js'
+import { drawShapes, type Hung } from './shapes.js'
 import { Sheet, type Stage } from './sheet.js'
 import { readSteps } from './steps.js'
 import { diagramTargets, finderOf, opacitiesOf } from './targets.js'
@@ -63,6 +63,35 @@ function reachPast(hung: Box[], rest: Box[]): Sides | undefined {
   return Object.values(past).some((by) => by > 0.5) ? past : undefined
 }
 
+/** What reaches this little past a node needs no room: the gaps between nodes and the edge of a frame have it. */
+const FREE = 12
+/** Around what needs room. */
+const AIR = 6
+
+/**
+ * Gives each node the room that the shapes hanging on it alone need beside it. Says whether a node needs more than it
+ * had, so that the nodes are placed once more.
+ */
+function keepRoom(hung: Hung[], nodes: Nodes): boolean {
+  const isNode = new Set<Box>(nodes.values())
+  let more = false
+  for (const { box, on } of hung) {
+    if (on.length !== 1 || !isNode.has(on[0]!.box)) continue
+    const n = on[0]!.box as DiagramNode
+    const reach = [n.x - box.x, box.x + box.w - n.x - n.w, n.y - box.y, box.y + box.h - n.y - n.h]
+    const [left, right, top, bottom] = reach.map((by) => (by > FREE ? Math.ceil(by) + AIR : 0)) as [
+      number,
+      number,
+      number,
+      number,
+    ]
+    const room = widest(n.hung, { left, right, top, bottom })
+    more ||= Object.entries(room).some(([side, by]) => by > n.hung[side as keyof Sides])
+    n.hung = room
+  }
+  return more
+}
+
 /**
  * The stages in order. Each says what is wrong and goes on, so that one call finds as much as it can. The order counts:
  * ids, keyframes and messages come out in the order in which they are made.
@@ -105,19 +134,22 @@ export function compile(d: unknown): Result {
     const hung = hanging ? drawShapes(full, { width: 0, height: 0 }, new Map(), anchors, unseen).hung : []
     return { rooms, hung }
   }
-  const tried = newMessages()
-  let placed = arrange(size, false, tried)
-  // where they reach past the diagram, a size has that much less room for it: the nodes are placed once more
+  // each placing says what it finds; only what the last one says counts
+  let said = newMessages()
+  const again = (asked: Canvas | undefined) => arrange(asked, true, (said = newMessages()))
+  let placed = arrange(size, false, said)
+  // what hangs on one node needs room beside it: with that the nodes are placed once more
+  if (keepRoom(placed.hung, nodes)) placed = again(size)
+  // where the others reach past the diagram, a size has that much less room for it: once more
+  const reach = placed.hung.map((h) => h.box)
   const past =
-    size && reachPast(placed.hung, [...[...nodes.values()].map(roomOf), ...frames.map((f) => f.box), ...placed.rooms])
+    size && reachPast(reach, [...[...nodes.values()].map(roomOf), ...frames.map((f) => f.box), ...placed.rooms])
   if (size && past)
-    placed = arrange(
-      { width: size.width - past.left - past.right, height: size.height - past.top - past.bottom },
-      true,
-      ctx,
-    )
-  else tried.warnings.forEach(ctx.warn)
-  const canvas = placeOnCanvas(full, size, { nodes, frames, rooms: [...placed.rooms, ...placed.hung] }, ctx)
+    placed = again({ width: size.width - past.left - past.right, height: size.height - past.top - past.bottom })
+  said.errors.forEach(ctx.err)
+  said.warnings.forEach(ctx.warn)
+  const rooms = [...placed.rooms, ...placed.hung.map((h) => h.box)]
+  const canvas = placeOnCanvas(full, size, { nodes, frames, rooms }, ctx)
   const wires = layered ? wiresOfRoutes(diagram, layered) : drawWires(diagram)
 
   const targets = diagramTargets(nodes, frames, ctx.paint)

@@ -36,6 +36,7 @@
 - The warning for a `size` that is too small names `ranks` as a way out when the nodes are not placed by hand yet.
 - Shapes can hang on a node or a group: `on: api, side: right` moves a shape there (its numbers count from that point),
   and `api.right` or `api.right 8 4` is a point wherever one is written. The drawing keeps room for them, and they
-  come and go with their node in steps. A text on a node without `at` stands a little off the side it is on.
+  come and go with their node in steps. A text on a node without `at` stands a little off the side it is on. A note on
+  a node has room: the frame of its group holds it and the nodes of its rank move apart; `room: false` keeps none.
 - `kind: waterfall`: bars on one axis from `name: start duration` lines, nested rows indented; a request trace, a plan
   or a timeline, replayed with a line that sweeps across when `animate: true`.

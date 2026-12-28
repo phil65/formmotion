@@ -174,7 +174,7 @@ Still open, in the order they will be taken:
 | With `ranks`: a frame's name can stand on an arc that begins inside it and ends outside | `groups.ts` |
 | A frame nobody names comes with the first of its nodes that is shown, also when others are there from the start, and stays when all are hidden | `followers.ts`: `showWithNodes` |
 | The kind `sequence` still fades out early by itself, which the compiler now does | `kinds/sequence.kind.ts` |
-| The frame of a group does not grow for a shape that hangs on one of its nodes: a note beside a node at the frame's edge crosses the line | `groups.ts`: `placeFrames`, `anchors.ts` |
+| Without `ranks`, a note beside a node has no room along the flow: between two ranks it lies on the edge or runs into the next node (with `ranks` the ranks move apart). Across the flow and at the end of a frame it has room | `layered.ts`: `place` |
 | In a loop, what a step grows without showing it fades in during the first 0.3 s of a round: bars of a `waterfall` that start then are pale while they grow. `show` has no `dur`, so a kind cannot show it at once | `play-steps.ts`: `playReturns` |
 | With `ranks` and a `size`, the nodes of one rank move at most 1.6 times as far apart: two rows in a high drawing leave room above and below (a writer filled it with `_` places) | `layout.ts`: `layOut` |
 
@@ -377,8 +377,11 @@ note in `arch-notes` is written with `on`: no coordinate was read out of a resul
 nodes without a step naming them. Its three rounds: a comma between two edges in one `draw` (a list was needed, the
 message did not say so), and a note that ran into its node. Changed from the run: a text on a node without `at`
 stands 6 px off the side it is on (it sat on the border), the guide says how several edges are named in one step,
-when a frame comes, and that a frame does not grow for a note. Left open: the frame of a group does not make room
-for what hangs on its nodes (the note right of the last node crosses the frame line).
+when a frame comes. The note that crossed the frame line led to room for what hangs on one node (owner: decide
+yourself, perhaps optional): the first drawing of the shapes says how far each reaches past its node, more than 12 px
+becomes room of the node (`hung`, part of `past` like the room of a loop), and the nodes are placed once more. So the
+frame of its group holds a note, nodes side by side in a rank move apart, and a frame that the layered layout placed
+grows along the flow where no foreign node comes under it. `room: false` on a shape keeps none.
 
 
 After that:

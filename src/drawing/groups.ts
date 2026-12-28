@@ -39,6 +39,34 @@ export function readGroups(d: Obj, nodes: Nodes, ctx: Context): Frame[] {
 const meet = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
 
 /** Puts each frame around its nodes, and around the arcs of the edges between them. */
+const EDGES = ['left', 'right', 'top', 'bottom'] as const
+/** Between a frame and one inside it, when the outer one has to grow. */
+const BETWEEN = 8
+
+/**
+ * A frame that the layout placed around its nodes also holds what reaches past them along the flow: the label of a
+ * loop, a note beside a node. Each side by itself, and only where no node that is not in the frame comes under it.
+ */
+export function holdRooms(frames: Frame[], nodes: Nodes): void {
+  const between = { left: BETWEEN, right: BETWEEN, top: BETWEEN, bottom: BETWEEN }
+  for (const { of, box } of frames.toSorted((a, b) => a.of.length - b.of.length)) {
+    const inner = frames.filter((f) => f.box !== box && f.of.length < of.length && f.of.every((n) => of.includes(n)))
+    const all = boxAround([box, ...of.map(roomOf), ...inner.map((f) => grown(f.box, between))])
+    const others = [...nodes.values()].filter((n) => !of.includes(n) && !meet(n, box))
+    for (const edge of EDGES) {
+      const tried =
+        edge === 'left'
+          ? { ...box, x: all.x, w: box.x + box.w - all.x }
+          : edge === 'right'
+            ? { ...box, w: all.x + all.w - box.x }
+            : edge === 'top'
+              ? { ...box, y: all.y, h: box.y + box.h - all.y }
+              : { ...box, h: all.y + all.h - box.y }
+      if (!others.some((n) => meet(n, tried))) Object.assign(box, tried)
+    }
+  }
+}
+
 export function placeFrames(frames: Frame[], nodes: Nodes, arcs: Arc[], { warn }: Context): void {
   for (const { name, of, box } of frames) {
     const inside = new Set(of.map((n) => n.id))

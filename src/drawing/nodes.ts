@@ -18,8 +18,10 @@ export interface DiagramNode extends Box {
   double: boolean
   shape: string
   rank: number
-  /** How far its loop reaches past it. */
+  /** How far its loop and what hangs on it reach past it. */
   past: Sides
+  /** The room that shapes hanging on it need beside it; known once they were drawn for the first time. */
+  hung: Sides
 }
 export type Nodes = Map<string, DiagramNode>
 
@@ -74,6 +76,7 @@ export function addNode(nodes: Nodes, id: string, v: unknown, where: string, ctx
     shape,
     rank: 0,
     past: NONE,
+    hung: NONE,
     x: 0,
     y: 0,
     w: 0,

@@ -21,7 +21,7 @@ export function readDirection(d: Obj, { err }: Context): boolean {
 const GAP = '_'
 export const isGap = ({ shape }: DiagramNode) => shape === 'gap'
 const gap = (): DiagramNode => ({
-  ...{ id: GAP, el: '', label: '', shape: 'gap', double: false, rank: 0, past: NONE },
+  ...{ id: GAP, el: '', label: '', shape: 'gap', double: false, rank: 0, past: NONE, hung: NONE },
   ...{ x: 0, y: 0, w: 104, h: 44 },
 })
 

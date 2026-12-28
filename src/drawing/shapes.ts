@@ -21,10 +21,16 @@ export interface Shapes {
   elements: Map<string, string>
   /** By the same id: the lines and paths. */
   lines: Map<string, Line>
-  /** The boxes of those that hang on a node or a frame: the drawing keeps room for them. */
-  hung: Box[]
+  /** Those that hang on a node or a frame, and want room: the drawing keeps it for them. */
+  hung: Hung[]
   /** The same shapes: each comes and goes with what it hangs on, unless a step names it. */
   followers: Follower[]
+}
+
+export interface Hung {
+  box: Box
+  /** What it hangs on. */
+  on: Anchor[]
 }
 
 export interface Follower {
@@ -57,6 +63,7 @@ const KEYS = [
   'origin',
   'on',
   'side',
+  'room',
 ]
 
 /** What motion and steps need to know about a shape with an id. */
@@ -159,7 +166,9 @@ export function drawShapes(d: Obj, canvas: Canvas, targets: Targets, anchors: An
     const hanging: Hanging = { anchors, moved: false, used: new Set() }
     const { svg, box: b } = drawShape(s, where, targets, shapes, hanging, ctx)
     ;(isObj(s) && s.under ? shapes.under : shapes.over).push(svg)
-    if (hanging.used.size && b) shapes.hung.push(b)
+    if (isObj(s) && s.room !== undefined && typeof s.room !== 'boolean')
+      ctx.err(`${where}: room is false for a shape that takes no room in the drawing`)
+    if (hanging.used.size && b && !(isObj(s) && s.room === false)) shapes.hung.push({ box: b, on: [...hanging.used] })
     if (b && canvas.width && isOutside(b, canvas))
       ctx.warn(
         `${where}${isObj(s) && s.id !== undefined ? ` (${s.id})` : ''} reaches outside the drawing (${canvas.width} x ${canvas.height}): x ${short(b.x)} to ${short(b.x + b.w)}, y ${short(b.y)} to ${short(b.y + b.h)}`,

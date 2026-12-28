@@ -66,7 +66,8 @@ function placeColumns(columns: DiagramNode[][], diagram: Diagram): void {
   // the loop of the first one stands above all the others
   const above = (n: DiagramNode, i: number, column: DiagramNode[]) => {
     if (!i) return 0
-    return (dots([n]) || dots([column[i - 1]!]) ? DOT_NODE_GAP : COLUMN_NODE_GAP) + n.past.top
+    const before = column[i - 1]!
+    return (dots([n]) || dots([before]) ? DOT_NODE_GAP : COLUMN_NODE_GAP) + n.past.top + before.past.bottom
   }
   const totals = columns.map((column) => column.reduce((sum, n, i) => sum + above(n, i, column) + n.h, 0))
   const tallest = Math.max(0, ...totals)
@@ -102,7 +103,11 @@ function placeRows(rows: DiagramNode[][], diagram: Diagram): void {
     }
     // the loops above the next row stand between the two
     const gap = dots(row) || dots(rows[r + 1] ?? []) ? DOT_GAP : ROW_GAP
-    y += height + gap + Math.max(0, ...(rows[r + 1] ?? []).map((n) => n.past.top))
+    y +=
+      height +
+      gap +
+      Math.max(0, ...(rows[r + 1] ?? []).map((n) => n.past.top)) +
+      Math.max(0, ...row.map((n) => n.past.bottom))
   })
 }
 

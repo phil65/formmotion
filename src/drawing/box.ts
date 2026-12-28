@@ -26,6 +26,14 @@ export const centreOf = (b: Box): Point => [b.x + b.w / 2, b.y + b.h / 2]
 
 export const NONE: Sides = { left: 0, right: 0, top: 0, bottom: 0 }
 
+/** On each side the larger of the two. */
+export const widest = (a: Sides, b: Sides): Sides => ({
+  left: Math.max(a.left, b.left),
+  right: Math.max(a.right, b.right),
+  top: Math.max(a.top, b.top),
+  bottom: Math.max(a.bottom, b.bottom),
+})
+
 export const grown = ({ x, y, w, h }: Box, { left, right, top, bottom }: Sides): Box => ({
   x: x - left,
   y: y - top,
