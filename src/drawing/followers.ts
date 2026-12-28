@@ -36,9 +36,16 @@ export function followEnds(timeline: Timeline, { nodes, edges }: Diagram): void 
     if (!named.has(e.el)) follow(timeline, e.el, [nodes.get(e.from)!.el, nodes.get(e.to)!.el])
 }
 
-/** A shape that hangs on nodes or frames, and that nobody named, is there when they are. Frames have their times by now. */
+/**
+ * A shape that hangs on nodes or frames is there when they are, unless a step says when it comes or goes (show, hide,
+ * draw, grow). Frames have their times by now.
+ */
 export function followAnchors(timeline: Timeline, followers: Follower[]): void {
-  const named = new Set([...timeline.seen.keys(), ...timeline.draws.keys()])
+  const named = new Set([
+    ...timeline.seen.keys(),
+    ...timeline.draws.keys(),
+    ...timeline.grows.map((grow) => grow.fader),
+  ])
   for (const { el, of } of followers) if (!named.has(el)) follow(timeline, el, of)
 }
 

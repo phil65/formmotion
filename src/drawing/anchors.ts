@@ -116,9 +116,11 @@ export function hung(s: Obj, kind: string, where: string, { anchors, moved, used
     return anchor && !moved ? anchor : undefined
   }
   /** The point a name stands for; nothing when the text is no such name, [0, 0] (with an error) when nothing has it. */
+  let names = 0
   const pointFor = (v: unknown): Point | undefined => {
     const found = typeof v === 'string' ? NAMED.exec(v.trim()) : null
     if (!found) return undefined
+    names++
     const anchor = find(found[1]!, `"${v}"`)
     if (!anchor) return [0, 0]
     const [x, y] = pointOn(anchor, found[2]!)
@@ -136,18 +138,26 @@ export function hung(s: Obj, kind: string, where: string, { anchors, moved, used
   if (s.on === undefined) return out
   delete out.on
   delete out.side
+  // a text or a group that is on something needs no place of its own
+  if (kind === 'text' || kind === 'group') out.at ??= [0, 0]
+  if (names)
+    err(
+      `${where}: with on the numbers count from "${s.on}", and a name like "api.right" is a place in the drawing; write one of the two in a shape`,
+    )
   const side = String(s.side ?? 'center')
   if (!SIDES.includes(side)) err(`${where}: side "${side}" is none of ${SIDES.join(', ')}`)
   const anchor = find(String(s.on), 'on')
-  if (!anchor || !SIDES.includes(side)) return out
+  if (!anchor || !SIDES.includes(side) || names) return out
   const by = pointOn(anchor, side)
+  // the pivot is written in the shape's own numbers too; those of a group count from the group anyway
+  if (kind !== 'group' && Array.isArray(s.origin) && s.origin.length === 2) out.origin = movedList(s.origin, 1, by)
   if (kind === 'line') out.line = movedList(out.line, 2, by)
   else if (LISTS.includes(kind)) out[kind] = movedList(out[kind], 1, by)
   else if (kind === 'poly' && Array.isArray(out.poly)) {
     const flat = out.poly.flat()
     if (flat.length % 2 === 0 && finite(flat)) out.poly = movedList(flat, flat.length / 2, by)
   } else if (kind === 'text' || kind === 'group') {
-    out.at = movedList(out.at ?? [0, 0], 1, by)
+    out.at = movedList(out.at, 1, by)
     // a text beside a node begins there, or ends there
     if (kind === 'text') out.anchor ??= side.includes('left') ? 'end' : side.includes('right') ? 'start' : 'middle'
   } else if (kind === 'path') {

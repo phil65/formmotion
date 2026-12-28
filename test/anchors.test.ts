@@ -101,6 +101,32 @@ describe('a shape on a node', () => {
       'shapes[0]: path "M0 0 to 5 5" can\'t be read, so it can\'t be moved to "api"',
     )
   })
+
+  test('a text on a name nothing has is told that, and not to write at', () => {
+    expect(drawn([{ text: 'note', on: 'apii' }]).errors).toEqual([
+      'shapes[0]: on: there is no node or group "apii"; did you mean "api"? Nodes and groups: api, db',
+    ])
+  })
+
+  test('takes on or names as points, not both in one shape', () => {
+    expect(drawn([{ line: [0, 0, 'db.left'], on: 'api', side: 'right' }]).errors).toEqual([
+      'shapes[0]: with on the numbers count from "api", and a name like "api.right" is a place in the drawing; write one of the two in a shape',
+    ])
+  })
+
+  test('turns around a pivot that counts from the same point', () => {
+    const { svg, errors } = drawn([{ rect: [0, 0, 20, 10], on: 'api', side: 'right', origin: [0, 5], id: 'arm' }], {
+      motion: [{ spin: 'arm' }],
+    })
+    expect(errors).toEqual([])
+    const api = boxOf(svg, 'api')
+    // the unseen square around the pivot has it in its middle
+    const [x, y, w, h] = /<g id="d-arm-o"><rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/
+      .exec(svg!)!
+      .slice(1)
+      .map(Number)
+    expect([x! + w! / 2, y! + h! / 2]).toEqual([api.x + api.w, api.y + api.h / 2 + 5])
+  })
 })
 
 describe('the name of a node as a point', () => {
@@ -171,6 +197,39 @@ describe('a shape that hangs on a node, in steps', () => {
     expect(opacityRule(svg, 'd-on')).toBe(true)
     // one with coordinates stays as it is
     expect(svg).toContain('<circle cx="10" cy="10"')
+  })
+
+  test('is left alone when a step grows it', () => {
+    const steps = [{ grow: 'bar', from: 'left' }, { show: 'db' }]
+    const on = drawn([{ rect: [0, 0, 40, 10], on: 'db', side: 'right', id: 'bar' }], { steps })
+    expect(on.errors).toEqual([])
+    // the same as one that stands there by its numbers
+    const db = boxOf(on.svg, 'db')
+    const by = drawn([{ rect: [db.x + db.w, db.y + db.h / 2, 40, 10], id: 'bar' }], {
+      steps,
+      size: [on.width, on.height],
+    })
+    const style = (svg: string | undefined) => /<style>.*<\/style>/s.exec(svg ?? '')![0]
+    expect(style(on.svg)).toBe(style(by.svg))
+  })
+
+  test('in a group that stands still, each comes with its own node', () => {
+    const group = [
+      { circle: [0, 0, 4], on: 'api', side: 'top' },
+      { circle: [0, 0, 4], on: 'db', side: 'top' },
+    ]
+    const { svg, errors } = drawn([{ group }], { animate: 'build' })
+    expect(errors).toEqual([])
+    expect(/<circle id="d-on"[^>]*>.*<circle id="d-on-2"/s.test(svg!)).toBe(true)
+    expect(opacityRule(svg, 'd-on') && opacityRule(svg, 'd-on-2')).toBe(true)
+    expect(svg).not.toContain('<g id="d-on')
+  })
+
+  test('in a group, one that a step names is left alone', () => {
+    const shapes = [{ group: [{ circle: [0, 0, 4], on: 'api', side: 'top', id: 'badge' }] }]
+    const { svg, errors } = drawn(shapes, { steps: [{ show: 'badge' }, { show: 'api' }] })
+    expect(errors).toEqual([])
+    expect(svg).not.toContain('d-on')
   })
 
   test('is left alone when a step names it', () => {

@@ -1,5 +1,5 @@
 /** The shapes with coordinates, drawn in the order they are written. */
-import { hangs, hung, type Anchors, type Hanging } from './anchors.js'
+import { hung, type Anchor, type Anchors, type Hanging } from './anchors.js'
 import type { Box } from './box.js'
 import type { Canvas } from './canvas.js'
 import type { Context } from './context.js'
@@ -91,7 +91,7 @@ function drawShape(
   where: string,
   targets: Targets,
   shapes: Shapes,
-  hanging: Hanging & { el?: string },
+  hanging: Hanging,
   ctx: Context,
 ): Drawn {
   const { err, paint } = ctx
@@ -106,12 +106,22 @@ function drawShape(
     return { svg: '' }
   }
   ctx.checkKeys(given, KEYS, where, kind)
-  const s = hung(given, kind, where, hanging, ctx)
+  const used = new Set<Anchor>()
+  const s = hung(given, kind, where, { ...hanging, used }, ctx)
   if (s.arrow !== undefined && kind !== 'line' && kind !== 'path')
     err(`${where}: arrow is for line and path, not for ${kind}`)
-  const el = s.id === undefined ? (hanging.el ?? '') : ctx.elId(String(s.id), partsOf(s))
+  // one that hangs on a node comes and goes with it: for that its element needs an id
+  const el = s.id !== undefined ? ctx.elId(String(s.id), partsOf(s)) : used.size ? ctx.elId('on', partsOf(s)) : ''
+  if (used.size) {
+    shapes.followers.push({
+      el,
+      of: [...used].map((anchor) => anchor.el),
+      opacity: s.opacity === undefined ? undefined : String(s.opacity),
+    })
+    for (const anchor of used) hanging.used.add(anchor)
+  }
   // what is inside a group that is moved counts from the group
-  const within = { ...hanging, el: undefined, moved: hanging.moved || given.at !== undefined || given.on !== undefined }
+  const within = { ...hanging, moved: hanging.moved || given.at !== undefined || given.on !== undefined }
   const inner = (shape: unknown, at: string) => drawShape(shape, at, targets, shapes, within, ctx)
   const place = { ...ctx, where, el, idAttr: el ? ` id="${el}"` : '', inner }
   const drawn = KINDS[kind](s, place)
@@ -145,16 +155,11 @@ export function drawShapes(d: Obj, canvas: Canvas, targets: Targets, anchors: An
   if (d.shapes !== undefined && !Array.isArray(d.shapes)) ctx.err('shapes: write a list of shapes')
   for (const [i, s] of (Array.isArray(d.shapes) ? d.shapes : []).entries()) {
     const where = `shapes[${i}]`
-    const hanging: Hanging & { el?: string } = { anchors, moved: false, used: new Set() }
-    // one that hangs on a node comes and goes with it: for that its element needs an id
-    if (isObj(s) && s.id === undefined && hangs(s)) hanging.el = ctx.elId('on', partsOf(s))
-    const { svg, box: b, el } = drawShape(s, where, targets, shapes, hanging, ctx)
+    // what it hangs on, and what is inside it
+    const hanging: Hanging = { anchors, moved: false, used: new Set() }
+    const { svg, box: b } = drawShape(s, where, targets, shapes, hanging, ctx)
     ;(isObj(s) && s.under ? shapes.under : shapes.over).push(svg)
-    if (hanging.used.size) {
-      if (b) shapes.hung.push(b)
-      const opacity = isObj(s) && s.opacity !== undefined ? String(s.opacity) : undefined
-      if (el) shapes.followers.push({ el, of: [...hanging.used].map((anchor) => anchor.el), opacity })
-    }
+    if (hanging.used.size && b) shapes.hung.push(b)
     if (b && canvas.width && isOutside(b, canvas))
       ctx.warn(
         `${where}${isObj(s) && s.id !== undefined ? ` (${s.id})` : ''} reaches outside the drawing (${canvas.width} x ${canvas.height}): x ${short(b.x)} to ${short(b.x + b.w)}, y ${short(b.y)} to ${short(b.y + b.h)}`,
