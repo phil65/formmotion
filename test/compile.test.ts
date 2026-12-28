@@ -77,3 +77,17 @@ describe('names that every object has', () => {
       expect(compile(drawing).svg).not.toContain('native code')
   })
 })
+
+describe('size', () => {
+  test.each(['big', 900, [900], [900, 0], ['wide', 400]])('size: %p is an error, with nodes and without', (size) => {
+    const said = ['size: write it as [width, height] in px, like size: [900, 480]']
+    expect(compile({ ...diagram, size }).errors).toEqual(said)
+    expect(compile({ version: 0, shapes: [], size }).errors).toEqual(said)
+  })
+
+  test('without nodes it has to be there', () => {
+    expect(compile({ version: 0, shapes: [] }).errors).toEqual([
+      'without nodes the drawing needs "size: [width, height]"',
+    ])
+  })
+})

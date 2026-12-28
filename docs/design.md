@@ -125,6 +125,7 @@ Each is to be fixed with a test, one at a time; a fix changes snapshots, so look
 | An empty entry in `ranks` gave `NaN` coordinates without an error | fixed: it is an error |
 | `loop: 0` gave `NaN%` keyframes and no error | fixed: anything but seconds above 0, true or false is an error |
 | A `motion` entry with an inherited name as its verb (`{toString: …}`) was accepted, or threw | fixed: only own keys count, in `motion`, in `set` and among the colours; an unknown verb is named |
+| `size: big` was ignored silently when there are nodes | fixed: everything but two numbers above 0 is an error |
 
 Found while the compiler was split (tried on the original, not fixed):
 
@@ -136,7 +137,6 @@ Found while the compiler was split (tried on the original, not fixed):
 - `draw` twice on one thing: only the last counts. `draw` plus `dash` on one path: two dash rules that do not fit.
 - A second edge between the same two nodes is dropped with its label, without a message.
 - `blink` or `flash` on something that `show` or `hide` also controls: both animate opacity, the later one wins.
-- `size: big` is ignored silently when there are nodes.
 
 ## Steps
 

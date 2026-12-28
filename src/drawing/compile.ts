@@ -1,5 +1,5 @@
 /** From the data of a drawing to one animated SVG (CSS and SMIL, no script). */
-import { placeOnCanvas } from './canvas.js'
+import { placeOnCanvas, readSize } from './canvas.js'
 import { idMaker, type Context } from './context.js'
 import { readEdges } from './edges.js'
 import { readGroups } from './groups.js'
@@ -64,9 +64,10 @@ export function compile(d: unknown): Result {
   const nodes = readNodes(d, ctx)
   const edges = readEdges(d, nodes, ctx)
   const diagram: Diagram = { nodes, edges, across: readDirection(d, ctx) }
-  layOut(d, rankNodes(d, diagram, ctx), diagram)
+  const size = readSize(d, ctx)
+  layOut(d, size, rankNodes(d, diagram, ctx), diagram)
   const frames = readGroups(d, nodes, ctx)
-  const canvas = placeOnCanvas(d, nodes, frames, ctx)
+  const canvas = placeOnCanvas(d, size, nodes, frames, ctx)
   const wires = drawWires(diagram)
 
   const targets = diagramTargets(nodes, frames, ctx.paint)

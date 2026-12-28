@@ -1,4 +1,5 @@
 /** Where the nodes go. Each function writes into the boxes of the nodes it is given. */
+import type { Canvas } from './canvas.js'
 import { hasCaptions, hasTitle, type Obj } from './input.js'
 import type { DiagramNode, Nodes } from './nodes.js'
 import type { Diagram } from './ranks.js'
@@ -85,14 +86,15 @@ function stretch(nodes: DiagramNode[], pos: 'x' | 'y', ext: 'w' | 'h', room: num
   for (const n of nodes) n[pos] = start + (n[pos] - start) * k
 }
 
-export function layOut(d: Obj, ranks: DiagramNode[][], diagram: Diagram): void {
+/** `size` is what the drawing is asked to fill. */
+export function layOut(d: Obj, size: Canvas | undefined, ranks: DiagramNode[][], diagram: Diagram): void {
   const { nodes, across } = diagram
   sizeNodes(nodes)
   if (across) placeColumns(ranks, diagram)
   else placeRows(ranks)
-  if (!Array.isArray(d.size) || nodes.size <= 1) return
+  if (!size || nodes.size <= 1) return
   const all = [...nodes.values()]
-  stretch(all, 'x', 'w', Number(d.size[0]) - 2 * PAD, across ? 1.9 : 1.6)
-  const height = Number(d.size[1]) - 2 * PAD - (hasTitle(d) ? 56 : 0) - (hasCaptions(d) ? 36 : 0)
+  stretch(all, 'x', 'w', size.width - 2 * PAD, across ? 1.9 : 1.6)
+  const height = size.height - 2 * PAD - (hasTitle(d) ? 56 : 0) - (hasCaptions(d) ? 36 : 0)
   stretch(all, 'y', 'h', height, across ? 1.6 : 1.9)
 }
