@@ -22,6 +22,20 @@ export function nearest(name: string, known: string[]): string | undefined {
   return best && best[1] <= Math.floor(Math.max(name.length, best[0].length) / 3) ? best[0] : undefined
 }
 
+const withoutDigits = (name: string) => name.replace(/\d+/g, '#')
+
+/**
+ * The known name that this one is most likely a slip of: one letter away, and not only another number. Stricter than
+ * `nearest`, for names that may well be right ("Connecting" and "Reconnecting", "node 1" and "node 2").
+ */
+export const slipOf = (name: string, known: string[]): string | undefined =>
+  known.find(
+    (k) =>
+      withoutDigits(k) !== withoutDigits(name) &&
+      distance(name.toLowerCase(), k.toLowerCase()) <= 1 &&
+      nearest(name, [k]) !== undefined,
+  )
+
 export function didYouMean(name: string, known: string[]): string {
   const hint = nearest(name, known)
   return hint ? `; did you mean "${hint}"?` : ''

@@ -119,7 +119,7 @@ Each is to be fixed with a test, one at a time; a fix changes snapshots, so look
 | `hide` leaves things missing at the start of the next loop | `play-steps.ts`: `playSeen` |
 | The printed duration ignores `motion` (0 without steps) | `compile.ts`: `seconds` |
 | `size` is only a minimum | `canvas.ts`: `canvasAround` |
-| Look-alike node ids warn falsely ("Connecting" / "Reconnecting") | `edges.ts`: `needNode`; threshold in `nearest.ts` |
+| Look-alike node ids warned falsely ("Connecting" / "Reconnecting") | fixed: only a slip of one letter warns, and not another number ("node 1", "node 2") |
 | An error thrown by a kind was reported as the writer's line | fixed: `KindError` names the kind |
 | The same `say` three times in a row disappeared after the second | fixed |
 | An empty entry in `ranks` gave `NaN` coordinates without an error | fixed: it is an error |

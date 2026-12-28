@@ -1,7 +1,7 @@
 /** The edges of a diagram, as they are written. A node that only an edge names is made here. */
 import type { Context } from './context.js'
 import { isObj, type Obj } from './input.js'
-import { nearest } from './nearest.js'
+import { slipOf } from './nearest.js'
 import { addNode, type Nodes } from './nodes.js'
 import { parseSpec } from './specs.js'
 
@@ -63,9 +63,8 @@ export function readEdges(d: Obj, nodes: Nodes, ctx: Context): Edges {
   const declared = d.nodes !== undefined
   const needNode = (id: string, where: string) => {
     if (nodes.has(id)) return
-    const hint = nearest(id, [...nodes.keys()])
-    if (hint && declared)
-      ctx.warn(`${where}: "${id}" is not in nodes and got a node of its own; did you mean "${hint}"?`)
+    const hint = declared ? slipOf(id, [...nodes.keys()]) : undefined
+    if (hint) ctx.warn(`${where}: "${id}" is not in nodes and got a node of its own; did you mean "${hint}"?`)
     addNode(nodes, id, undefined, where, ctx)
   }
   if (d.edges !== undefined && !Array.isArray(d.edges)) ctx.err('edges: write a list, one "a > b" per line')

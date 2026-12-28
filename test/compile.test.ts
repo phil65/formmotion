@@ -111,3 +111,22 @@ describe('a second edge between the same two nodes', () => {
     expect(said(['a > b > c', 'a > b > d', 'b > a: back'])).toEqual([])
   })
 })
+
+describe('an id that is not in nodes', () => {
+  const warned = (nodes: string[], edges: string[]) =>
+    compile({ version: 0, nodes: Object.fromEntries(nodes.map((id) => [id, null])), edges }).warnings
+
+  test('is told when it is one letter away from a node', () => {
+    expect(warned(['web', 'server'], ['web > sevrer'])).toEqual([
+      'edges[0]: "sevrer" is not in nodes and got a node of its own; did you mean "server"?',
+    ])
+    expect(warned(['api'], ['api > db', 'aip > db'])).toHaveLength(1)
+    expect(warned(['api'], ['API > db'])).toHaveLength(1)
+  })
+
+  test('is a node like any other when the two only look alike', () => {
+    expect(warned(['Connecting'], ['Connecting > Reconnecting'])).toEqual([])
+    expect(warned(['Encoder'], ['Encoder > Decoder'])).toEqual([])
+    expect(warned(['node 1'], ['node 1 > node 2 > node 11'])).toEqual([])
+  })
+})
