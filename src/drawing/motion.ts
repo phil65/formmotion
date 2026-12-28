@@ -1,0 +1,76 @@
+/** `motion`: what moves all the time, each entry in rounds of its own. */
+import { isObj, type Obj } from './input.js'
+import { VERBS, type Turn } from './motion-verbs.js'
+import { dotSvg, type Stage } from './sheet.js'
+import { isSpec, parseSpec } from './specs.js'
+import { wireEl } from './targets.js'
+import { short } from './text.js'
+
+/** What can stand next to each verb, and how long a round of it takes. */
+const AMBIENT: Record<string, { keys: string[]; dur: number }> = {
+  flow: { dur: 1.6, keys: ['dur', 'dots', 'r', 'color', 'reverse', 'delay'] },
+  glow: { dur: 3, keys: ['dur', 'color'] },
+  pulse: { dur: 2, keys: ['dur', 'scale', 'stagger', 'delay', 'ease'] },
+  blink: { dur: 2, keys: ['dur', 'to', 'stagger', 'delay', 'ease'] },
+  flash: { dur: 1.2, keys: ['dur', 'low', 'decay', 'stagger', 'delay'] },
+  spin: { dur: 6, keys: ['dur', 'reverse', 'delay'] },
+  move: { dur: 4, keys: ['by', 'dur', 'yoyo', 'stagger', 'delay', 'ease'] },
+  dash: { dur: 0.8, keys: ['dur', 'reverse'] },
+  anim: { dur: 2, keys: ['prop', 'values', 'times', 'dur', 'ease', 'alternate', 'once', 'stagger', 'delay'] },
+}
+
+/** The rest of a division, also of a negative number: from 0 to below `round`. */
+const within = (seconds: number, round: number) => ((seconds % round) + round) % round
+
+/** Dots along edges, or along a path or line with an id. */
+function playFlow(m: Obj, where: string, dur: number, stage: Stage): void {
+  const { err, num, paint, find, sheet } = stage
+  const spec = String(m.flow)
+  const count = Math.max(1, Math.round(num(m.dots, 1, where)))
+  const run = (pathEl: string, phase: number, reverse: boolean) => {
+    for (let j = 0; j < count; j++) {
+      const start = within((phase + j / count) * dur + num(m.delay, 0, where), dur)
+      const backwards = reverse !== !!m.reverse ? ' keyPoints="1;0" keyTimes="0;1" calcMode="linear"' : ''
+      const motion = `dur="${short(dur)}s" begin="${short(start - dur)}s" repeatCount="indefinite"${backwards}`
+      sheet.dots.push(dotSvg({ pathEl, r: num(m.r, 3.5, where), motion, color: m.color }, paint))
+    }
+  }
+  if (isSpec(spec)) {
+    for (const hop of parseSpec(spec, where, stage))
+      hop.forEach((h, j) => {
+        const found = find.edge(h, where)
+        if (found) run(wireEl(found.edge), j / hop.length, found.reverse)
+      })
+    return
+  }
+  find.pick(m.flow, where).forEach((x, j, all) => {
+    if (x.pathEl) run(x.pathEl, j / all.length, false)
+    else err(`${where}: flow runs along edges ("a > b") or along a path or line with an id`)
+  })
+}
+
+function playEntry(m: unknown, where: string, stage: Stage): void {
+  const { err, num, find } = stage
+  const verbs = isObj(m) ? Object.keys(m).filter((key) => key in AMBIENT) : []
+  if (!isObj(m) || verbs.length !== 1)
+    return err(`${where}: an entry has exactly one of ${Object.keys(AMBIENT).join(', ')}, like {pulse: hub, dur: 2}`)
+  const verb = verbs[0]!
+  const known = AMBIENT[verb]!
+  stage.checkKeys(m, known.keys, `${where} (${verb})`, verb)
+  const dur = num(m.dur, known.dur, where)
+  if (dur <= 0) return err(`${where}: dur is seconds, more than 0`)
+  const stagger = num(m.stagger, 0, where)
+  if (verb === 'flow') return playFlow(m, where, dur, stage)
+  find.pick(m[verb], where).forEach((x, j) => {
+    const offset = j * stagger
+    const start = within(num(m.delay, 0, where) + offset, dur)
+    const turn: Turn = { m, where, dur, offset, delay: `${short(start < 1e-9 ? 0 : start - dur)}s` }
+    VERBS.get(verb)?.(x, turn, stage)
+  })
+}
+
+export function playMotion(d: Obj, stage: Stage): void {
+  if (d.motion !== undefined && !Array.isArray(d.motion))
+    stage.err('motion: write a list; each entry is a map like {pulse: hub}')
+  for (const [i, m] of (Array.isArray(d.motion) ? d.motion : []).entries()) playEntry(m, `motion[${i}]`, stage)
+}

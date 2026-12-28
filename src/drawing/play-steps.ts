@@ -1,0 +1,167 @@
+/** Turns the timeline of the steps into animations, all on one clock. */
+import type { Canvas } from './canvas.js'
+import { clockFor, FADE, timing, track, type Clock } from './clock.js'
+import type { Frame } from './groups.js'
+import type { Obj } from './input.js'
+import type { Diagram } from './ranks.js'
+import { dotSvg, type Sheet, type Stage } from './sheet.js'
+import { wireEl } from './targets.js'
+import { esc, short } from './text.js'
+import type { Paint } from './theme.js'
+import { appear, isMove, settingKey, type Grow, type Say, type Timeline } from './timeline.js'
+
+/** An edge nobody named comes with its ends, a frame with what is inside. */
+function showWithNodes(timeline: Timeline, { nodes, edges }: Diagram, frames: Frame[]): void {
+  const { seen, firstShown, draws } = timeline
+  const shownAt = (els: string[]) => els.flatMap((el) => firstShown.get(el) ?? [])
+  for (const e of edges.values()) {
+    if (seen.has(e.el) || draws.has(e.el)) continue
+    const times = shownAt([nodes.get(e.from)!.el, nodes.get(e.to)!.el])
+    if (times.length) appear(timeline, e.el, Math.max(...times) + 0.15)
+  }
+  for (const frame of frames) {
+    if (seen.has(frame.el)) continue
+    const times = shownAt(frame.of.map((n) => n.el))
+    if (times.length) appear(timeline, frame.el, Math.min(...times))
+  }
+}
+
+/** A line draws itself as one dash that slides in; a dashed one can only fade in. */
+function playDraws(timeline: Timeline, clock: Clock, sheet: Sheet): void {
+  for (const [el, { target, at, dur, ease }] of timeline.draws) {
+    if (target.dashed) {
+      appear(timeline, el, at, dur)
+      continue
+    }
+    const path = target.pathEl!
+    appear(timeline, el, at, 0.02)
+    sheet.unitPaths.add(path)
+    const slide = track('stroke-dashoffset', '1', [{ at, value: '0', ramp: dur, ease }], clock)
+    sheet.play(path, slide, timing(clock), 'stroke-dasharray:1')
+    if (target.kind !== 'edge') continue
+    const head = track('opacity', '0', [{ at: at + dur - 0.12, value: '1', ramp: 0.15 }], clock)
+    sheet.play(`${el}h`, head, timing(clock))
+  }
+}
+
+/** What moved or grew fades out at the end of a loop and is back in place when the next one starts. */
+function playReturns({ moved, grows, seen, settings }: Timeline, clock: Clock, sheet: Sheet): void {
+  if (!clock.loop) return
+  const { total } = clock
+  const [here, gone] = [short((0.3 / total) * 100), short(((total - FADE) / total) * 100)]
+  for (const el of new Set([...moved, ...grows.map((g) => g.fader)]))
+    if (!seen.has(el) && !settings.has(settingKey(el, 'opacity')))
+      sheet.play(el, `0%{opacity:0}${here}%,${gone}%{opacity:1}100%{opacity:0}`, timing(clock, 'linear'))
+}
+
+function playSeen({ seen }: Timeline, clock: Clock, sheet: Sheet): void {
+  for (const [el, changes] of seen) {
+    const sorted = [...changes].sort((a, b) => a.at - b.at)
+    const [first, last] = [sorted[0]!.value, sorted.at(-1)!.value]
+    // there from the start and hidden at the end: it comes back at the start of the next round, not before
+    const keyframes =
+      clock.loop && first === '0' && last === '0'
+        ? track('opacity', '0', [{ at: 0, value: '1', ramp: 0.3 }, ...sorted], clock, true)
+        : track('opacity', first === '1' ? '0' : '1', sorted, clock)
+    sheet.play(el, keyframes, timing(clock))
+  }
+}
+
+/** The borders of the nodes with `mark` and `done`. */
+function playBorders({ marks, done }: Timeline, clock: Clock, sheet: Sheet, paint: Paint): void {
+  for (const el of new Set([...marks.keys(), ...done.keys()])) {
+    const spans = marks.get(el) ?? []
+    const doneAt = done.get(el) ?? Infinity
+    const colorAt = (time: number) =>
+      paint(spans.some(([a, b]) => time >= a && time < b) ? 'accent' : time >= doneAt ? 'green' : 'line')
+    const cuts = [...new Set([...spans.flat(), doneAt].filter(Number.isFinite))].sort((a, b) => a - b)
+    const changes = cuts.map((at) => ({ at, value: colorAt(at + 1e-6), ramp: 0.2 }))
+    sheet.play(el, track('stroke', paint('line'), changes, clock), timing(clock))
+  }
+}
+
+/** The scale it grows from, and the side that stays where it is. */
+function growthFrom(side: string): { scale: string; origin: string } {
+  if (side === 'center') return { scale: '0', origin: 'center' }
+  if (side === 'left' || side === 'right') return { scale: '0 1', origin: `${side} center` }
+  return { scale: '1 0', origin: `center ${side}` }
+}
+
+function playGrow({ el, from, at, dur, ease }: Grow, clock: Clock, sheet: Sheet): void {
+  const { scale, origin } = growthFrom(from)
+  const keyframes = track('scale', scale, [{ at, value: '1', ramp: dur, ease }], clock, true)
+  sheet.play(el, keyframes, timing(clock), `transform-origin:${origin}`)
+}
+
+function playFlows({ flows }: Timeline, clock: Clock, { find, sheet, paint }: Stage): void {
+  const { total, loop } = clock
+  const part = (time: number) => Math.round((time / total) * 1000) / 1000
+  let count = 0
+  for (const { hops, from, until, where } of flows)
+    for (const hop of hops) {
+      const found = find.edge(hop, where)
+      if (!found) continue
+      const id = `d-dot${++count}`
+      const rounds = loop ? 'repeatCount="indefinite"' : 'fill="freeze"'
+      const points = found.reverse ? '1;1;0;0' : '0;0;1;1'
+      const motion = `dur="${short(total)}s" ${rounds} calcMode="linear" keyTimes="0;${part(from)};${part(until)};1" keyPoints="${points}"`
+      sheet.dots.push(dotSvg({ pathEl: wireEl(found.edge), r: 4, motion, id }, paint))
+      const changes = [
+        { at: from, value: '1', ramp: 0.05 },
+        { at: until - 0.08, value: '0', ramp: 0.08 },
+      ]
+      sheet.play(id, track('opacity', '0', changes, clock), timing(clock, 'linear'))
+    }
+}
+
+/** The captions in the order of time, each until the next one; the same text twice in a row goes on. */
+function spokenLines(says: Say[], { total, loop }: Clock): Say[] {
+  const lines = [...says].sort((a, b) => a.from - b.from)
+  lines.forEach((line, i) => (line.until = lines[i + 1]?.from ?? (loop ? total - FADE : total)))
+  return lines.filter((line, i) => {
+    const before = lines[i - 1]
+    if (line.text === '') return false
+    if (before?.text !== line.text) return true
+    before.until = line.until
+    return false
+  })
+}
+
+function playCaptions({ says }: Timeline, clock: Clock, { width, height }: Canvas, sheet: Sheet): void {
+  spokenLines(says, clock).forEach(({ text, from, until }, i) => {
+    const id = `d-say${i}`
+    sheet.captions.push(
+      `<text id="${id}" class="cap" x="${short(width / 2)}" y="${short(height - 22)}">${esc(text)}</text>`,
+    )
+    const goes = clock.loop || until < clock.total
+    const changes = [
+      { at: from, value: '1', ramp: 0.25 },
+      ...(goes ? [{ at: until - 0.25, value: '0', ramp: 0.25 }] : []),
+    ]
+    sheet.play(id, track('opacity', '0', changes, clock), timing(clock, 'linear'))
+  })
+}
+
+/** Plays the steps; gives the seconds of one round. */
+export function playSteps(
+  d: Obj,
+  timeline: Timeline,
+  diagram: Diagram,
+  frames: Frame[],
+  canvas: Canvas,
+  stage: Stage,
+): number {
+  const { sheet, paint } = stage
+  const clock = clockFor(d, timeline.last, stage)
+  showWithNodes(timeline, diagram, frames)
+  playDraws(timeline, clock, sheet)
+  playReturns(timeline, clock, sheet)
+  playSeen(timeline, clock, sheet)
+  playBorders(timeline, clock, sheet, paint)
+  for (const grow of timeline.grows) playGrow(grow, clock, sheet)
+  for (const { el, prop, initial, changes } of timeline.settings.values())
+    sheet.play(el, track(prop, initial, changes, clock, isMove(prop)), timing(clock))
+  playFlows(timeline, clock, stage)
+  playCaptions(timeline, clock, canvas, sheet)
+  return clock.total
+}

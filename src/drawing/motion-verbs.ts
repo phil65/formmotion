@@ -1,0 +1,100 @@
+/** One function per verb of `motion` that is about single things; `flow` runs along edges and is in `motion.ts`. */
+import { centreOf } from './box.js'
+import type { Obj } from './input.js'
+import { movable, type Stage } from './sheet.js'
+import type { Target } from './targets.js'
+import { short } from './text.js'
+
+/** One entry of `motion`, for one of the things it names. */
+export interface Turn {
+  /** The entry as it is written. */
+  m: Obj
+  where: string
+  /** Seconds per round. */
+  dur: number
+  /** How far this one is behind the first. */
+  offset: number
+  /** The delay that makes its rounds be under way at the start: never above 0. */
+  delay: string
+}
+type Verb = (x: Target, turn: Turn, stage: Stage) => void
+
+const easeOf = (m: Obj) => m.ease ?? 'ease-in-out'
+
+const glow: Verb = (x, { m, where, dur }, { err, paint, sheet }) => {
+  if (!x.box) return err(`${where}: glow needs a node or a rect, circle or ellipse`)
+  const gradient = sheet.gradient(paint(m.color ?? 'accent'))
+  const id = `d-halo${sheet.halos.length}`
+  const [cx, cy] = centreOf(x.box)
+  sheet.halos.push(
+    `<ellipse id="${id}" cx="${short(cx)}" cy="${short(cy)}" rx="${short(x.box.w / 2 + 34)}" ry="${short(x.box.h / 2 + 34)}" fill="url(#${gradient})"/>`,
+  )
+  sheet.play(id, '0%,100%{opacity:.35}50%{opacity:1}', `${short(dur)}s ease-in-out infinite`)
+}
+
+const pulse: Verb = (x, { m, where, dur, delay }, { num, sheet }) =>
+  sheet.play(
+    movable(x),
+    `0%,100%{scale:1}50%{scale:${num(m.scale, 1.06, where)}}`,
+    `${short(dur)}s ${easeOf(m)} ${delay} infinite`,
+  )
+
+const blink: Verb = (x, { m, where, dur, delay }, { num, sheet }) =>
+  sheet.play(
+    x.el,
+    `0%,100%{opacity:1}50%{opacity:${num(m.to, 0.3, where)}}`,
+    `${short(dur)}s ${easeOf(m)} ${delay} infinite`,
+  )
+
+const flash: Verb = (x, { m, where, dur, delay }, { num, sheet }) => {
+  const low = num(m.low, 0.25, where)
+  const decay = Math.min(95, Math.max(5, (num(m.decay, dur / 2, where) / dur) * 100))
+  sheet.play(x.el, `0%{opacity:1}${short(decay)}%,100%{opacity:${low}}`, `${short(dur)}s ease-out ${delay} infinite`)
+}
+
+const spin: Verb = (x, { m, dur, delay }, { sheet }) =>
+  sheet.play(movable(x), `to{rotate:${m.reverse ? -360 : 360}deg}`, `${short(dur)}s linear ${delay} infinite`)
+
+const move: Verb = (x, { m, where, dur, delay }, { nums, sheet }) => {
+  const by = nums(m.by, 2, where, 'move: id, by: [dx, dy]')
+  if (!by) return
+  const there = `{translate:${short(by[0]!)}px ${short(by[1]!)}px}`
+  const [keyframes, ease] = m.yoyo
+    ? [`0%,100%{translate:0 0}50%${there}`, easeOf(m)]
+    : [`from{translate:0 0}to${there}`, m.ease ?? 'linear']
+  sheet.play(movable(x), keyframes, `${short(dur)}s ${ease} ${delay} infinite`)
+}
+
+const dash: Verb = (x, { m, where, dur }, { err, sheet }) => {
+  if (!x.pathEl) return err(`${where}: dash runs along edges or along a path or line with an id`)
+  sheet.play(
+    x.pathEl,
+    `to{stroke-dashoffset:${m.reverse ? 11 : -11}}`,
+    `${short(dur)}s linear infinite`,
+    'stroke-dasharray:5 6',
+  )
+}
+
+/** Numbers get the unit their property needs: degrees for `rotate`, pixels for `translate`. */
+function withUnit(prop: string, v: unknown): unknown {
+  if (Array.isArray(v)) return v.map((x) => (typeof x === 'number' && prop === 'translate' ? `${x}px` : x)).join(' ')
+  return typeof v === 'number' && prop === 'rotate' ? `${v}deg` : v
+}
+
+const anim: Verb = (x, { m, where, dur, offset, delay }, { err, num, sheet }) => {
+  const { prop } = m
+  const values: unknown[] = Array.isArray(m.values) ? m.values : []
+  if (typeof prop !== 'string' || values.length < 2)
+    return err(`${where}: write it as {anim: id, prop: opacity, values: [0, 1, 0], dur: 2}`)
+  const times: number[] = Array.isArray(m.times) ? m.times.map(Number) : values.map((_, k) => k / (values.length - 1))
+  if (times.length !== values.length)
+    return err(`${where}: times needs as many entries as values (${values.length}), from 0 to 1`)
+  const start = m.once ? `${short(num(m.delay, 0, where) + offset)}s` : delay
+  sheet.play(
+    ['translate', 'scale', 'rotate'].includes(prop) ? movable(x) : x.el,
+    values.map((v, k) => `${short(times[k]! * 100)}%{${prop}:${withUnit(prop, v)}}`).join(''),
+    `${short(dur)}s ${m.ease ?? 'linear'} ${start} ${m.once ? '1 both' : 'infinite'}${m.alternate ? ' alternate' : ''}`,
+  )
+}
+
+export const VERBS = new Map<string, Verb>(Object.entries({ glow, pulse, blink, flash, spin, move, dash, anim }))
