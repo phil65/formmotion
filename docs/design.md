@@ -69,11 +69,12 @@ dashed line that draws itself has no standard recipe (four files, four workaroun
 - Benchmarks and evals go on, **a little at a time**, not many series at once.
 - The kinds should come from patterns in what agents write when nothing is provided.
 
-## Open, the owner decides
+## Decided by the owner (2026-12-29)
 
-- First target. My recommendation, not confirmed: graphics for READMEs and docs (animated SVG) first; video stays with
-  contexter's HyperFrames files (`.anim.html`) for now.
-- Blind judging of the 33 clips: asked, not answered. The material is ready (see "Evals").
+- First target: complex SVGs, animated and in several layers (illustrations, banners, stories in phases), the aim the
+  project began with. Diagrams and the kinds stay what they are; what is built next is judged by that target.
+- No blind judging of the 33 clips: the owner looks at them live some time.
+- Publishing on npm waits.
 
 ## What is built (2026-12-28)
 
