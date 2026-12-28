@@ -2,6 +2,7 @@
 import { grown, NONE, type Box, type Sides } from './box.js'
 import type { Context } from './context.js'
 import { isObj, type Obj } from './input.js'
+import { softOf } from './looks.js'
 import { didYouMean } from './nearest.js'
 import { tinted } from './theme.js'
 
@@ -16,6 +17,8 @@ export interface DiagramNode extends Box {
   fill?: unknown
   /** A second outline inside the first. */
   double: boolean
+  /** A shadow below it: true, or how soft it is in px. */
+  shadow?: unknown
   shape: string
   rank: number
   /** How far its loop and what hangs on it reach past it. */
@@ -25,7 +28,7 @@ export interface DiagramNode extends Box {
 }
 export type Nodes = Map<string, DiagramNode>
 
-const KEYS = ['label', 'sub', 'color', 'fill', 'border', 'shape']
+const KEYS = ['label', 'sub', 'color', 'fill', 'border', 'shape', 'shadow']
 const SHAPES = ['box', 'pill', 'circle', 'dot']
 /** The side of a dot: a small filled circle without a label. */
 export const DOT = 14
@@ -59,8 +62,9 @@ export function addNode(nodes: Nodes, id: string, v: unknown, where: string, ctx
   if (!SHAPES.includes(shape)) ctx.err(`${where}: shape "${shape}" is none of ${SHAPES.join(', ')}`)
   if (o.border !== undefined && o.border !== 'double')
     ctx.err(`${where}: border "${o.border}" is not known; there is border: double, a second outline inside the first`)
+  softOf({ shadow: o.shadow }, where, ctx.err)
   if (shape === 'dot')
-    for (const key of ['label', 'sub', 'border'])
+    for (const key of ['label', 'sub', 'border', 'shadow'])
       if (o[key] !== undefined)
         ctx.err(
           `${where}: a dot is a small filled circle and has no ${key}; write an edge to it with a label, or another shape`,
@@ -73,6 +77,7 @@ export function addNode(nodes: Nodes, id: string, v: unknown, where: string, ctx
     color: o.color,
     fill: o.fill,
     double: o.border === 'double',
+    shadow: o.shadow,
     shape,
     rank: 0,
     past: NONE,

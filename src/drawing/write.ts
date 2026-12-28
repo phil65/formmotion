@@ -4,6 +4,7 @@ import type { Canvas } from './canvas.js'
 import { NAME, type Frame } from './groups.js'
 import { hasCaptions, hasTitle, type Obj } from './input.js'
 import { PAD } from './layout.js'
+import { CARD_RADIUS, softOf, type Looks } from './looks.js'
 import { nodeColours, type DiagramNode } from './nodes.js'
 import type { Diagram } from './ranks.js'
 import type { Shapes } from './shapes.js'
@@ -24,19 +25,21 @@ export interface Drawing {
   wires: Wire[]
   shapes: Shapes
   sheet: Sheet
+  looks: Looks
 }
 
-/** The gradients of the halos, and the masks of dashed lines that draw themselves. */
-function defsSvg({ gradients, reveals }: Sheet): string {
+/** The gradients of the halos, the masks of dashed lines that draw themselves, and what the looks of shapes need. */
+function defsSvg({ gradients, reveals }: Sheet, looks: Looks): string {
   const all = [...gradients].map(
     ([color, id]) =>
       `<radialGradient id="${id}"><stop offset="0" stop-color="${esc(color)}" stop-opacity=".45"/><stop offset="1" stop-color="${esc(color)}" stop-opacity="0"/></radialGradient>`,
   )
-  return `<defs>${all.join('')}${reveals.masks.join('')}</defs>`
+  return `<defs>${all.join('')}${reveals.masks.join('')}${looks.written().join('')}</defs>`
 }
 
-const cardSvg = ({ width, height }: Canvas, paint: Paint) =>
-  `<rect x=".5" y=".5" width="${width - 1}" height="${height - 1}" rx="14" style="fill:${paint('bg')};stroke:${paint('border')}"/>`
+/** The card: `background` is its fill, where that is more than one colour. */
+const cardSvg = ({ width, height }: Canvas, paint: Paint, background: unknown) =>
+  `<rect x=".5" y=".5" width="${width - 1}" height="${height - 1}" rx="${CARD_RADIUS}" style="fill:${paint(typeof background === 'object' && background !== null ? background : 'bg')};stroke:${paint('border')}"/>`
 
 function frameSvg({ el, label, box, right }: Frame) {
   const name = right
@@ -98,7 +101,7 @@ function nodeSvg(n: DiagramNode, paint: Paint): string {
   return `<g id="${n.el}" class="n">${outlineSvg(n, paint)}<text x="${short(cx)}" y="${short(cy + (n.sub ? -3 : 5))}">${esc(n.label)}</text>${sub}</g>`
 }
 
-export function writeSvg(d: Obj, { theme, canvas, diagram, frames, wires, shapes, sheet }: Drawing): string {
+export function writeSvg(d: Obj, { theme, canvas, diagram, frames, wires, shapes, sheet, looks }: Drawing): string {
   const { paint } = theme
   const { nodes, edges } = diagram
   const { width, height } = canvas
@@ -120,11 +123,18 @@ export function writeSvg(d: Obj, { theme, canvas, diagram, frames, wires, shapes
       wrapped,
     )
   }
+  // before the CSS and the defs are written: both hold what the looks need
+  const card = theme.auto ? [] : [cardSvg(canvas, paint, d.background)]
+  for (const n of nodes.values()) {
+    const soft = softOf({ shadow: n.shadow }, `nodes.${n.id}`, () => {})
+    if (soft) looks.soften(`${n.el}r`, soft, n)
+  }
+  const defs = sheet.gradients.size || sheet.reveals.masks.length || looks.written().length
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(d.title ?? 'drawing')}">`,
-    `<style>${cssOf(parts, sheet, shapes.origins, theme)}</style>`,
-    ...(sheet.gradients.size || sheet.reveals.masks.length ? [defsSvg(sheet)] : []),
-    ...(theme.auto ? [] : [cardSvg(canvas, paint)]),
+    `<style>${cssOf(parts, sheet, shapes.origins, theme)}${looks.rules.join('')}</style>`,
+    ...(defs ? [defsSvg(sheet, looks)] : []),
+    ...card,
     ...(title ? [`<text class="t" x="${PAD}" y="${PAD + 20}">${esc(d.title)}</text>`] : []),
     ...shapes.under.map(finished),
     ...sheet.halos,

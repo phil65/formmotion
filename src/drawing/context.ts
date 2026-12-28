@@ -1,5 +1,6 @@
 /** What every stage gets: the messages, the colours and the ids of one call of `compile`. */
 import { isObj, type Obj } from './input.js'
+import type { Looks } from './looks.js'
 import type { Messages } from './messages.js'
 import type { Paint } from './theme.js'
 
@@ -10,8 +11,10 @@ import type { Paint } from './theme.js'
 export type IdMaker = (hint: string, parts?: string[]) => string
 
 export interface Context extends Messages {
+  /** A colour as CSS, also one that runs into another. */
   paint: Paint
   elId: IdMaker
+  looks: Looks
 }
 
 /** The ids in raw SVG: they stay as they are, somebody may refer to them. */

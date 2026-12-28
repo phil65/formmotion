@@ -19,6 +19,16 @@ export interface Grow {
   dur: number
   ease?: string
 }
+/** Something that is uncovered from one side. */
+export interface Wipe {
+  el: string
+  /** The same element: the one that fades out at the end. */
+  fader: string
+  from: string
+  at: number
+  dur: number
+  ease?: string
+}
 /** One property of one element, changed by `move` and `set`. */
 export interface Setting {
   el: string
@@ -48,6 +58,7 @@ export interface Timeline {
   unseen: Set<string>
   draws: Map<string, Draw[]>
   grows: Grow[]
+  wipes: Wipe[]
   /** The spans in which a border has the accent colour, and the moment from which it is green. */
   marks: Map<string, [number, number][]>
   done: Map<string, number>
@@ -67,6 +78,7 @@ export const newTimeline = (): Timeline => ({
   unseen: new Set(),
   draws: new Map(),
   grows: [],
+  wipes: [],
   marks: new Map(),
   done: new Map(),
   borders: new Map(),
@@ -76,6 +88,9 @@ export const newTimeline = (): Timeline => ({
   says: [],
   last: 0,
 })
+
+/** What has no size or nothing to see of it until its moment: the elements that grow or are uncovered. */
+export const comers = ({ grows, wipes }: Timeline): { fader: string; at: number }[] => [...grows, ...wipes]
 
 export const settingKey = (el: string, prop: string) => `${el}|${prop}`
 

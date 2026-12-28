@@ -62,8 +62,12 @@ groups:                             # dashed frame with its name around nodes
   An edge with nodes between its ends goes around them in an arc, labels stand beside their lines, and a group needs
   its nodes next to each other (a group inside another: all its nodes are in that one too).
 - `theme: dark` (default, own dark card), `light`, or `auto` (no background, follows the page). `accent: purple` or a CSS colour.
+  `background: "#dcf0fb"` is the card's colour and what `bg` names from then on (not with `auto`).
 - Colour names: text, muted, line, panel, bg, accent, blue, green, red, yellow, purple, orange, pink, teal; `green/20` is 20 % opaque.
   Any CSS colour works too, also for a node (`tomato`, `"#ffb31f/50"` at 50 %).
+- A fill can run from one colour into another: `fill: {down: [blue, "#05070d"]}` from top to bottom, `{right: […]}`,
+  `{radial: [white, blue/0]}` from the middle out; two colours or more, evenly spread. On shapes, as a node's `fill`
+  and as the `background`.
 
 ### animate: the usual motion of a diagram, in one line
 
@@ -98,9 +102,15 @@ shapes:
 ```
 
 Common keys: `id`, `fill`, `stroke`, `width` (1.5), `opacity`, `dash`, `cap`, `rotate` (degrees, around its centre), `under: true` (behind the diagram),
-`origin` (the pivot for turning and scaling: `[x, y]` in the shape's own coordinates, or `bottom`, `top left`, …; default: its centre).
+`origin` (the pivot for turning and scaling: `[x, y]` in the shape's own coordinates, or `bottom`, `top left`, …; default: its centre),
+`blur: 40` (blurred that many px: a soft glow), `shadow: true` (a soft shadow below it; a number is how soft, 8; also on a node).
 Text defaults to the text colour, other shapes to muted, lines and paths to a thin line in `line`, the colour of edges and
 node borders. Ids inside groups can be animated too.
+
+Shapes lie on each other in the order they are written, the first at the back: a background, what stands in the
+middle and what is in front need nothing but that order. What reaches past the card is cut off at its round corners
+(with a warning, unless it is blurred: a glow is meant to). Raw SVG may hold `<defs>`, filters and SMIL; its ids stay
+as written, so `fill: "url(#mine)"` on another shape finds them.
 
 Over a diagram, a shape hangs on a node (or on a group, by its name) instead of on coordinates read off the result:
 
@@ -117,7 +127,7 @@ shapes:
 side and ends at a left one; on a side where edges end it stands beside them (above the line next to a node, right of
 it above or below one). The drawing keeps room for such shapes: a group's frame holds the notes of its nodes and the
 nodes around move away for one (`room: false` on a shape keeps none for it). In `steps` and with `animate` each comes
-and goes with its node unless a step shows, hides, draws or grows it. One shape takes `on` or names as points, not both. Not inside a group that has `at` or
+and goes with its node unless a step shows, hides, draws, grows or wipes it. One shape takes `on` or names as points, not both. Not inside a group that has `at` or
 `on` (write it on the group), and not inside path data.
 
 ## Motion: all the time
@@ -139,16 +149,19 @@ motion:
   - {move: ball, by: [0, -40], yoyo: true} # there and back in dur: 4; without yoyo it sweeps at constant speed and restarts
   - {dash: "a > b"}                        # marching dashes; a dashed one keeps its own pattern
   - {anim: arm, prop: rotate, values: [0, 25, 0], times: [0, 0.3, 1], dur: 4}
+  - {anim: can, prop: rotate, values: [0, 35, 35, 0], at: [1, 1.6, 3.4, 4]}   # at: the moments in seconds
 ```
 
-`anim` is the escape hatch: any CSS property, `values` at `times` (fractions of `dur`, from 0 to 1; evenly spread without),
-constant speed unless `ease: ease-in-out`. Numbers for `rotate` are degrees, `[x, y]` for `translate` is pixels, `scale` is
+`anim` is the escape hatch: any CSS property, `values` at `times` (fractions of `dur`, from 0 to 1; evenly spread without)
+or `at` moments in seconds: then the first value is there from the start of a round and the last one to its end, and a
+round takes `dur`, else as long as `loop` says, else until the last moment. Constant speed unless `ease: ease-in-out`. Numbers for `rotate` are degrees, `[x, y]` for `translate` is pixels, `scale` is
 `1.2` or `"1 0.5"`. `once: true` plays one round and keeps the last value; `alternate: true` goes back and forth.
 
 ## Steps: one after another
 
 A list of steps, played in order, then (unless `loop: false`) held for `end` seconds (1.5; `end: 2` beside `steps`, also
-with `animate`), faded out in 0.6 s and started again. What a `show`, `draw` or `grow` names is hidden until then; everything else is there from the start. Each step lasts
+with `animate`), faded out in 0.6 s and started again. What a `show`, `draw`, `grow` or `wipe` names is hidden until then; everything else is there from the start,
+and what no step names at all stays through the fade-out too (a background, a glow that drifts in `motion`). Each step lasts
 `hold` seconds (default 1, longer if it needs it), then the next begins.
 
 For things that overlap or have fixed times, give a step `at: seconds` (from the start of the loop): it begins then, whatever
@@ -160,7 +173,9 @@ steps:
   - {draw: Plan > Code, show: Code, mark: Code, done: Plan}
   - {flow: Plan > Code, hold: 2}                      # one dot runs over the edge during this step
   - {grow: "bar*", from: left, stagger: 0.15}         # from: left | right | top | bottom | center
+  - {wipe: headline, from: left, dur: 1}              # uncovered from that side: a text that is written out, a bar that fills
   - {move: {job: [120, 0]}, set: {lamp: {fill: green}, note: {opacity: 0.3}}, dur: 0.8}
+  - {move: {job: [120, 80]}}                          # on from there: 80 down; [0, 0] is back where it is drawn
   - {hide: job}
 ```
 
@@ -171,10 +186,11 @@ steps:
 - An edge that no step names is there when both its nodes are: it comes after them and goes with one that is hidden.
   A group's frame that no step names is there while one of its nodes is.
 - `move` is counted from where the shape is drawn and stays; `set` tweens opacity, translate, scale, rotate, fill, stroke.
-  Both take `dur` (0.6); so does `grow` (which scales from one side, also groups). `ease: linear` on a step gives its
+  Both take `dur` (0.6); so do `grow` (which scales from one side, also groups) and `wipe` (which keeps the size and
+  shows more of it). `ease: linear` on a step gives its
   `draw`, `grow`, `move` and `set` constant speed (they ease out otherwise). At the end of a loop what moved or grew
   fades out with the rest and starts the next round in place; colours stay until that is done.
-- `stagger` works on `show`, `hide`, `draw`, `grow`: `{at: 0.6, show: "value*", stagger: 0.15}` shows each value 0.6 s
+- `stagger` works on `show`, `hide`, `draw`, `grow`, `wipe`: `{at: 0.6, show: "value*", stagger: 0.15}` shows each value 0.6 s
   after the bar that a `{grow: "bar*", stagger: 0.15}` started.
 
 `motion` and `steps` can be used together. Without either, the drawing is static.

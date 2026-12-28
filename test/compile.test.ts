@@ -1377,3 +1377,303 @@ describe('the label of a slanted edge', () => {
     expect(svg).toMatch(/<text class="el" x="[\d.]+" y="[\d.]+">level</)
   })
 })
+
+/** The keyframes of the animations of one element, in the order of its rule. */
+function tracksOf(svg: string | undefined, el: string): string[] {
+  const rule = new RegExp(`#${el}\\{animation:([^;]*)`).exec(svg ?? '')?.[1] ?? ''
+  return [...rule.matchAll(/\b(k\d+) /g)].map(
+    (found) => new RegExp(`@keyframes ${found[1]}\\{((?:[^{}]*\\{[^{}]*\\})*)\\}`).exec(svg ?? '')?.[1] ?? '',
+  )
+}
+
+describe('a fill that runs from one colour into another', () => {
+  const scene = (fill: unknown) => ({ version: 0, size: [200, 100], shapes: [{ rect: [20, 20, 80, 40], fill }] })
+
+  test('is a gradient in the defs, with the colours of the palette', () => {
+    const { svg, errors } = compile(scene({ down: ['blue', 'red/50', '#000'] }))
+    expect(errors).toEqual([])
+    expect(svg).toContain(
+      '<linearGradient id="d-fill" x2="0" y2="1"><stop offset="0" style="stop-color:#58a6ff"/><stop offset="0.5" style="stop-color:#f8514980"/><stop offset="1" style="stop-color:#000"/></linearGradient>',
+    )
+    expect(svg).toContain('style="fill:url(#d-fill)"')
+  })
+
+  test('runs to the right or from the middle too', () => {
+    expect(compile(scene({ right: ['blue', 'red'] })).svg).toContain('<linearGradient id="d-fill"><stop')
+    expect(compile(scene({ radial: ['white', 'blue/0'] })).svg).toContain('<radialGradient id="d-fill"><stop')
+  })
+
+  test('is written once for all that have it, also for a node', () => {
+    const fill = { down: ['#222', '#111'] }
+    const { svg, errors } = compile({
+      version: 0,
+      nodes: { a: { label: 'A', fill } },
+      edges: ['a > b'],
+      shapes: [{ rect: [0, 0, 10, 10], fill, on: 'b', side: 'top' }],
+    })
+    expect(errors).toEqual([])
+    expect(svg?.match(/<linearGradient/g)).toHaveLength(1)
+    expect(svg?.match(/fill:url\(#d-fill\)/g)).toHaveLength(2)
+  })
+
+  test.each([
+    [{ up: ['a', 'b'] }],
+    [{ down: ['blue'] }],
+    [{ down: 'blue' }],
+    [['blue', 'red']],
+    [{ down: ['a', 'b'], right: [] }],
+  ])('%j is told once, with the ways there are', (fill) => {
+    const { errors } = compile(scene(fill))
+    expect(errors).toHaveLength(1)
+    expect(errors[0]).toStartWith(`color ${JSON.stringify(fill)}: a colour is a name or a CSS colour`)
+  })
+})
+
+describe('background', () => {
+  const scene = { version: 0, size: [200, 100], shapes: [{ text: 'x', at: [20, 40], fill: 'bg' }] }
+
+  test('one colour is the card and what bg names', () => {
+    const { svg, errors } = compile({ ...scene, background: '#dcf0fb' })
+    expect(errors).toEqual([])
+    expect(svg).toContain('rx="14" style="fill:#dcf0fb;stroke:')
+    expect(svg).toContain('<text x="20" y="40" style="fill:#dcf0fb;')
+  })
+
+  test('colours that run into each other fill the card, and bg stays what the theme says', () => {
+    const { svg, errors } = compile({ ...scene, background: { down: ['#0c2152', '#05070d'] } })
+    expect(errors).toEqual([])
+    expect(svg).toContain('rx="14" style="fill:url(#d-fill);stroke:')
+    expect(svg).toContain('<text x="20" y="40" style="fill:#0d1117;')
+  })
+
+  test('is an error with theme: auto, where the page is the background', () => {
+    const { errors } = compile({ ...scene, theme: 'auto', background: 'black' })
+    expect(errors).toEqual([
+      'background: with theme: auto the page is the background; write theme: dark or light to give the drawing its own',
+    ])
+  })
+})
+
+describe('blur and shadow', () => {
+  test('are a filter that reaches as far past the shape as they do', () => {
+    const { svg, errors } = compile({
+      version: 0,
+      size: [400, 200],
+      shapes: [
+        { circle: [100, 100, 40], blur: 10 },
+        { rect: [200, 60, 100, 80], shadow: true, id: 'card' },
+        { rect: [200, 60, 100, 80], shadow: 4, blur: 2 },
+      ],
+    })
+    expect(errors).toEqual([])
+    expect(svg).toContain(
+      '<filter id="d-blur" filterUnits="userSpaceOnUse" x="30" y="30" width="140" height="140"><feGaussianBlur stdDeviation="10"/></filter>',
+    )
+    expect(svg).toContain(
+      '<filter id="d-shadow" filterUnits="userSpaceOnUse" x="170" y="30" width="160" height="140"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-opacity=".5"/></filter>',
+    )
+    expect(svg).toContain('<feGaussianBlur stdDeviation="2"/><feDropShadow dx="0" dy="3" stdDeviation="4"')
+    expect(svg).toContain('#d-circle{filter:url(#d-blur)}#d-card{filter:url(#d-shadow)}#d-rect{filter:url(#d-blur-2)}')
+  })
+
+  test('a line can be blurred, though it has no height', () => {
+    const { svg } = compile({ version: 0, size: [400, 200], shapes: [{ line: [50, 100, 350, 100], blur: 3 }] })
+    expect(svg).toContain('<filter id="d-blur" filterUnits="userSpaceOnUse" x="41" y="91" width="318" height="18">')
+  })
+
+  test('a node has a shadow below its outline', () => {
+    const { svg, errors } = compile({ version: 0, nodes: { a: { label: 'A', shadow: true } }, edges: ['a > b'] })
+    expect(errors).toEqual([])
+    expect(svg).toContain('#d-ar{filter:url(#d-shadow)}')
+    expect(svg).toContain('<feDropShadow dx="0" dy="6" stdDeviation="8"')
+  })
+
+  test.each([
+    [{ blur: 'soft' }, 'shapes[0]: blur is how far the shape is blurred, in px, like blur: 40'],
+    [{ shadow: 'deep' }, 'shapes[0]: shadow is true, or how soft the shadow is in px, like shadow: 12'],
+  ])('%j is an error', (look, message) => {
+    const { errors } = compile({ version: 0, size: [200, 100], shapes: [{ circle: [50, 50, 10], ...look }] })
+    expect(errors).toEqual([message])
+  })
+})
+
+describe('what reaches past the card', () => {
+  const scene = (shape: object, more: object = {}) => ({ version: 0, size: [400, 200], shapes: [shape], ...more })
+  const clip = '<clipPath id="d-clip"><rect x=".5" y=".5" width="399" height="199" rx="14"/></clipPath>'
+
+  test('is cut off at its round corners, and told', () => {
+    const { svg, warnings } = compile(scene({ ellipse: [200, 220, 260, 60], fill: 'green' }))
+    expect(svg).toContain(clip)
+    expect(svg).toContain('<g clip-path="url(#d-clip)"><ellipse ')
+    expect(warnings).toEqual(['shapes[0] reaches outside the drawing (400 x 200): x -60 to 460, y 160 to 280'])
+  })
+
+  test('is cut off without a word when it is blurred: a glow is meant to', () => {
+    const { svg, warnings } = compile(scene({ circle: [40, 40, 60], blur: 30 }))
+    expect(svg).toContain('<g clip-path="url(#d-clip)"><circle ')
+    expect(warnings).toEqual([])
+  })
+
+  test('a blurred shape inside the card is cut off there as well: its blur reaches further than it', () => {
+    expect(compile(scene({ circle: [60, 60, 40], blur: 30 })).svg).toContain('<g clip-path="url(#d-clip)"><circle ')
+  })
+
+  test('stays whole where the drawing has no card', () => {
+    const { svg } = compile(scene({ circle: [40, 40, 60], blur: 30 }, { theme: 'auto' }))
+    expect(svg).not.toContain('clip-path')
+  })
+
+  test('what is inside the card is left as it is', () => {
+    expect(compile(scene({ circle: [100, 100, 40] })).svg).not.toContain('clip')
+  })
+})
+
+describe('wipe', () => {
+  const scene = (steps: object[], more: object = {}) => ({
+    version: 0,
+    size: [400, 200],
+    shapes: [
+      { rect: [40, 40, 200, 20], id: 'bar' },
+      { text: 'Done', at: [40, 120], id: 'word' },
+    ],
+    steps,
+    ...more,
+  })
+
+  test('uncovers a shape from the left: nothing of it is seen before, all of it and what is around it after', () => {
+    const { svg, errors } = compile(scene([{ at: 1, wipe: 'bar', dur: 1 }], { loop: 4 }))
+    expect(errors).toEqual([])
+    expect(tracksOf(svg, 'd-bar')[1]).toBe(
+      '0%{clip-path:inset(-40px 100% -40px 0px)}25%{clip-path:inset(-40px 100% -40px 0px)}50%{clip-path:inset(-40px)}100%{clip-path:inset(-40px)}',
+    )
+  })
+
+  test.each([
+    ['right', 'inset(-40px 0px -40px 100%)'],
+    ['top', 'inset(0px -40px 100% -40px)'],
+    ['bottom', 'inset(100% -40px 0px -40px)'],
+    ['center', 'inset(50%)'],
+  ])('from: %s begins at %s', (from, cover) => {
+    const { svg } = compile(scene([{ wipe: 'bar', from }]))
+    expect(tracksOf(svg, 'd-bar')[1]).toStartWith(`0%{clip-path:${cover}}`)
+  })
+
+  test('goes one after the other with stagger, and the step lasts until the last one is there', () => {
+    const { svg, seconds } = compile(scene([{ wipe: 'bar, word', stagger: 1, dur: 0.5 }], { loop: false }))
+    expect(seconds).toBe(1.7)
+    expect(tracksOf(svg, 'd-word')[0]).toContain('58.82%{clip-path:inset(-40px 100% -40px 0px)}')
+  })
+
+  test('in a loop it fades out with the rest and is covered again when the next round starts', () => {
+    const { svg } = compile(scene([{ wipe: 'bar' }]))
+    const [fade, clip] = tracksOf(svg, 'd-bar')
+    expect(clip).toEndWith('100%{clip-path:inset(-40px)}')
+    expect(fade).toEndWith('{opacity:1}100%{opacity:0}')
+  })
+
+  test('a side that is none is an error', () => {
+    expect(compile(scene([{ wipe: 'bar', from: 'north' }])).errors).toEqual([
+      'steps[0].from: "north" is none of left, right, top, bottom, center',
+    ])
+  })
+})
+
+describe('something shown inside a group that is shown', () => {
+  const scene = (steps: object[] = [{ show: 'card' }, { show: 'word, alone' }]) => ({
+    version: 0,
+    size: [400, 200],
+    shapes: [
+      {
+        id: 'card',
+        group: [{ rect: [40, 40, 200, 100] }, { text: 'cached', at: [60, 80], id: 'word' }],
+      },
+      { text: 'alone', at: [300, 80], id: 'alone' },
+    ],
+    steps,
+  })
+
+  test('does not fade out a second time at the end of the round: the group takes it along', () => {
+    const { svg, errors } = compile(scene())
+    expect(errors).toEqual([])
+    expect(tracksOf(svg, 'd-card')[0]).toEndWith('{opacity:1}100%{opacity:0}')
+    expect(tracksOf(svg, 'd-alone')[0]).toEndWith('{opacity:1}100%{opacity:0}')
+    expect(tracksOf(svg, 'd-word')[0]).toEndWith('100%{opacity:1}')
+    expect(tracksOf(svg, 'd-word')[0]).toStartWith('0%{opacity:0}')
+  })
+
+  test('nor does one that moves in it', () => {
+    const { svg } = compile(scene([{ show: 'card' }, { move: { word: [40, 0] } }]))
+    expect(tracksOf(svg, 'd-word')).toHaveLength(1)
+    expect(tracksOf(svg, 'd-word')[0]).toContain('translate')
+  })
+
+  test('fades by itself when the group is there all the time', () => {
+    expect(tracksOf(compile(scene([{ show: 'word' }])).svg, 'd-word')[0]).toEndWith('{opacity:1}100%{opacity:0}')
+  })
+})
+
+describe('the last caption of a round', () => {
+  test('fades out together with all the rest', () => {
+    const { svg, seconds } = compile({ ...diagram, steps: [{ show: 'a', say: 'One' }], loop: 4 })
+    expect(seconds).toBe(4)
+    expect(tracksOf(svg, 'd-say0')[0]).toBe(
+      '0%{opacity:0}0.01%{opacity:0}6.25%{opacity:1}85%{opacity:1}100%{opacity:0}',
+    )
+  })
+
+  test('one that ends before does so in its own time', () => {
+    const { svg } = compile({ ...diagram, steps: [{ show: 'a', say: 'One' }, { say: '' }], loop: 4 })
+    expect(tracksOf(svg, 'd-say0')[0]).toBe(
+      '0%{opacity:0}0.01%{opacity:0}6.25%{opacity:1}18.75%{opacity:1}25%{opacity:0}100%{opacity:0}',
+    )
+  })
+})
+
+describe('anim with its moments in seconds', () => {
+  const scene = (anim: object, more: object = {}) => ({
+    version: 0,
+    size: [200, 100],
+    shapes: [{ rect: [20, 20, 40, 40], id: 'arm' }],
+    motion: [{ anim: 'arm', prop: 'rotate', ...anim }],
+    ...more,
+  })
+
+  test('holds the first value from the start and the last one to the end of the round', () => {
+    const { svg, errors, seconds } = compile(scene({ at: [1, 2, 3], values: [0, 35, 0], dur: 8 }))
+    expect(errors).toEqual([])
+    expect(seconds).toBe(8)
+    expect(tracksOf(svg, 'd-arm')[0]).toBe(
+      '0%{rotate:0deg}12.5%{rotate:0deg}25%{rotate:35deg}37.5%{rotate:0deg}100%{rotate:0deg}',
+    )
+  })
+
+  test('a round is as long as the loop of the steps, when that is written', () => {
+    const { svg, errors } = compile(scene({ at: [0, 2], values: [0, 90] }, { loop: 4, steps: [{ show: 'arm' }] }))
+    expect(errors).toEqual([])
+    expect(svg).toContain('4s linear 0s infinite')
+    expect(tracksOf(svg, 'd-arm')).toContain('0%{rotate:0deg}50%{rotate:90deg}100%{rotate:90deg}')
+  })
+
+  test('without either a round ends with the last moment', () => {
+    const { svg, seconds } = compile(scene({ at: [0, 1, 3], values: [0, 90, 0] }))
+    expect(seconds).toBe(3)
+    expect(tracksOf(svg, 'd-arm')[0]).toBe('0%{rotate:0deg}33.33%{rotate:90deg}100%{rotate:0deg}')
+  })
+
+  test.each([
+    [{ at: [0, 1], values: [0, 1, 2], dur: 4 }],
+    [{ at: [2, 1], values: [0, 1], dur: 4 }],
+    [{ at: [1, 9], values: [0, 1], dur: 4 }],
+    [{ at: 'soon', values: [0, 1], dur: 4 }],
+  ])('%j is an error that says what to write', (anim) => {
+    expect(compile(scene(anim)).errors).toEqual([
+      `motion[0]: at needs a moment in seconds for each of the ${(anim.values as number[]).length} values, rising, none after the round is over (dur: 4), like at: [1, 1.6, 4]`,
+    ])
+  })
+
+  test('at and times together are an error', () => {
+    expect(compile(scene({ at: [0, 1], times: [0, 1], values: [0, 1] })).errors).toEqual([
+      'motion[0]: write the moments as at (seconds) or as times (parts of a round), not both',
+    ])
+  })
+})

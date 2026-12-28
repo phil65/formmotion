@@ -8,6 +8,7 @@ import { placeFrames, placeNames, readGroups } from './groups.js'
 import { isObj } from './input.js'
 import { layOutLayered } from './layered.js'
 import { layOut, LOOSE } from './layout.js'
+import { Looks } from './looks.js'
 import { newMessages, type Messages } from './messages.js'
 import { marchingPaths, playMotion, type Playing } from './motion.js'
 import { pointsAlong } from './path.js'
@@ -30,6 +31,7 @@ const KEYS = [
   'size',
   'theme',
   'accent',
+  'background',
   'dir',
   'ranks',
   'nodes',
@@ -93,8 +95,11 @@ export function compile(d: unknown): Result {
   }
   messages.checkKeys(d, KEYS, 'top level')
   if (d.version !== 0) err('write "version: 0" at the top: this format is a trial')
-  const theme = readTheme(d, messages)
-  const ctx: Context = { ...messages, paint: theme.paint, elId: idMaker(d) }
+  const named = readTheme(d, messages)
+  const elId = idMaker(d)
+  const looks = new Looks(elId, named.paint, err, !named.auto)
+  const theme = { ...named, paint: looks.paint }
+  const ctx: Context = { ...messages, paint: looks.paint, elId, looks }
 
   const nodes = readNodes(d, ctx)
   const edges = readEdges(d, nodes, ctx)
@@ -132,7 +137,13 @@ export function compile(d: unknown): Result {
     placeFrames(frames, layered?.loose, nodes, arcs, { ...ctx, ...say })
     const rooms = layered?.rooms ?? arcs.map((arc) => arc.room)
     // the shapes that hang on nodes too: they are drawn once here, only to see how far they reach
-    const unseen = { ...newMessages(), paint: ctx.paint, elId: idMaker(d) }
+    const ids = idMaker(d)
+    const unseen = {
+      ...newMessages(),
+      paint: ctx.paint,
+      elId: ids,
+      looks: new Looks(ids, named.paint, () => {}, false),
+    }
     const hung = hanging ? drawShapes(full, { width: 0, height: 0 }, new Map(), anchors, unseen).hung : []
     return { rooms, hung }
   }
@@ -203,10 +214,10 @@ export function compile(d: unknown): Result {
     sheet,
   }
   const timeline = readSteps(full, stage)
-  const steps = timeline && playSteps(full, timeline, diagram, frames, shapes.followers, canvas, stage)
+  const steps = timeline && playSteps(full, timeline, diagram, frames, shapes.followers, shapes.parents, canvas, stage)
   const motion = playMotion(full, stage)
 
   if (errors.length) return { errors, warnings }
-  const svg = writeSvg(full, { theme, canvas, diagram, frames, wires, shapes, sheet })
+  const svg = writeSvg(full, { theme, canvas, diagram, frames, wires, shapes, sheet, looks })
   return { svg, errors, warnings, ...canvas, ...(steps ?? motion) }
 }

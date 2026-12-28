@@ -13,6 +13,7 @@ const KEYS = [
   'hide',
   'draw',
   'grow',
+  'wipe',
   'mark',
   'done',
   'flow',
@@ -49,6 +50,22 @@ function readGrow({ step, where, main, stagger, ease }: Step, grown: Target[], t
   grown.forEach((x, j) =>
     timeline.grows.push({
       el: movable(x),
+      fader: x.el,
+      from,
+      at: main + j * stagger,
+      dur: stage.num(step.dur, TWEEN, where),
+      ease,
+    }),
+  )
+}
+
+/** The same for what is uncovered: it keeps its size, and more of it is seen. */
+function readWipe({ step, where, main, stagger, ease }: Step, wiped: Target[], timeline: Timeline, stage: Stage): void {
+  // `readGrow` has said so when `from` is no side
+  const from = step.from ?? 'left'
+  wiped.forEach((x, j) =>
+    timeline.wipes.push({
+      el: x.el,
       fader: x.el,
       from,
       at: main + j * stagger,
@@ -167,7 +184,9 @@ function readStep(step: Obj, where: string, then: number, timeline: Timeline, st
   const shown = find.pick(step.show, `${where}.show`)
   const hidden = find.pick(step.hide, `${where}.hide`)
   const grown = find.pick(step.grow, `${where}.grow`)
-  const span = stagger * Math.max(0, Math.max(drawn.length, shown.length, hidden.length, grown.length) - 1)
+  const wiped = find.pick(step.wipe, `${where}.wipe`)
+  const most = Math.max(drawn.length, shown.length, hidden.length, grown.length, wiped.length)
+  const span = stagger * Math.max(0, most - 1)
   const end = start + num(step.hold, Math.max(1, wait + span + 0.7), where)
   const main = start + wait
   const timed: Step = { step, where, start, main, end, stagger, ease }
@@ -178,6 +197,7 @@ function readStep(step: Obj, where: string, then: number, timeline: Timeline, st
   shown.forEach((x, j) => appear(timeline, x.el, main + j * stagger))
   hidden.forEach((x, j) => vanish(timeline, x.el, main + j * stagger))
   readGrow(timed, grown, timeline, stage)
+  readWipe(timed, wiped, timeline, stage)
   readBorders(timed, timeline, stage)
   readFlow(timed, timeline, stage)
   readChanges(timed, timeline, stage)

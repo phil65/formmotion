@@ -11,7 +11,18 @@ import { dotSvg, type Sheet, type Stage } from './sheet.js'
 import { wireEl } from './targets.js'
 import { esc, short } from './text.js'
 import type { Paint } from './theme.js'
-import { appear, isHidden, isMove, settingKey, vanish, type Grow, type Say, type Timeline } from './timeline.js'
+import {
+  appear,
+  comers,
+  isHidden,
+  isMove,
+  settingKey,
+  vanish,
+  type Grow,
+  type Say,
+  type Timeline,
+  type Wipe,
+} from './timeline.js'
 
 /** A line draws itself as one dash that slides in. */
 function playDraws(timeline: Timeline, clock: Clock, { sheet, lineOf, marching }: Stage): void {
@@ -46,7 +57,7 @@ function playDraws(timeline: Timeline, clock: Clock, { sheet, lineOf, marching }
  */
 function hideMovedAtEnd(timeline: Timeline, { loop, total }: Clock): void {
   if (!loop) return
-  for (const el of new Set([...timeline.moved, ...timeline.grows.map((grow) => grow.fader)])) {
+  for (const el of new Set([...timeline.moved, ...comers(timeline).map((comer) => comer.fader)])) {
     const changes = [...(timeline.seen.get(el) ?? [])].sort((a, b) => a.at - b.at)
     if (changes[0]?.value === '0' && changes.at(-1)!.value === '1') vanish(timeline, el, total - FADE)
   }
@@ -57,19 +68,21 @@ function hideMovedAtEnd(timeline: Timeline, { loop, total }: Clock): void {
  * there; what grows has no size yet, so it is there in full at once: it may begin to grow at any moment.
  * All of it goes at the pace of what was shown: a line together with its text.
  */
-function playReturns({ moved, grows, seen, settings }: Timeline, clock: Clock, { sheet, opacityOf }: Stage): void {
+function playReturns(timeline: Timeline, within: Within, clock: Clock, { sheet, opacityOf }: Stage): void {
   if (!clock.loop) return
+  const { moved, seen, settings } = timeline
   const { total } = clock
   const [here, gone] = [short((0.3 / total) * 100), short(((total - FADE) / total) * 100)]
-  const growing = new Set(grows.map((grow) => grow.fader))
+  const growing = new Set(comers(timeline).map((comer) => comer.fader))
   for (const el of new Set([...moved, ...growing])) {
-    if (seen.has(el) || settings.has(settingKey(el, 'opacity'))) continue
+    if (seen.has(el) || settings.has(settingKey(el, 'opacity')) || within(el)) continue
     const start = growing.has(el) ? '0%' : `0%{opacity:0}${here}%`
     sheet.fade(el, `${start},${gone}%{opacity:${opacityOf(el)}}100%{opacity:0}`, timing(clock))
   }
 }
 
-function playSeen({ seen, unseen, settings }: Timeline, clock: Clock, { sheet, opacityOf }: Stage): void {
+function playSeen(timeline: Timeline, within: Within, clock: Clock, { sheet, opacityOf }: Stage): void {
+  const { seen, unseen, settings } = timeline
   for (const [el, changes] of seen) {
     if (!changes.length && !unseen.has(el)) continue
     // a shape that is written as unseen is one to be shown
@@ -83,8 +96,32 @@ function playSeen({ seen, unseen, settings }: Timeline, clock: Clock, { sheet, o
     const keyframes =
       sorted[0]?.value === '0' && !unseen.has(el)
         ? track('opacity', full, sorted, clock, REPAINT)
-        : track('opacity', '0', sorted, clock, FADE)
+        : track('opacity', '0', sorted, clock, within(el) ? 0 : FADE)
     sheet.fade(el, keyframes, timing(clock))
+  }
+}
+
+/** Whether a group around the element comes and goes with the round: then the element need not fade by itself. */
+type Within = (el: string) => boolean
+
+/**
+ * What is unseen when a round starts and fades out when it ends. Something inside it that did the same would be twice
+ * as pale on the way out: it stays as it is and goes back unseen.
+ */
+function comingAndGoing(timeline: Timeline, parents: Map<string, string>, { loop }: Clock): Within {
+  if (!loop) return () => false
+  const { moved, seen, unseen, settings } = timeline
+  const back = new Set([...moved, ...comers(timeline).map((comer) => comer.fader)])
+  const does = (el: string): boolean => {
+    const changes = seen.get(el)
+    if (!changes) return back.has(el) && !settings.has(settingKey(el, 'opacity'))
+    const sorted = [...changes].sort((a, b) => a.at - b.at)
+    if (!sorted.length) return false
+    return (unseen.has(el) || sorted[0]!.value === '1') && sorted.at(-1)!.value === '1'
+  }
+  return (el) => {
+    for (let around = parents.get(el); around !== undefined; around = parents.get(around)) if (does(around)) return true
+    return false
   }
 }
 
@@ -118,6 +155,24 @@ function playGrow({ el, fader, from, at, dur, ease }: Grow, timeline: Timeline, 
   const changes = [{ at, value: '1', ramp: dur, ease }, ...homeOf(timeline, fader, scale, clock)]
   const keyframes = track('scale', scale, changes, clock)
   sheet.play(el, keyframes, timing(clock), `transform-origin:${origin}`)
+}
+
+/** How far past its box an element is open when it is uncovered: a border and a shadow are not cut off. */
+const PAST = '-40px'
+
+/** The clip of an element of which nothing is to be seen yet, for the side it is uncovered from. */
+function coverFrom(side: string): string {
+  if (side === 'center') return 'inset(50%)'
+  // top, right, bottom, left: the side across from where it begins is all the way in
+  const far = { left: 1, right: 3, top: 2, bottom: 0 }[side] ?? 1
+  const near = (far + 2) % 4
+  return `inset(${[0, 1, 2, 3].map((i) => (i === far ? '100%' : i === near ? '0px' : PAST)).join(' ')})`
+}
+
+function playWipe({ el, from, at, dur, ease }: Wipe, timeline: Timeline, clock: Clock, sheet: Sheet): void {
+  const cover = coverFrom(from)
+  const changes = [{ at, value: `inset(${PAST})`, ramp: dur, ease }, ...homeOf(timeline, el, cover, clock)]
+  sheet.play(el, track('clip-path', cover, changes, clock), timing(clock))
 }
 
 function playFlows({ flows }: Timeline, clock: Clock, { find, sheet, paint, elId }: Stage): void {
@@ -162,10 +217,10 @@ function playCaptions({ says }: Timeline, clock: Clock, { width, height }: Canva
       `<text id="${id}" class="cap" x="${short(width / 2)}" y="${short(height - 22)}">${esc(text)}</text>`,
     )
     const goes = clock.loop || until < clock.total
-    const changes = [
-      { at: from, value: '1', ramp: 0.25 },
-      ...(goes ? [{ at: until - 0.25, value: '0', ramp: 0.25 }] : []),
-    ]
+    // the last one of a round goes with all the rest
+    const out =
+      clock.loop && until >= clock.total - FADE - 1e-6 ? { at: until, ramp: FADE } : { at: until - 0.25, ramp: 0.25 }
+    const changes = [{ at: from, value: '1', ramp: 0.25 }, ...(goes ? [{ ...out, value: '0' }] : [])]
     sheet.play(id, track('opacity', '0', changes, clock), timing(clock, 'linear'))
   })
 }
@@ -175,14 +230,14 @@ const backIn = (prop: string) => (prop === 'opacity' ? FADE : isMove(prop) ? 0 :
 
 /** Plays the steps, all in one round. */
 /** When the last thing a step began has come to rest: a step with a short `hold` is over before that. */
-function restsAt({ seen, settings, draws, grows, marks, done, says, flows }: Timeline): number {
+function restsAt({ seen, settings, draws, grows, wipes, marks, done, says, flows }: Timeline): number {
   const changes = [...seen.values(), ...[...settings.values()].map((setting) => setting.changes)].flat()
   return Math.max(
     0,
     ...changes.map((change) => change.at + change.ramp),
     // the head of a drawn line comes a moment after it
     ...[...draws.values()].flat().map((draw) => draw.at + draw.dur + 0.03),
-    ...grows.map((grow) => grow.at + grow.dur),
+    ...[...grows, ...wipes].map((grow) => grow.at + grow.dur),
     // a mark comes and goes in 0.2 s; that of the last step does not go
     ...[...marks.values()]
       .flat(2)
@@ -200,6 +255,7 @@ export function playSteps(
   diagram: Diagram,
   frames: Frame[],
   followers: Follower[],
+  parents: Map<string, string>,
   canvas: Canvas,
   stage: Stage,
 ): Playing {
@@ -210,10 +266,12 @@ export function playSteps(
   const clock = clockFor(d, timeline.last, restsAt(timeline), stage)
   playDraws(timeline, clock, stage)
   hideMovedAtEnd(timeline, clock)
-  playReturns(timeline, clock, stage)
-  playSeen(timeline, clock, stage)
+  const within = comingAndGoing(timeline, parents, clock)
+  playReturns(timeline, within, clock, stage)
+  playSeen(timeline, within, clock, stage)
   playBorders(timeline, clock, sheet, paint)
   for (const grow of timeline.grows) playGrow(grow, timeline, clock, sheet)
+  for (const wipe of timeline.wipes) playWipe(wipe, timeline, clock, sheet)
   for (const { el, of, prop, initial, changes } of timeline.settings.values()) {
     const home = isMove(prop) ? homeOf(timeline, of, initial, clock) : []
     const keyframes = track(prop, initial, [...changes, ...home], clock, backIn(prop))

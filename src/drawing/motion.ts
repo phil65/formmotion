@@ -17,7 +17,7 @@ const AMBIENT: Record<string, { keys: string[]; dur: number }> = {
   spin: { dur: 6, keys: ['dur', 'reverse', 'delay'] },
   move: { dur: 4, keys: ['by', 'dur', 'yoyo', 'stagger', 'delay', 'ease'] },
   dash: { dur: 0.8, keys: ['dur', 'reverse'] },
-  anim: { dur: 2, keys: ['prop', 'values', 'times', 'dur', 'ease', 'alternate', 'once', 'stagger', 'delay'] },
+  anim: { dur: 2, keys: ['prop', 'values', 'times', 'at', 'dur', 'ease', 'alternate', 'once', 'stagger', 'delay'] },
 }
 
 const NAMES = Object.keys(AMBIENT)
@@ -69,15 +69,22 @@ function playFlow(m: Obj, where: string, dur: number, stage: Stage): void {
   })
 }
 
-/** Gives the seconds until it repeats, or until it is over when it plays once; nothing when the entry is wrong. */
-function playEntry(m: unknown, where: string, stage: Stage): number | undefined {
+/** The moments of an `anim` in seconds, when it has some. */
+const momentsOf = (m: Obj): number[] => (Array.isArray(m.at) ? m.at.map(Number).filter(Number.isFinite) : [])
+
+/**
+ * Gives the seconds until it repeats, or until it is over when it plays once; nothing when the entry is wrong. `round`
+ * is what `loop` says a round of the steps takes: an `anim` with moments in seconds takes as long, unless it says `dur`.
+ */
+function playEntry(m: unknown, where: string, round: number | undefined, stage: Stage): number | undefined {
   const { err, num, find } = stage
   const verbs = isObj(m) ? Object.keys(m).filter((key) => NAMES.includes(key)) : []
   if (!isObj(m) || verbs.length !== 1) return void err(`${where}: ${noVerb(m, verbs)}`)
   const verb = verbs[0]!
   const known = AMBIENT[verb]!
   stage.checkKeys(m, known.keys, `${where} (${verb})`, verb)
-  const dur = num(m.dur, known.dur, where)
+  const moments = verb === 'anim' ? momentsOf(m) : []
+  const dur = num(m.dur, moments.length ? (round ?? Math.max(...moments)) : known.dur, where)
   if (dur <= 0) return void err(`${where}: dur is seconds, more than 0`)
   const stagger = num(m.stagger, 0, where)
   if (verb === 'flow') {
@@ -109,7 +116,8 @@ export function playMotion(d: Obj, stage: Stage): Playing {
   if (d.motion !== undefined && !Array.isArray(d.motion))
     stage.err('motion: write a list; each entry is a map like {pulse: hub}')
   const entries = entriesOf(d)
-  const lengths = entries.map((m, i) => playEntry(m, `motion[${i}]`, stage) ?? 0)
+  const round = typeof d.loop === 'number' && d.loop > 0 ? d.loop : undefined
+  const lengths = entries.map((m, i) => playEntry(m, `motion[${i}]`, round, stage) ?? 0)
   if (!lengths.length) return { seconds: 0 }
   return { seconds: Math.max(...lengths), plays: entries.every((m) => isObj(m) && m.once) ? 'once' : 'rounds' }
 }

@@ -100,10 +100,27 @@ function withUnit(prop: string, v: unknown): unknown {
 
 const anim: Verb = (x, { m, where, dur, offset, delay }, { err, num, sheet }) => {
   const { prop } = m
-  const values: unknown[] = Array.isArray(m.values) ? m.values : []
+  const values: unknown[] = Array.isArray(m.values) ? [...m.values] : []
   if (typeof prop !== 'string' || values.length < 2)
     return err(`${where}: write it as {anim: id, prop: opacity, values: [0, 1, 0], dur: 2}`)
-  const times: number[] = Array.isArray(m.times) ? m.times.map(Number) : values.map((_, k) => k / (values.length - 1))
+  let times: number[] = Array.isArray(m.times) ? m.times.map(Number) : values.map((_, k) => k / (values.length - 1))
+  if (m.at !== undefined) {
+    if (m.times !== undefined)
+      return err(`${where}: write the moments as at (seconds) or as times (parts of a round), not both`)
+    const at: number[] = Array.isArray(m.at) ? m.at.map(Number) : []
+    if (
+      at.length !== values.length ||
+      at.some((time, k) => !(time >= 0 && time <= dur + 1e-9) || time < (at[k - 1] ?? 0))
+    )
+      return err(
+        `${where}: at needs a moment in seconds for each of the ${values.length} values, rising, none after the round is over (dur: ${short(dur)}), like at: [1, 1.6, 4]`,
+      )
+    // the first value is there from the start of a round, the last one to its end
+    const [early, late] = [at[0]! > 0, at.at(-1)! < dur]
+    times = [...(early ? [0] : []), ...at.map((time) => Math.min(1, time / dur)), ...(late ? [1] : [])]
+    if (early) values.unshift(values[0])
+    if (late) values.push(values.at(-1))
+  }
   if (times.length !== values.length)
     return err(`${where}: times needs as many entries as values (${values.length}), from 0 to 1`)
   if (times.some((time, k) => !(time >= 0 && time <= 1) || time < (times[k - 1] ?? 0)))

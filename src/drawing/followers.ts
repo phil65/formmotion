@@ -5,11 +5,13 @@
 import type { Frame } from './groups.js'
 import type { Diagram } from './ranks.js'
 import type { Follower } from './shapes.js'
-import { appear, vanish, type Timeline } from './timeline.js'
+import { appear, comers, vanish, type Timeline } from './timeline.js'
 
-/** When something begins to grow for the first time: until then it has no size. */
-const growsAt = ({ grows }: Timeline, el: string): number[] => {
-  const times = grows.filter((grow) => grow.fader === el).map((grow) => grow.at)
+/** When something begins to grow or to be uncovered for the first time: until then nothing of it is to be seen. */
+const growsAt = (timeline: Timeline, el: string): number[] => {
+  const times = comers(timeline)
+    .filter((comer) => comer.fader === el)
+    .map((comer) => comer.at)
   return times.length ? [Math.min(...times)] : []
 }
 
@@ -47,9 +49,9 @@ function follow(timeline: Timeline, el: string, others: string[], { needs, after
   }
 }
 
-/** What a step says when it comes or goes: with show, hide, draw or grow. */
-const namedIn = ({ seen, draws, grows }: Timeline): Set<string> =>
-  new Set([...seen.keys(), ...draws.keys(), ...grows.map((grow) => grow.fader)])
+/** What a step says when it comes or goes: with show, hide, draw, grow or wipe. */
+const namedIn = (timeline: Timeline): Set<string> =>
+  new Set([...timeline.seen.keys(), ...timeline.draws.keys(), ...comers(timeline).map((comer) => comer.fader)])
 
 const WITH_ALL: Following = { needs: 'all', after: 0.15 }
 

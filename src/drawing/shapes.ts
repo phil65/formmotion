@@ -4,6 +4,7 @@ import type { Box } from './box.js'
 import type { Canvas } from './canvas.js'
 import type { Context } from './context.js'
 import { isObj, type Obj } from './input.js'
+import { isBlurred, softOf } from './looks.js'
 import { withOrigin, type Origins } from './origin.js'
 import { KINDS, type ShapeKind } from './shape-kinds.js'
 import { dashPeriod, type Drawn } from './shape-parts.js'
@@ -25,6 +26,8 @@ export interface Shapes {
   hung: Hung[]
   /** The same shapes: each comes and goes with what it hangs on, unless a step names it. */
   followers: Follower[]
+  /** By the element of a shape inside a group: the element of the nearest group around it that has one. */
+  parents: Map<string, string>
 }
 
 export interface Hung {
@@ -66,6 +69,8 @@ const KEYS = [
   'on',
   'side',
   'room',
+  'blur',
+  'shadow',
 ]
 
 /** What motion and steps need to know about a shape with an id. */
@@ -120,7 +125,17 @@ function drawShape(
   if (s.arrow !== undefined && kind !== 'line' && kind !== 'path')
     err(`${where}: arrow is for line and path, not for ${kind}`)
   // one that hangs on a node comes and goes with it: for that its element needs an id
-  const el = s.id !== undefined ? ctx.elId(String(s.id), partsOf(s)) : used.size ? ctx.elId('on', partsOf(s)) : ''
+  // so does one that is blurred or has a shadow: its filter is a rule for that id
+  const soft = softOf(s, where, err)
+  const el =
+    s.id !== undefined
+      ? ctx.elId(String(s.id), partsOf(s))
+      : used.size
+        ? ctx.elId('on', partsOf(s))
+        : soft
+          ? ctx.elId(kind, partsOf(s))
+          : ''
+  if (el && hanging.parent) shapes.parents.set(el, hanging.parent)
   if (used.size) {
     shapes.followers.push({
       el,
@@ -135,6 +150,7 @@ function drawShape(
     ...hanging,
     moved: hanging.moved || given.at !== undefined || given.on !== undefined,
     roomless: hanging.roomless || given.room === false,
+    parent: el || hanging.parent,
   }
   const inner = (shape: unknown, at: string) => drawShape(shape, at, targets, shapes, within, ctx)
   const place = { ...ctx, where, el, idAttr: el ? ` id="${el}"` : '', inner }
@@ -142,6 +158,7 @@ function drawShape(
   const { svg, tfEl } = withOrigin(s, kind, drawn, place, shapes.origins)
   if (used.size && drawn.box && !within.roomless)
     shapes.hung.push({ box: drawn.box, on: [...used], whole: hangsWhole(given, kind) })
+  if (soft) ctx.looks.soften(el, soft, kind === 'group' ? drawn.own : drawn.box)
   if (el) {
     shapes.elements.set(el, drawn.svg)
     if (drawn.pathEl && drawn.line) shapes.lines.set(drawn.pathEl, drawn.line)
@@ -167,6 +184,7 @@ export function drawShapes(d: Obj, canvas: Canvas, targets: Targets, anchors: An
     lines: new Map(),
     hung: [],
     followers: [],
+    parents: new Map(),
   }
   if (d.shapes !== undefined && !Array.isArray(d.shapes)) ctx.err('shapes: write a list of shapes')
   for (const [i, s] of (Array.isArray(d.shapes) ? d.shapes : []).entries()) {
@@ -174,8 +192,12 @@ export function drawShapes(d: Obj, canvas: Canvas, targets: Targets, anchors: An
     // what it hangs on, and what is inside it
     const hanging: Hanging = { anchors, moved: false, roomless: false, used: new Set() }
     const { svg, box: b } = drawShape(s, where, targets, shapes, hanging, ctx)
-    ;(isObj(s) && s.under ? shapes.under : shapes.over).push(svg)
-    if (b && canvas.width && isOutside(b, canvas))
+    // what is blurred reaches past the card on purpose; all that does is cut off at its round corners
+    const soft = isBlurred(s)
+    const outside = !!b && canvas.width > 0 && isOutside(b, canvas)
+    const whole = canvas.width > 0 && (soft || outside) ? ctx.looks.clipped(svg, canvas) : svg
+    ;(isObj(s) && s.under ? shapes.under : shapes.over).push(whole)
+    if (outside && !soft)
       ctx.warn(
         `${where}${isObj(s) && s.id !== undefined ? ` (${s.id})` : ''} reaches outside the drawing (${canvas.width} x ${canvas.height}): x ${short(b.x)} to ${short(b.x + b.w)}, y ${short(b.y)} to ${short(b.y + b.h)}`,
       )

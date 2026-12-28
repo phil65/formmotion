@@ -60,3 +60,10 @@
 - The warning for a `size` that is too small along written `ranks` names fewer ranks as a way out.
 - A round lasts until its last step has done what it began, also with `hold: 0`: played once (`loop: false`), and in a
   loop whose length is not written.
+- Looks for scenes: a fill that runs from one colour into another (`fill: {down: [a, b]}`, `right`, `radial`; on
+  shapes, nodes and as the `background`), `background` for the card, `blur` and `shadow` on shapes (`shadow` on nodes
+  too). What reaches past the card is cut off at its round corners.
+- Steps: `wipe` uncovers a shape from one side. Something shown inside a group that is shown fades out once at the end
+  of a round, not twice, and the last caption of a round goes with the rest.
+- `anim` takes its moments in seconds (`at: [1, 1.6, 4]`).
+- `formmotion guide <name>` says where it looked when the guide's file is not there.

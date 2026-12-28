@@ -1,0 +1,48 @@
+version: 0
+size: [960, 440]
+background: {down: ["#0c2152", "#05070d"]}
+loop: 12
+shapes:
+  - {circle: [220, 110, 130], fill: "#3b82f6/40", blur: 45, id: g1}
+  - {circle: [740, 340, 140], fill: "#8b5cf6/35", blur: 45, id: g2}
+  - {line: [260, 215, 380, 215], stroke: muted, id: wire1}
+  - {line: [580, 215, 700, 215], stroke: muted, id: wire2}
+  - id: browser
+    group:
+      - {rect: [60, 150, 200, 130], r: 12, fill: {down: ["#2b3850", "#182133"]}, shadow: true}
+      - {text: Browser, at: [160, 188], size: 17, weight: 600, anchor: middle}
+  - id: edge
+    group:
+      - {rect: [380, 150, 200, 130], r: 12, fill: {down: ["#2b3850", "#182133"]}, stroke: muted/0, width: 2.5, shadow: true, id: rim}
+      - {text: Edge cache, at: [480, 188], size: 17, weight: 600, anchor: middle}
+      - {rect: [400, 238, 160, 24], r: 12, fill: bg}
+      - {rect: [400, 238, 160, 24], r: 12, fill: green, id: bar}
+      - {text: cached, at: [480, 254], size: 13, weight: 700, anchor: middle, fill: bg, id: cached}
+  - id: origin
+    group:
+      - {rect: [700, 150, 200, 130], r: 12, fill: {down: ["#2b3850", "#182133"]}, shadow: true}
+      - {text: Origin, at: [800, 188], size: 17, weight: 600, anchor: middle}
+  - {circle: [260, 215, 16], fill: {radial: [white, "#7cc4ff/70", "#7cc4ff/0"]}, id: dot1}
+  - {circle: [260, 215, 16], fill: {radial: [white, "#7cc4ff/70", "#7cc4ff/0"]}, id: dot2}
+  - {text: "2nd request: 12 ms instead of 240 ms", at: [480, 84], size: 26, weight: 700, anchor: middle, id: headline}
+motion:
+  - {move: g1, by: [90, 0], yoyo: true, dur: 12}
+  - {move: g2, by: [-90, 0], yoyo: true, dur: 12}
+steps:
+  - {at: 0, say: Start, show: "browser, edge, origin", stagger: 0.3}
+  - {at: 0.9, draw: "wire*"}
+  - {at: 1.5, say: Miss, show: dot1}
+  - {at: 1.6, move: {dot1: [220, 0]}, dur: 0.7}
+  - {at: 2.2, set: {rim: {stroke: yellow}}, dur: 0.3}
+  - {at: 2.4, move: {dot1: [440, 0]}}
+  - {at: 3, move: {dot1: [220, 0]}}
+  - {at: 3.6, wipe: bar}
+  - {at: 4.1, show: cached}
+  - {at: 4.3, move: {dot1: [0, 0]}}
+  - {at: 4.9, hide: dot1}
+  - {at: 5, say: Hit, show: dot2, set: {"origin": {opacity: 0.33}, wire2: {opacity: 0.33}}}
+  - {at: 5.4, move: {dot2: [220, 0]}, dur: 0.9}
+  - {at: 6.2, set: {rim: {stroke: green}}, dur: 0.3}
+  - {at: 6.4, move: {dot2: [0, 0]}, dur: 0.9}
+  - {at: 7.4, hide: dot2}
+  - {at: 8.5, wipe: headline, dur: 1.5}

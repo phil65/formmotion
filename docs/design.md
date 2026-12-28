@@ -186,6 +186,12 @@ one rank per step along the edges, and a group is a box of its own.
 | In a loop, something that grows and whose opacity a `set` changes does not fade out at the end: it goes back to its full opacity and is gone at once | `play-steps.ts`: `playReturns` skips what has a setting for its opacity |
 | A frame whose only node was moved, hidden and shown again stays, empty, while that node fades out in the last 0.6 s of a round | `play-steps.ts`: `hideMovedAtEnd`; `followers.ts` |
 | With `ranks` and a `size`, the nodes of one rank move at most 1.6 times as far apart: two rows in a high drawing leave room above and below (a writer filled it with `_` places) | `layout.ts`: `layOut` |
+| `steps` always fade out at the end of a round: a scene that goes on without a break (the robot of `h-d`, which brings everything back itself) has to be written as `anim` entries throughout | `clock.ts`, `play-steps.ts`; a key beside `steps` that leaves the fade away would do |
+| A shape cannot follow a path in a step: a trip beside a curved arrow is two or three `move`s (`h-b`) | `steps.ts`; `flow` in a step moves a dot of its own only |
+| `glow` runs all the time: a glow for one phase is a halo drawn by hand and faded with `anim` | `motion-verbs.ts` |
+| The caption of `say` has one size and colour | `play-steps.ts`: `playCaptions` |
+| `wipe` and the cut at the card use CSS `clip-path` with `inset()` on SVG elements and `clip-path` on a group: seen in Chromium only | `play-steps.ts`: `playWipe`; `looks.ts` |
+| With a `background` of several colours, the outline behind edge labels keeps the theme's `bg` | `style.ts` |
 
 ## Steps
 
@@ -469,3 +475,38 @@ stays marked while the end is held (the last state of a walk lost its mark for t
 shows `end` as a key and no longer says that gaps shrink towards a `size`. Built after it: gaps that go to their least where the `size` is smaller (the state machine fits 960 px
 now), and labels that keep off the borders of frames. Left open: a frame nobody names comes at its full size with its
 first node.
+
+### Scenes in layers (2026-12-29)
+
+The first series for the owner's target. One agent, three graphics in a row at `e97047a`, from the format guide alone
+(material in the private workspace, `runs/_animate6/`): `h-b` again (the job queue in phases), the new brief `h-e` (an
+edge cache as a scene in three layers: a card whose fill runs from blue to black with two blurred glows that drift,
+three cards with a shadow, glowing dots that travel, a bar and a headline that are uncovered) and `h-d` again (the
+robot, an illustration, for comparison).
+
+| Graphic | Output tokens | Rounds | Source, tokens | Before (a run of its own) |
+| --- | ---: | ---: | ---: | --- |
+| `h-b` (shapes, steps with `at`) | 8 698 | 2 | 1 642 | 7 891 output, source of 1 299 |
+| `h-e` (raw SVG, steps, `anim`) | 6 942 | 2 | 1 588 | new brief |
+| `h-d` (`anim` throughout) | 9 536 | 2 | 2 068 | 12 430 output, source of 1 846 |
+
+All 27 209 with the start and the report. All three pictures are right. What it shows:
+
+- No layers of their own were needed: the order of the shapes, and that what no step names stays through the
+  fade-out, was enough for a background that goes on while the scene restarts.
+- In `h-e`, 617 of the 1 588 source tokens were raw SVG: two gradients, a blur, a shadow, a clip to the card and SMIL
+  for the drift (the agent took it that verbs do not reach ids inside raw SVG). Both uncoverings were `anim` on
+  `clip-path` with times worked out as parts of the loop.
+- `h-d` used no steps: they fade out at the end of a round, which a scene without a break cannot have. All of it is
+  `anim` with a helper that turns seconds into parts of the loop.
+- `h-b` cost what it did before: the thinking goes into where the tiles stand, and each trip beside a curved arrow is
+  two or three `move`s.
+- Small things: a word shown inside a card that was shown faded out twice as fast as the card; the caption went a
+  moment before the rest; `guide format` failed in the run's folder (its bundle looks for `docs/` beside itself, the
+  message named `format` as missing and as there in one line).
+
+Built from it: fills that run from one colour into another, `background`, `blur`, `shadow`, the cut at the card,
+`wipe`, `at` in seconds for `anim`, the single fade, the caption that goes with the rest, the clearer message. The
+same scene written with them is 1 097 tokens instead of 1 588, without raw SVG (`fixtures/drawings/h-e-draw`). Not
+measured again yet. Left open (in the list of faults): steps without the fade-out, a shape along a path, a glow for
+one phase, the look of the caption.

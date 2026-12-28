@@ -93,6 +93,13 @@ export function readTheme(d: Obj, { err }: Messages): Theme {
   }
   const withAccent = (palette: Palette): Palette =>
     d.accent ? { ...palette, accent: painter(palette, false, wrong)(d.accent) } : palette
-  const palette = withAccent(name === 'light' || auto ? LIGHT : DARK)
+  const own = withAccent(name === 'light' || auto ? LIGHT : DARK)
+  if (d.background !== undefined && auto)
+    err(
+      'background: with theme: auto the page is the background; write theme: dark or light to give the drawing its own',
+    )
+  // one colour as the background is what `bg` names from then on; one that runs into another is only the card's fill
+  const plain = d.background !== undefined && typeof d.background !== 'object' && !auto
+  const palette = plain ? { ...own, bg: painter(own, false, wrong)(d.background) } : own
   return { auto, palette, dark: withAccent(DARK), paint: painter(palette, auto, wrong) }
 }

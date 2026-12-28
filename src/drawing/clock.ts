@@ -68,7 +68,7 @@ export function track(prop: string, initial: string, changes: Change[], clock: C
     now = value
   }
   if (loop && now !== initial && back) points.push([total - back, now], [total, initial])
-  else points.push([total, now])
+  else if (points.at(-1)![0] < total) points.push([total, now])
   let last = -1
   return points
     .map(([at, value]) => {

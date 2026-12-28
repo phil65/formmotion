@@ -144,8 +144,12 @@ function guide(name: string | undefined, io: Io): number {
     return 0
   }
   const file = Object.hasOwn(GUIDES, name) ? GUIDES[name] : kinds.includes(name) ? `kinds/${name}.md` : undefined
-  if (file === undefined || !existsSync(join(PACKAGE, file))) {
+  if (file === undefined) {
     io.err(`error: there is no guide "${name}"; there are: ${[...Object.keys(GUIDES), ...kinds].join(', ')}`)
+    return 1
+  }
+  if (!existsSync(join(PACKAGE, file))) {
+    io.err(`error: the guide "${name}" is not where this copy looks for it: ${join(PACKAGE, file)}`)
     return 1
   }
   io.out(readFileSync(join(PACKAGE, file), 'utf8').trimEnd())

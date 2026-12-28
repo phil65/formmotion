@@ -131,6 +131,8 @@ export interface Hanging {
   roomless: boolean
   /** What the shapes hang on, filled in as they are read. */
   used: Set<Anchor>
+  /** The element of the nearest group around the shape that has one. */
+  parent?: string
 }
 
 /**
