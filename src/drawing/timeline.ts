@@ -22,6 +22,8 @@ export interface Grow {
 /** One property of one element, changed by `move` and `set`. */
 export interface Setting {
   el: string
+  /** The thing this is about: `el` may be the element around its `origin`, or its border. */
+  of: string
   prop: string
   initial: string
   changes: Change[]
@@ -72,6 +74,12 @@ export const newTimeline = (): Timeline => ({
 })
 
 export const settingKey = (el: string, prop: string) => `${el}|${prop}`
+
+/** There from the start, and hidden when the steps are over. */
+export function isHidden({ seen }: Timeline, el: string): boolean {
+  const changes = [...(seen.get(el) ?? [])].sort((a, b) => a.at - b.at)
+  return changes[0]?.value === '0' && changes.at(-1)!.value === '0'
+}
 
 /** `translate`, `scale` and `rotate` go back only when the next round starts, unseen. */
 export const isMove = (prop: string) => ['translate', 'scale', 'rotate'].includes(prop)

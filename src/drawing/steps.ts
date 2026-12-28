@@ -104,7 +104,7 @@ const changer =
       )
     const el = isPaint && x.strokeEl ? x.strokeEl : isMove(prop) ? movable(x) : x.el
     const key = settingKey(el, prop)
-    const setting = settings.get(key) ?? { el, prop, initial, changes: [] }
+    const setting = settings.get(key) ?? { el, of: x.el, prop, initial, changes: [] }
     setting.changes.push({ at, value: settingValue(prop, value, where, stage), ramp, ease })
     if (isMove(prop)) moved.add(x.el)
     settings.set(key, setting)

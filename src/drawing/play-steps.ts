@@ -1,6 +1,6 @@
 /** Turns the timeline of the steps into animations, all on one clock. */
 import type { Canvas } from './canvas.js'
-import { clockFor, FADE, REPAINT, timing, track, type Clock } from './clock.js'
+import { clockFor, FADE, REPAINT, timing, track, type Change, type Clock } from './clock.js'
 import type { Frame } from './groups.js'
 import type { Obj } from './input.js'
 import type { Playing } from './motion.js'
@@ -9,7 +9,7 @@ import { dotSvg, type Sheet, type Stage } from './sheet.js'
 import { wireEl } from './targets.js'
 import { esc, short } from './text.js'
 import type { Paint } from './theme.js'
-import { appear, isMove, settingKey, type Grow, type Say, type Timeline } from './timeline.js'
+import { appear, isHidden, isMove, settingKey, type Grow, type Say, type Timeline } from './timeline.js'
 
 /** An edge nobody named comes with its ends, a frame with what is inside. */
 function showWithNodes(timeline: Timeline, { nodes, edges }: Diagram, frames: Frame[]): void {
@@ -62,12 +62,11 @@ function playSeen({ seen }: Timeline, clock: Clock, { sheet, opacityOf }: Stage)
     const sorted = changes
       .map((change) => (change.value === '1' ? { ...change, value: full } : change))
       .sort((a, b) => a.at - b.at)
-    const [first, last] = [sorted[0]!.value, sorted.at(-1)!.value]
-    // there from the start and hidden at the end: it comes back at the start of the next round, not before
+    // there from the start: once hidden, it comes back when the rest has faded out
     const keyframes =
-      clock.loop && first === '0' && last === '0'
-        ? track('opacity', '0', [{ at: 0, value: full, ramp: 0.3 }, ...sorted], clock)
-        : track('opacity', first === '0' ? full : '0', sorted, clock, FADE)
+      sorted[0]!.value === '0'
+        ? track('opacity', full, sorted, clock, REPAINT)
+        : track('opacity', '0', sorted, clock, FADE)
     sheet.play(el, keyframes, timing(clock))
   }
 }
@@ -92,9 +91,14 @@ function growthFrom(side: string): { scale: string; origin: string } {
   return { scale: '1 0', origin: `center ${side}` }
 }
 
-function playGrow({ el, from, at, dur, ease }: Grow, clock: Clock, sheet: Sheet): void {
+/** What is hidden at the end goes back to its place and size just before it comes back. */
+const homeOf = (timeline: Timeline, el: string, value: string, { loop, total }: Clock): Change[] =>
+  loop && isHidden(timeline, el) ? [{ at: total - REPAINT - 0.02, value, ramp: 0.02 }] : []
+
+function playGrow({ el, fader, from, at, dur, ease }: Grow, timeline: Timeline, clock: Clock, sheet: Sheet): void {
   const { scale, origin } = growthFrom(from)
-  const keyframes = track('scale', scale, [{ at, value: '1', ramp: dur, ease }], clock)
+  const changes = [{ at, value: '1', ramp: dur, ease }, ...homeOf(timeline, fader, scale, clock)]
+  const keyframes = track('scale', scale, changes, clock)
   sheet.play(el, keyframes, timing(clock), `transform-origin:${origin}`)
 }
 
@@ -167,9 +171,11 @@ export function playSteps(
   playReturns(timeline, clock, stage)
   playSeen(timeline, clock, stage)
   playBorders(timeline, clock, sheet, paint)
-  for (const grow of timeline.grows) playGrow(grow, clock, sheet)
-  for (const { el, prop, initial, changes } of timeline.settings.values())
-    sheet.play(el, track(prop, initial, changes, clock, backIn(prop)), timing(clock))
+  for (const grow of timeline.grows) playGrow(grow, timeline, clock, sheet)
+  for (const { el, of, prop, initial, changes } of timeline.settings.values()) {
+    const home = isMove(prop) ? homeOf(timeline, of, initial, clock) : []
+    sheet.play(el, track(prop, initial, [...changes, ...home], clock, backIn(prop)), timing(clock))
+  }
   playFlows(timeline, clock, stage)
   playCaptions(timeline, clock, canvas, sheet)
   return { seconds: clock.total, plays: clock.loop ? 'loop' : 'once' }

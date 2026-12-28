@@ -116,7 +116,7 @@ Each is to be fixed with a test, one at a time; a fix changes snapshots, so look
 | Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas |
 | `draw` on dashed lines only fades | `play-steps.ts`: `playDraws`, the `target.dashed` branch |
 | `set` colours and drawn lines reset while the loop's fade-out still ran | fixed: drawn lines hold to the end, colours and borders go back in the last 0.1 s |
-| `hide` leaves things missing at the start of the next loop | `play-steps.ts`: `playSeen` |
+| `hide` left things missing at the start of the next loop | fixed: they come back, in their place, in the last 0.1 s of the round |
 | The printed duration ignored `motion` (0 without steps) | fixed: without steps it is the longest round of the motion, and the `ok` line says so |
 | `size` was only a minimum: with a frame around them, nodes were spread over more room than there was | fixed: frames count when the nodes are spread; when the content needs more, a warning says how much and what was taken |
 | Look-alike node ids warned falsely ("Connecting" / "Reconnecting") | fixed: only a slip of one letter warns, and not another number ("node 1", "node 2") |

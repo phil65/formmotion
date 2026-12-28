@@ -281,3 +281,28 @@ describe('the end of a loop', () => {
     expect(kept('d-box')).toEqual(['opacity:1', 0.6])
   })
 })
+
+describe('what is hidden at the end of a loop', () => {
+  const played = (...steps: unknown[]) => {
+    const shape = { rect: [10, 10, 50, 50], id: 'box' }
+    return compile({ version: 0, size: [600, 300], shapes: [shape], steps }).svg
+  }
+
+  test('is there again when the next one starts, as in the first', () => {
+    const frames = framesOf(played({ hold: 1 }, { hide: 'box' }), 'd-box')
+    expect(frames[0]).toEqual([0, 'opacity:1'])
+    expect(frames.at(-1)).toEqual([100, 'opacity:1'])
+    // it comes back only when the rest is gone
+    expect(frames.at(-2)![1]).toBe('opacity:0')
+    expect(frames.at(-2)![0]).toBeGreaterThan(95)
+  })
+
+  test('goes back to its place before it is seen again', () => {
+    const svg = played({ move: { box: [90, 0] } }, { hide: 'box' })
+    const [opacity, translate] = [framesOf(svg, 'd-box', 0), framesOf(svg, 'd-box', 1)]
+    expect(translate[0]![1]).toBe('translate:0px 0px')
+    const home = translate.findLast(([, value]) => value === 'translate:90px 0px')![0]
+    expect(home).toBeLessThan(opacity.at(-2)![0])
+    expect(home).toBeGreaterThan(90)
+  })
+})
