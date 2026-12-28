@@ -3,7 +3,7 @@
 Graphics and clips as data, for agents: a small file becomes an animated (or static) SVG for a README or docs, or a clip
 drawn frame by frame.
 
-**State: a trial, not published.** The plan, and the measurements it rests on, are in [PLAN.md](PLAN.md).
+**State: a trial, not published.** The plan, and the measurements it rests on, are in [docs/design.md](docs/design.md).
 
 ```bash
 bun src/cli.ts guide                         # what can be written: format, clips, and the kinds

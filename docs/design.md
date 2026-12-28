@@ -1,7 +1,7 @@
-# formmotion: plan and state
+# formmotion: design, state and plan
 
-Written 2026-12-28, before the first line of code, so that a session without the earlier conversation can start here.
-When the repo has its `docs/design.md`, this file moves there and goes.
+What formmotion is for, what was measured before it was built, what the owner decided, what is built and what comes
+next. Begun 2026-12-28 as the plan before the first line of code; kept current since.
 
 ## What it is
 
@@ -31,6 +31,35 @@ It belongs to the family of formcad, formhouse and formfolk: a declarative file,
   agent reads about 36 000 input tokens before the brief. A way pays by "right at the first try" for one graphic, and by
   source size and thinking per token when one agent makes many.
 
+## Which kinds and helpers (from what agents wrote)
+
+An agent read the 49 sources that agents wrote in the trial when nothing was provided (29 of them code) and looked for
+what repeats. "Saves" is the output of a one-off run minus the 1 200 tokens a `sequence` run took; "pays after" assumes
+every kind costs what `sequence` cost to write (28 610). Both are borrowed from that one kind.
+
+| Kind | Tasks in the trial | Saves per use | Pays after | Against it |
+| --- | --- | --- | --- | --- |
+| `sequence` (there) | 2 | about 5 300 | 6 uses | |
+| `flow`: nodes, edges, groups; dots that flow, or steps | 3 to 4 | about 1 900 | about 15 | a script is already cheap here |
+| waterfall / timeline | 1 | about 4 200 | about 7 | one example |
+| `states`, as an extension of `flow` | 1 | about 2 100 | about 14 | self-loops and opposite arrows are where the trial format failed |
+| `chart`: bars, lines | 2 | about 1 300 | about 21 | worth it for a consistent look, not for tokens |
+| `race`: a table over time, for clips | 1 | about 5 400 | about 5 | rare |
+| walkthrough: a UI mock with a cursor | 1 | | | wait for a second example |
+
+Not kinds: title card, stations and tokens, illustration, map, loader.
+
+The most repeated code is the cheapest: clamped ramps (13 of 15 clip files) and easings are one-liners, and a helper kit
+that offered them saved nothing. The cost sits in the layout and timing of a known type of graphic, which only a kind
+takes away. The kinds that are easy to justify by how often they occur save the least per use, and those that save much
+rest on one task each: briefs from outside should come before many kinds are built.
+
+Helpers, mainly for those who write kinds: `measure` with `wrap` (8 of 29 code files hard-code a text's width; done);
+a loop clock (seconds to keyframes with stagger, hold, fade-out: 7 of 9 looping scripts do this arithmetic); a connector
+(side anchors, S-curve, arrowhead, label spot, drawing itself, dashed too: 8 of 14); a page (card, fonts, colour roles
+for light and dark; rounds and escapes by itself); a label box. None of the 29 code files escapes its label texts, and a
+dashed line that draws itself has no standard recipe (four files, four workarounds).
+
 ## Decided by the owner (2026-12-28)
 
 - The name is `formmotion` (free on npm, PyPI, crates.io that day). Static graphics are in: the case where nothing moves.
@@ -46,7 +75,14 @@ It belongs to the family of formcad, formhouse and formfolk: a declarative file,
 - The GitHub repo: not created. Private first, like formfolk was? Nothing is pushed anywhere yet.
 - Blind judging of the 33 clips: asked, not answered. The material is ready (see "Evals").
 
-## What exists to build from
+## What is built (2026-12-28)
+
+Steps 1 to 8 below and the writers' guides of step 9: the sandbox, the trial's compiler with every file agents wrote as
+a fixture (byte for byte), kinds in the package and beside a drawing, `measure` and `wrap`, clips with their page and
+video, the command with `guide`. Next: the compiler in short modules (step 4, second half), then its known faults one
+at a time, then step 10.
+
+## What it was built from
 
 All in `~/dev/oss/experiments/compact-drawings/` (text files committed in `oss-workspace`, 9cfa561; pictures and videos local):
 
@@ -59,7 +95,7 @@ All in `~/dev/oss/experiments/compact-drawings/` (text files committed in `oss-w
 | A frame function inside the sandbox | `tool/sandbox_frames.ts` | `src/clip/` |
 | Helper kit for frame functions | `tool/kit.js` | not taken (did not pay), except what `measure` needs |
 | Agent-written files as fixtures: 23 `.draw.yaml` / `.draw.ts` (`runs/*/draw`, `draw2`), 6 more (`runs/c-*/draw`), 2 kind files (`runs/n-a/kind`, `runs/n-d/kind`), 6 `clip.js` (`runs/c-*/frames`) | `runs/` | `test/fixtures/` |
-| Patterns in what agents wrote (an agent was writing it when this plan was made) | `PATTERNS.md` | the order of the kinds, `docs/design.md` |
+| Patterns in what agents wrote | `PATTERNS.md` | the section above |
 
 The sandbox is formhouse's (`~/dev/oss/formhouse/src/sandbox/`: `code.ts`, `generator.ts`, `regexes.ts`, 486 lines, on
 `psychoscript` ^0.21). It is not exported by formhouse. Copy it and say where it is from; do not change formhouse for this
@@ -93,9 +129,8 @@ Each step ends with `bun test`, `bun run typecheck`, `bun run lint`, `bun run fm
    (resvg) is a later question.
 8. **CLI**: `formmotion <file> [-o out.svg] [--check]`, exit codes, errors that say what to write.
 9. **Docs**: `docs/design.md` (what was measured, the decisions, this plan's rest), `docs/format.md`, the kinds' guides, README.
-10. **More kinds, one at a time**, in the order `PATTERNS.md` suggests (candidates so far: `flow`, `states`, `bars`,
-    `linechart`, `titlecard`, `chartrace`). Each: a guide of about 500 tokens, three test files, checked with framesheet,
-    and one small measurement (two fresh agents use it from the guide alone).
+10. **More kinds, one at a time**, in the order of the table above. Each: a guide of about 500 tokens, three test
+    files, checked with framesheet, and one small measurement (two fresh agents use it from the guide alone).
 
 Done differently than written above (2026-12-28, while building):
 
@@ -132,9 +167,8 @@ non-trivial changes (skill `cross-review`).
 One at a time, announced before it starts:
 
 1. Blind judging of the 33 clips: `experiments/compact-drawings/tool/judge_sheets.py` writes two contact sheets per
-   video under a letter into `judge/<task>/<letter>/` and the key into `judge/key.json` (it was still running for the
-   last tasks when this was written: run it again, it skips what is there). Six judges, one per task, hold the sheets
-   against the brief.
+   video under a letter into `judge/<task>/<letter>/` and the key into `judge/key.json` (run it again before use, it
+   skips what is there). Six judges, one per task, hold the sheets against the brief.
 2. The kind `sequence` on briefs written by an agent that does not know it.
 3. An agent that finds no kind writes one, then uses it: the realistic cost.
 4. One agent, many graphics in a row (the fixed cost is paid once).

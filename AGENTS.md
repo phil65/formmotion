@@ -3,7 +3,7 @@
 Graphics and clips as data, for agents: a small file becomes an animated (or static) SVG, or a clip drawn frame by frame.
 No new drawing language: a small runtime and a library of **kinds**, programs written once that take a tiny data file and
 make the whole graphic. This file is for working **on** formmotion. What is planned, what was measured and what the owner
-decided: `PLAN.md` (it moves into `docs/design.md` later).
+decided: `docs/design.md`.
 
 ## Commands
 
@@ -58,5 +58,5 @@ bun scripts/clips.ts          # the snapshots in fixtures/clips again
   the code doesn't. Short modules, small functions.
 - Browser checks run off screen (headless), never in a window on somebody's desktop.
 - User-visible changes get a line under `[Unreleased]` in `CHANGELOG.md`.
-- A new kind or helper needs a reason from what agents wrote without it (`PLAN.md`, "Why"): it must take decisions away,
+- A new kind or helper needs a reason from what agents wrote without it (`docs/design.md`, "Why"): it must take decisions away,
   not shorten syntax.
