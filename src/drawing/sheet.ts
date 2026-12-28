@@ -12,6 +12,9 @@ export class Sheet {
   readonly extras = new Map<string, string[]>()
   /** Paths that count as 1 long, so that a dash can draw them. */
   readonly unitPaths = new Set<string>()
+  /** Elements whose opacity is animated, and by element the ids of those around it. */
+  readonly faded = new Set<string>()
+  readonly layers = new Map<string, string[]>()
   /** The gradient of each halo colour. */
   readonly gradients = new Map<string, string>()
   readonly halos: string[] = []
@@ -23,6 +26,19 @@ export class Sheet {
     append(this.animations, el, `${nameIn(this.keyframes, keyframes, 'k')} ${timing}`)
     if (extra) append(this.extras, el, extra)
   }
+
+  /** The same for opacity. What has a rule for it already gets an element around it, so that both count. */
+  fade(el: string, keyframes: string, timing: string): void {
+    const taken = this.faded.has(el)
+    const around = `${el}${'w'.repeat((this.layers.get(el)?.length ?? 0) + 1)}`
+    if (taken) append(this.layers, el, around)
+    this.faded.add(el)
+    this.play(taken ? around : el, keyframes, timing)
+  }
+
+  /** An element with the ones around it. */
+  layered = (el: string, svg: string): string =>
+    (this.layers.get(el) ?? []).reduce((inner, id) => `<g id="${id}">${inner}</g>`, svg)
 
   gradient(color: string): string {
     return nameIn(this.gradients, color, 'd-glow')

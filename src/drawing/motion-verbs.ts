@@ -4,6 +4,7 @@ import type { Obj } from './input.js'
 import { movable, type Stage } from './sheet.js'
 import type { Target } from './targets.js'
 import { short } from './text.js'
+import { isMove } from './timeline.js'
 
 /** One entry of `motion`, for one of the things it names. */
 export interface Turn {
@@ -40,7 +41,7 @@ const pulse: Verb = (x, { m, where, dur, delay }, { num, sheet }) =>
   )
 
 const blink: Verb = (x, { m, where, dur, delay }, { num, sheet }) =>
-  sheet.play(
+  sheet.fade(
     x.el,
     `0%,100%{opacity:1}50%{opacity:${num(m.to, 0.3, where)}}`,
     `${short(dur)}s ${easeOf(m)} ${delay} infinite`,
@@ -49,7 +50,7 @@ const blink: Verb = (x, { m, where, dur, delay }, { num, sheet }) =>
 const flash: Verb = (x, { m, where, dur, delay }, { num, sheet }) => {
   const low = num(m.low, 0.25, where)
   const decay = Math.min(95, Math.max(5, (num(m.decay, dur / 2, where) / dur) * 100))
-  sheet.play(x.el, `0%{opacity:1}${short(decay)}%,100%{opacity:${low}}`, `${short(dur)}s ease-out ${delay} infinite`)
+  sheet.fade(x.el, `0%{opacity:1}${short(decay)}%,100%{opacity:${low}}`, `${short(dur)}s ease-out ${delay} infinite`)
 }
 
 const spin: Verb = (x, { m, dur, delay }, { sheet }) =>
@@ -90,11 +91,10 @@ const anim: Verb = (x, { m, where, dur, offset, delay }, { err, num, sheet }) =>
   if (times.length !== values.length)
     return err(`${where}: times needs as many entries as values (${values.length}), from 0 to 1`)
   const start = m.once ? `${short(num(m.delay, 0, where) + offset)}s` : delay
-  sheet.play(
-    ['translate', 'scale', 'rotate'].includes(prop) ? movable(x) : x.el,
-    values.map((v, k) => `${short(times[k]! * 100)}%{${prop}:${withUnit(prop, v)}}`).join(''),
-    `${short(dur)}s ${m.ease ?? 'linear'} ${start} ${m.once ? '1 both' : 'infinite'}${m.alternate ? ' alternate' : ''}`,
-  )
+  const keyframes = values.map((v, k) => `${short(times[k]! * 100)}%{${prop}:${withUnit(prop, v)}}`).join('')
+  const timing = `${short(dur)}s ${m.ease ?? 'linear'} ${start} ${m.once ? '1 both' : 'infinite'}${m.alternate ? ' alternate' : ''}`
+  if (prop === 'opacity') sheet.fade(x.el, keyframes, timing)
+  else sheet.play(isMove(prop) ? movable(x) : x.el, keyframes, timing)
 }
 
 export const VERBS = new Map<string, Verb>(Object.entries({ glow, pulse, blink, flash, spin, move, dash, anim }))

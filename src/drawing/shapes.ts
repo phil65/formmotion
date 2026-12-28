@@ -14,6 +14,8 @@ export interface Shapes {
   under: string[]
   over: string[]
   origins: Origins
+  /** The elements with an id as they are written, by that id: inner ones before the group they are in. */
+  elements: Map<string, string>
 }
 
 const NAMES = Object.keys(KINDS)
@@ -55,7 +57,7 @@ function targetOf(s: Obj, kind: ShapeKind, el: string, drawn: Drawn, tfEl: strin
 }
 
 /** One shape with all that is in it. Those with an id become targets, the inner ones first. */
-function drawShape(s: unknown, where: string, targets: Targets, origins: Origins, ctx: Context): Drawn {
+function drawShape(s: unknown, where: string, targets: Targets, shapes: Shapes, ctx: Context): Drawn {
   const { err, paint } = ctx
   if (!isObj(s)) {
     err(`${where}: a shape is a map like {rect: [x, y, w, h], fill: accent}`)
@@ -69,11 +71,12 @@ function drawShape(s: unknown, where: string, targets: Targets, origins: Origins
   }
   ctx.checkKeys(s, KEYS, where, kind)
   const el = s.id === undefined ? '' : ctx.elId(String(s.id))
-  const inner = (shape: unknown, at: string) => drawShape(shape, at, targets, origins, ctx)
+  const inner = (shape: unknown, at: string) => drawShape(shape, at, targets, shapes, ctx)
   const place = { ...ctx, where, el, idAttr: el ? ` id="${el}"` : '', inner }
   const drawn = KINDS[kind](s, place)
-  const { svg, tfEl } = withOrigin(s, kind, drawn, place, origins)
+  const { svg, tfEl } = withOrigin(s, kind, drawn, place, shapes.origins)
   if (el) {
+    shapes.elements.set(el, drawn.svg)
     const id = String(s.id)
     if (targets.has(id)) err(`${where}: the id "${id}" is taken already`)
     else targets.set(id, targetOf(s, kind, el, drawn, tfEl, paint))
@@ -85,11 +88,11 @@ const isOutside = (b: Box, { width, height }: Canvas) =>
   b.x < -1 || b.y < -1 || b.x + b.w > width + 1 || b.y + b.h > height + 1
 
 export function drawShapes(d: Obj, canvas: Canvas, targets: Targets, ctx: Context): Shapes {
-  const shapes: Shapes = { under: [], over: [], origins: new Map() }
+  const shapes: Shapes = { under: [], over: [], origins: new Map(), elements: new Map() }
   if (d.shapes !== undefined && !Array.isArray(d.shapes)) ctx.err('shapes: write a list of shapes')
   for (const [i, s] of (Array.isArray(d.shapes) ? d.shapes : []).entries()) {
     const where = `shapes[${i}]`
-    const { svg, box: b } = drawShape(s, where, targets, shapes.origins, ctx)
+    const { svg, box: b } = drawShape(s, where, targets, shapes, ctx)
     ;(isObj(s) && s.under ? shapes.under : shapes.over).push(svg)
     if (b && canvas.width && isOutside(b, canvas))
       ctx.warn(

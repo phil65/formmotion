@@ -77,22 +77,29 @@ export function writeSvg(d: Obj, { theme, canvas, diagram, frames, wires, shapes
     frames: frames.length > 0,
     captions: hasCaptions(d),
   }
-  /** A path among the shapes learns only now that a step draws it. */
-  const withUnits = (svg: string) =>
-    [...sheet.unitPaths].reduce((text, el) => text.replace(`<path id="${el}"`, `<path id="${el}"${UNIT}`), svg)
+  // outer elements first: what is inside them is still as it was written then
+  const layered = [...shapes.elements].filter(([el]) => sheet.layers.has(el)).reverse()
+  /** Shapes learn only now what motion and steps need of them: an element around them, a path that counts as 1 long. */
+  const finished = (svg: string) => {
+    const wrapped = layered.reduce((text, [el, own]) => text.replace(own, () => sheet.layered(el, own)), svg)
+    return [...sheet.unitPaths].reduce(
+      (text, el) => text.replace(`<path id="${el}"`, `<path id="${el}"${UNIT}`),
+      wrapped,
+    )
+  }
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(d.title ?? 'drawing')}">`,
     `<style>${cssOf(parts, sheet, shapes.origins, theme)}</style>`,
     ...(sheet.gradients.size ? [defsSvg(sheet)] : []),
     ...(theme.auto ? [] : [cardSvg(canvas, paint)]),
     ...(title ? [`<text class="t" x="${PAD}" y="${PAD + 20}">${esc(d.title)}</text>`] : []),
-    ...shapes.under.map(withUnits),
+    ...shapes.under.map(finished),
     ...sheet.halos,
-    ...frames.map(frameSvg),
-    ...wires.map((wire) => wireSvg(wire, across, sheet, paint)),
+    ...frames.map((frame) => sheet.layered(frame.el, frameSvg(frame))),
+    ...wires.map((wire) => sheet.layered(wire.edge.el, wireSvg(wire, across, sheet, paint))),
     ...sheet.dots,
-    ...[...nodes.values()].map((n) => nodeSvg(n, paint)),
-    ...shapes.over.map(withUnits),
+    ...[...nodes.values()].map((n) => sheet.layered(n.el, nodeSvg(n, paint))),
+    ...shapes.over.map(finished),
     ...sheet.captions,
     '</svg>',
   ].join('\n')

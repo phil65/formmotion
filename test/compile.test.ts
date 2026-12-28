@@ -306,3 +306,39 @@ describe('what is hidden at the end of a loop', () => {
     expect(home).toBeGreaterThan(90)
   })
 })
+
+describe('blink and flash on what steps show and hide', () => {
+  const nested = {
+    version: 0,
+    size: [400, 300],
+    edges: ['a > b'],
+    groups: { g: 'a' },
+    shapes: [
+      {
+        group: [
+          { rect: [0, 0, 9, 9], id: 'in' },
+          { path: 'M0 0h9', id: 'p' },
+        ],
+        id: 'out',
+        at: [9, 9],
+      },
+    ],
+    steps: [{ show: 'a, out, in', draw: ['p', 'a > b'] }, { hide: 'out' }],
+  }
+
+  test('run on an element around it, so that both count', () => {
+    const { svg } = compile({ ...nested, motion: [{ blink: 'a, out, in, p, g' }, { flash: 'a > b' }] })
+    for (const el of ['d-a', 'd-out', 'd-in', 'd-p', 'd-g-g', 'd-e-a-b']) {
+      expect(svg).toMatch(new RegExp(`<g id="${el}w"><(g|rect|path) id="${el}"`))
+      expect(framesOf(svg, `${el}w`).length).toBeGreaterThan(2)
+      // a path that is drawn has the rule for that first
+      expect([0, 1].flatMap((nth) => framesOf(svg, el, nth)).map(([, value]) => value)).toContain('opacity:0')
+    }
+    const balance = (tag: RegExp) => svg!.match(tag)!.length
+    expect(balance(/<g[ >]/g)).toBe(balance(/<\/g>/g))
+  })
+
+  test('need none where nothing else changes the opacity', () => {
+    expect(compile({ ...nested, steps: [{ mark: 'a' }], motion: [{ blink: 'a, out' }] }).svg).not.toContain('d-aw')
+  })
+})

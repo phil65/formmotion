@@ -52,7 +52,7 @@ function playReturns({ moved, grows, seen, settings }: Timeline, clock: Clock, {
   const [here, gone] = [short((0.3 / total) * 100), short(((total - FADE) / total) * 100)]
   for (const el of new Set([...moved, ...grows.map((g) => g.fader)]))
     if (!seen.has(el) && !settings.has(settingKey(el, 'opacity')))
-      sheet.play(el, `0%{opacity:0}${here}%,${gone}%{opacity:${opacityOf(el)}}100%{opacity:0}`, timing(clock, 'linear'))
+      sheet.fade(el, `0%{opacity:0}${here}%,${gone}%{opacity:${opacityOf(el)}}100%{opacity:0}`, timing(clock, 'linear'))
 }
 
 function playSeen({ seen }: Timeline, clock: Clock, { sheet, opacityOf }: Stage): void {
@@ -67,7 +67,7 @@ function playSeen({ seen }: Timeline, clock: Clock, { sheet, opacityOf }: Stage)
       sorted[0]!.value === '0'
         ? track('opacity', full, sorted, clock, REPAINT)
         : track('opacity', '0', sorted, clock, FADE)
-    sheet.play(el, keyframes, timing(clock))
+    sheet.fade(el, keyframes, timing(clock))
   }
 }
 
@@ -175,6 +175,7 @@ export function playSteps(
   for (const { el, of, prop, initial, changes } of timeline.settings.values()) {
     const home = isMove(prop) ? homeOf(timeline, of, initial, clock) : []
     sheet.play(el, track(prop, initial, [...changes, ...home], clock, backIn(prop)), timing(clock))
+    if (prop === 'opacity') sheet.faded.add(el)
   }
   playFlows(timeline, clock, stage)
   playCaptions(timeline, clock, canvas, sheet)
