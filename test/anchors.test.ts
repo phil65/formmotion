@@ -43,7 +43,8 @@ describe('a shape on a node', () => {
     }
     const [, , w, h] = place('center') as [number, number, number, number]
     expect(place('right').slice(0, 2)).toEqual([w + 6, h / 2 + 3.5])
-    expect(place('left').slice(0, 2)).toEqual([-6, h / 2 + 3.5])
+    // the edge from api ends on the left of db: there the text stands above the line
+    expect(place('left').slice(0, 2)).toEqual([-6, h / 2 - 5])
     expect(place('bottom').slice(0, 2)).toEqual([w / 2, h + 14])
     expect(place('top').slice(0, 2)).toEqual([w / 2, -6])
     expect(place('bottom right').slice(0, 2)).toEqual([w + 6, h + 14])
@@ -361,6 +362,49 @@ describe('the room for a shape that hangs on a node', () => {
     const two = made([{ circle: [0, 45, 45], on: 'a', side: 'bottom' }], beside)
     const [g1, g2] = [frameOf(two.svg, 'g1'), frameOf(two.svg, 'g2')]
     expect(g1.y + g1.h).toBeLessThan(g2.y)
+  })
+
+  test('is kept along the flow too: the next rank moves away, and the edge goes on under the text', () => {
+    const chain = { edges: ['a > b > c', 'a > d'], groups: {} }
+    for (const dir of ['right', 'down']) {
+      const [pos, len, side] = dir === 'right' ? (['x', 'w', 'right'] as const) : (['y', 'h', 'bottom'] as const)
+      const plain = made([], { ...chain, dir })
+      const { svg, errors, warnings } = made([{ ...note, on: 'b', side }], { ...chain, dir })
+      expect([errors, warnings]).toEqual([[], []])
+      const gap = (of: string | undefined) => boxOf(of, 'c')[pos] - boxOf(of, 'b')[pos] - boxOf(of, 'b')[len]
+      expect(gap(svg)).toBeGreaterThan(gap(plain.svg) + (dir === 'right' ? 100 : 15))
+      // the nodes of the rank stay in line, and the edge still begins at its node
+      expect(boxOf(svg, 'd')[pos]).toBe(boxOf(svg, 'b')[pos])
+      const [x, y] = /id="d-e-b-cp" class="w" d="M([\d.]+),([\d.]+)/.exec(svg!)!.slice(1).map(Number)
+      const b = boxOf(svg, 'b')
+      expect(dir === 'right' ? [x, y] : [y, x]).toEqual(
+        dir === 'right' ? [b.x + b.w, b.y + b.h / 2] : [b.y + b.h, b.x + b.w / 2],
+      )
+    }
+  })
+
+  test('a text that is left to itself keeps off the edges on its side', () => {
+    const fan = { edges: ['a > b', 'a > c', 'a > d'], groups: {} }
+    const at = (side: string, more: object) => {
+      const { svg } = made([{ ...note, on: 'a', side }], { ...fan, ...more })
+      const [a, [x, y]] = [boxOf(svg, 'a'), attrs(svg, 'text id', ['x', 'y'])]
+      return { dx: x! - a.x, dy: y! - a.y, w: a.w, h: a.h, svg }
+    }
+    // three edges end on the right of a, 12 apart at most: the text stands above the first
+    const right = at('right', {})
+    expect([right.dx, right.dy]).toEqual([right.w + 6, right.h / 2 - 12 - 5])
+    // downwards they end on the bottom, 16 apart: it begins right of the last
+    const below = at('bottom', { dir: 'down' })
+    expect([below.dx, Math.round(below.dy * 10) / 10]).toEqual([below.w / 2 + 16 + 6, below.h + 6 + 9.6])
+    expect(/<text id="d-on"[^>]*>/.exec(below.svg!)![0]).not.toContain('text-anchor')
+    // no edge on the left of a: in the middle as ever; and with an at of its own it stands where that says
+    const left = at('left', {})
+    expect([left.dx, Math.round(left.dy * 10) / 10]).toEqual([-6, left.h / 2 + 4.2])
+    const own = made([{ ...note, on: 'a', side: 'right', at: [10, 4] }], fan).svg
+    expect(attrs(own, 'text id', ['x', 'y'])).toEqual([
+      boxOf(own, 'a').x + boxOf(own, 'a').w + 10,
+      boxOf(own, 'a').y + 22 + 4,
+    ])
   })
 
   test('is kept beside a dot that stands right before its node', () => {

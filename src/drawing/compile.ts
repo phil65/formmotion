@@ -106,7 +106,7 @@ export function compile(d: unknown): Result {
   // what `animate` asks for is written out here: from now on it is steps and motion like any other
   const full = withPreset(d, ranks, diagram, ctx)
   const frames = early ?? readGroups(full, nodes, ctx)
-  const anchors = anchorsOf(nodes, frames)
+  const anchors = anchorsOf(diagram, frames)
   const hanging = Array.isArray(full.shapes) && full.shapes.some(hangs)
   /** The rest of the placing, for a drawing of this size: the frames, and what needs room besides nodes and frames. */
   const arrange = (asked: Canvas | undefined, again: boolean, say: Messages) => {
@@ -114,11 +114,7 @@ export function compile(d: unknown): Result {
     if (!layered) layOut(full, asked, ranks, frames, diagram)
     // the arcs of long edges need room: frames and the drawing grow by it
     const arcs = layered ? [] : arcsOf(diagram)
-    const loose = layered?.loose
-    placeFrames(loose ?? frames, loose ? frames.filter((f) => !loose.includes(f)) : [], nodes, arcs, !layered, {
-      ...ctx,
-      ...say,
-    })
+    placeFrames(layered?.loose ?? frames, nodes, arcs, { ...ctx, ...say })
     const rooms = layered?.rooms ?? arcs.map((arc) => arc.room)
     // the shapes that hang on nodes too: they are drawn once here, only to see how far they reach
     const unseen = { ...newMessages(), paint: ctx.paint, elId: idMaker(d) }

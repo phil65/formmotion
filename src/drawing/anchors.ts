@@ -7,10 +7,12 @@
 import type { Box, Point } from './box.js'
 import type { Frame } from './groups.js'
 import { isObj, type Obj } from './input.js'
+import { spanOf } from './layered.js'
 import type { Messages } from './messages.js'
 import { didYouMean } from './nearest.js'
-import type { Nodes } from './nodes.js'
+import type { DiagramNode } from './nodes.js'
 import { pathText, segmentsOf } from './path.js'
+import type { Diagram } from './ranks.js'
 import { short } from './text.js'
 
 export const SIDES = [
@@ -31,14 +33,40 @@ export interface Anchor {
   box: Box
   /** Its ends are half circles (a pill, a circle, a dot): a corner is the point of the outline towards it. */
   round: boolean
+  /** How far from the middle of this side the ends of its edges lie; nothing when no edge ends there. */
+  ends?: (side: string) => number | undefined
 }
 
 /** By the name somebody writes: the id of a node, else the name of a group. */
 export type Anchors = Map<string, Anchor>
 
-export function anchorsOf(nodes: Nodes, frames: Frame[]): Anchors {
+/** Between two ends of edges on one side of a node, as the layouts set them. */
+const BETWEEN_ENDS = 16
+
+/**
+ * The edges between two ranks end on the sides that look along the flow: on the far side of the node in the earlier
+ * rank, on the near side of the other. The ends share out the straight part of the side.
+ */
+function endsOf(n: DiagramNode, { nodes, edges, across }: Diagram): (side: string) => number | undefined {
+  const [near, far] = across ? ['left', 'right'] : ['top', 'bottom']
+  const count = new Map<string, number>()
+  for (const { from, to } of edges.values()) {
+    if (from !== n.id && to !== n.id) continue
+    const other = nodes.get(from === n.id ? to : from)!
+    if (other.rank === n.rank) continue
+    const side = other.rank > n.rank ? far : near
+    count.set(side!, (count.get(side!) ?? 0) + 1)
+  }
+  return (side) => {
+    const edgesThere = count.get(side)
+    return edgesThere ? Math.min(((edgesThere - 1) * BETWEEN_ENDS) / 2, spanOf(n, across) / 2) : undefined
+  }
+}
+
+export function anchorsOf(diagram: Diagram, frames: Frame[]): Anchors {
   const anchors: Anchors = new Map()
-  for (const n of nodes.values()) anchors.set(n.id, { el: n.el, box: n, round: n.shape !== 'box' })
+  for (const n of diagram.nodes.values())
+    anchors.set(n.id, { el: n.el, box: n, round: n.shape !== 'box', ends: endsOf(n, diagram) })
   for (const frame of frames)
     if (!anchors.has(frame.name)) anchors.set(frame.name, { el: frame.el, box: frame.box, round: false })
   return anchors
@@ -102,12 +130,18 @@ export interface Hanging {
   used: Set<Anchor>
 }
 
-/** Where a text of this size stands by itself, counted from a side: clear of the border, in line with the middle. */
-function besideFor(side: string, size: number): Point {
+/**
+ * Where a text of this size stands by itself, counted from a side: clear of the border, in line with the middle.
+ * Where edges end on that side (`ends`: that far from the middle), it stands past the last of them: above it beside a
+ * node, right of it above or below one.
+ */
+function besideFor(side: string, size: number, ends?: number): Point {
   const GAP = 6
-  const dx = side.includes('left') ? -GAP : side.includes('right') ? GAP : 0
+  const past = ends === undefined ? undefined : ends + GAP
+  const level = side === 'left' || side === 'right'
+  const dx = side.includes('left') ? -GAP : side.includes('right') ? GAP : (past ?? 0)
   const dy = side.includes('top') ? -GAP : side.includes('bottom') ? GAP + size * 0.8 : size * 0.35
-  return [dx, Math.round(dy * 10) / 10]
+  return [dx, Math.round((level && past !== undefined ? 1 - past : dy) * 10) / 10]
 }
 
 const finite = (v: unknown[]) => v.every((x) => Number.isFinite(Number(x)))
@@ -169,6 +203,12 @@ export function hung(s: Obj, kind: string, where: string, { anchors, moved, used
   const anchor = find(String(s.on), 'on')
   if (!anchor || !SIDES.includes(side) || names) return out
   const by = pointOn(anchor, side)
+  // a text that somebody left to itself keeps off the edges that end on its side
+  const ends = kind === 'text' && s.at === undefined ? anchor.ends?.(side) : undefined
+  if (ends !== undefined) {
+    out.at = besideFor(side, Number(s.size) || 14, ends)
+    if (side === 'top' || side === 'bottom') out.anchor ??= 'start'
+  }
   // the pivot is written in the shape's own numbers too; those of a group count from the group anyway
   if (kind !== 'group' && Array.isArray(s.origin) && s.origin.length === 2) out.origin = movedList(s.origin, 1, by)
   if (kind === 'line') out.line = movedList(out.line, 2, by)

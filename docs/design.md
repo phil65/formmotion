@@ -174,7 +174,6 @@ Still open, in the order they will be taken:
 | With `ranks`: a frame's name can stand on an arc that begins inside it and ends outside | `groups.ts` |
 | A frame nobody names comes with the first of its nodes that is shown, also when others are there from the start, and stays when all are hidden | `followers.ts`: `showWithNodes` |
 | The kind `sequence` still fades out early by itself, which the compiler now does | `kinds/sequence.kind.ts` |
-| Without `ranks`, a note beside a node has no room along the flow: between two ranks it lies on the edge or runs into the next node (with `ranks` the ranks move apart). Across the flow and at the end of a frame it has room | `layered.ts`: `place` |
 | In a loop, what a step grows without showing it fades in during the first 0.3 s of a round: bars of a `waterfall` that start then are pale while they grow. `show` has no `dur`, so a kind cannot show it at once | `play-steps.ts`: `playReturns` |
 | With `ranks` and a `size`, the nodes of one rank move at most 1.6 times as far apart: two rows in a high drawing leave room above and below (a writer filled it with `_` places) | `layout.ts`: `layOut` |
 
@@ -380,16 +379,24 @@ stands 6 px off the side it is on (it sat on the border), the guide says how sev
 when a frame comes. The note that crossed the frame line led to room for what hangs on one node (owner: decide
 yourself, perhaps optional): the first drawing of the shapes says how far each reaches past its node, more than 12 px
 becomes room of the node (`hung`, part of `past` like the room of a loop), and the nodes are placed once more. So the
-frame of its group holds a note, nodes side by side in a rank move apart, and a frame that the layered layout placed
-grows along the flow where no foreign node comes under it. `room: false` on a shape keeps none.
+frame of its group holds a note and the nodes around move away. `room: false` on a shape keeps none.
 
 Each shape that hangs is counted by itself, those inside a group too, and only one that hangs with all of its points:
-a line from a node to a place written in numbers stands in the drawing and gets no room. A frame grows one side at a
-time, and only where nothing comes under it: no node that is not in it, no frame beside it, and the frames around it
-must be able to follow (an inner frame never leaves its outer one). Above what it holds a frame keeps 18 px, above a
-frame inside it 26 px, so that its name stays free. With a `size`, what stands around the nodes (arcs, frames, shapes
-on frames) can need more than the nodes were spread for: the nodes are placed again with that much less, up to three
-times, and when it still does not fit they stand as without a size, where that fits.
+a line from a node to a place written in numbers stands in the drawing and gets no room. With a `size`, what stands
+around the nodes (arcs, frames, shapes on frames) can need more than the nodes were spread for: the nodes are placed
+again with that much less, up to three times, and when it still does not fit they stand as without a size, where that
+fits.
+
+The layered layout keeps the room on all sides. Across the flow the place of a node grows on both sides, so that the
+node stays in its middle. Along the flow (owner 2026-12-28: build it) it grows by what the largest of its rank needs
+before and behind, so the nodes of a rank stay in line, and each edge goes straight on from the end of the place to
+the node (`layered.ts`: `endsOf`, `nodeIn`, `reachNode`); the label of a loop has its room the same way. A text that
+is left to itself on a side where edges end would lie on them: it stands past the last end, above the line beside a
+node and right of it above or below one (`anchors.ts`: `endsOf`, `besideFor`; the ends are counted from the edges
+between ranks, 16 px apart over the straight part of the side). Before that, frames had to grow by themselves for
+what the layout kept no room for (`holdRooms`, with rules for foreign nodes, frames beside and around); with the room
+in the layout the frames of the layout hold it, the same random diagrams give the same numbers without it, and it is
+gone. The price: a note along the flow moves the next rank away by its length.
 
 Gemini reviewed the first commit and found eight faults. Two were gone with the second commit (a false "too small"
 with nested frames, loose frames over foreign nodes); six were true and are fixed: an inner frame grew out of its outer
@@ -397,7 +404,8 @@ one, a note above a node lay on the name of the frame, a frame grew into the fra
 shape did nothing, a line with one fixed point got room at its node, and a dot right before its node lost the room of
 its note. 3 000 random diagrams with notes (`tool/fuzz_notes.ts`): no error, no `NaN`; frames over nodes that are not
 in them 403 with notes against 411 without; a size 40 px larger than needed called "too small" in 0 cases (275 before
-the change, an older fault with arcs and written ranks).
+the change, an older fault with arcs and written ranks); of 4 535 notes on nodes 158 lay over a node that is not
+theirs before the room along the flow, none after it.
 
 
 After that:

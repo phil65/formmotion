@@ -5,7 +5,7 @@
 import { boxAround, boxOfPoints, grown, NONE, type Box, type Point } from './box.js'
 import type { Canvas } from './canvas.js'
 import type { DiagramEdge } from './edges.js'
-import { FRAME, holdRooms, type Frame } from './groups.js'
+import { FRAME, type Frame } from './groups.js'
 import { hasCaptions, hasTitle, type Obj } from './input.js'
 import { PAD, sizeNodes } from './layout.js'
 import { isRound, type DiagramNode } from './nodes.js'
@@ -41,10 +41,53 @@ export interface Layered {
 }
 
 /** How much of a side the edges may share out: none of the round ends. */
-function spanOf(n: DiagramNode, across: boolean): number {
+export function spanOf(n: DiagramNode, across: boolean): number {
   const side = across ? n.h : n.w
   if (isRound(n)) return 0
   return Math.max(0, n.shape === 'pill' ? (across ? 0 : n.w - n.h) : side - 20)
+}
+
+/**
+ * The room before and behind each node along the flow, for its loop and what hangs on it: as much as the largest of
+ * its rank needs, so that the nodes of a rank stay in line.
+ */
+type Ends = Map<DiagramNode, [before: number, behind: number]>
+
+function endsOf(rows: DiagramNode[][], across: boolean): Ends {
+  const [before, behind] = across ? (['left', 'right'] as const) : (['top', 'bottom'] as const)
+  const ends: Ends = new Map()
+  for (const row of rows) {
+    const most: [number, number] = [
+      Math.max(...row.map((n) => n.past[before])),
+      Math.max(...row.map((n) => n.past[behind])),
+    ]
+    for (const n of row) ends.set(n, most)
+  }
+  return ends
+}
+
+/** Where a node stands in its place: between the rooms at its ends. */
+function nodeIn(c: CNode, n: DiagramNode, ends: Ends, across: boolean): Box {
+  const [before, behind] = ends.get(n) ?? [0, 0]
+  const by = (before - behind) / 2
+  return { x: c.x + (across ? by : 0) - n.w / 2, y: c.y + (across ? 0 : by) - n.h / 2, w: n.w, h: n.h }
+}
+
+/**
+ * An edge ends at the place of its node: from there it goes straight on to the node, through the room at that end.
+ */
+function reachNode(route: number[], c: CNode, [before, behind]: [number, number], across: boolean, start: boolean) {
+  if (!route.length || (!before && !behind)) return
+  const at = start ? 0 : route.length - 3
+  const [along, half] = across ? [0, c.w / 2] : [1, c.h / 2]
+  const [low, high] = [(across ? c.x : c.y) - half, (across ? c.x : c.y) + half]
+  const from = route[at + along]!
+  const to = Math.abs(from - high) < 0.5 ? high - behind : Math.abs(from - low) < 0.5 ? low + before : from
+  if (Math.abs(to - from) < 0.01) return
+  const point = [route[at]!, route[at + 1]!, across ? 1 : 0]
+  point[along] = to
+  if (start) route.unshift(...point)
+  else route.push(...point)
 }
 
 /** The frames that lie inside each other or apart: these the layout keeps together, each with its nodes only. */
@@ -96,23 +139,27 @@ function roomsOf(cedges: CEdge[]): Box[] {
   })
 }
 
-/** Between a frame and what reaches past its nodes along the flow. */
-const AIR = { left: 6, right: 6, top: 6, bottom: 6 }
-
 const boxOf = ({ x, y }: CNode, w: number, h: number): Box => ({ x: x - w / 2, y: y - h / 2, w, h })
 
-function place(list: DiagramNode[], frames: Frame[], { edges, across }: Diagram, seps: typeof SEPS): Placed {
+function place(
+  list: DiagramNode[],
+  frames: Frame[],
+  { edges, across }: Diagram,
+  seps: typeof SEPS,
+  ends: Ends = new Map(),
+): Placed {
   const at = new Map(list.map((n, i) => [n.id, i]))
   const parent = (of: DiagramNode[], self = false) => {
     const i = self ? frames.findIndex((frame) => frame.of === of) : frameAround(of, frames)
     return i < 0 ? -1 : list.length + i
   }
   const cnodes = list.map((n, i) => {
-    // a loop or a note needs room beside its node: on both sides, so that the node stays in the middle of its place.
-    // Only across the flow: along it the edges begin at the node
+    // a loop or a note needs room beside its node. Across the flow on both sides, so that the node stays in the
+    // middle of its place; along it the room is that of its rank, and the edges go on through it to the node
+    const [before, behind] = ends.get(n) ?? [0, 0]
     const [wide, high] = across
-      ? [0, 2 * Math.max(n.past.top, n.past.bottom)]
-      : [2 * Math.max(n.past.left, n.past.right), 0]
+      ? [before + behind, 2 * Math.max(n.past.top, n.past.bottom)]
+      : [2 * Math.max(n.past.left, n.past.right), before + behind]
     const inside = frames.filter((frame) => frame.of.includes(n)).toSorted((a, b) => a.of.length - b.of.length)[0]
     return { ...cnode(n.w + wide, n.h + high, inside ? parent(inside.of, true) : -1), seq: i, span: spanOf(n, across) }
   })
@@ -128,8 +175,12 @@ function place(list: DiagramNode[], frames: Frame[], { edges, across }: Diagram,
   })
   const opt = { nodeSep: seps.node, edgeSep: 16, rankSep: seps.rank, portSep: 20, headRoom: 8 }
   compoundLayout(cnodes, cedges, across ? 'LR' : 'TB', opt)
+  cedges.forEach(({ src, dst, route }) => {
+    reachNode(route, cnodes[src]!, ends.get(list[src]!) ?? [0, 0], across, true)
+    reachNode(route, cnodes[dst]!, ends.get(list[dst]!) ?? [0, 0], across, false)
+  })
   const boxes = [
-    ...list.map((n, i) => grown(boxOf(cnodes[i]!, n.w, n.h), n.past)),
+    ...list.map((n, i) => grown(nodeIn(cnodes[i]!, n, ends, across), n.past)),
     ...frames.map((_, i) => cnodes[list.length + i]!).map((c) => boxOf(c, c.w, c.h)),
     ...roomsOf(cedges),
   ]
@@ -139,13 +190,15 @@ function place(list: DiagramNode[], frames: Frame[], { edges, across }: Diagram,
 
 /**
  * The nodes that stand in one rank of the layout: those of one frame (or of none) that share most of their stretch
- * along the flow. A frame is laid out by itself, so its ranks are its own.
+ * along the flow. A frame is laid out by itself, so its ranks are its own; `all` takes the nodes together all the
+ * same, as they stand side by side.
  */
-function standingRanks(list: DiagramNode[], { cnodes }: Placed, across: boolean): DiagramNode[][] {
+function standingRanks(list: DiagramNode[], { cnodes }: Placed, across: boolean, all = false): DiagramNode[][] {
   const [along, length] = across ? (['x', 'w'] as const) : (['y', 'h'] as const)
   const startOf = (i: number) => cnodes[i]![along] - list[i]![length] / 2
   const levels = new Map<number, number[]>()
-  list.forEach((_, i) => levels.set(cnodes[i]!.parent, [...(levels.get(cnodes[i]!.parent) ?? []), i]))
+  const levelOf = (i: number) => (all ? -1 : cnodes[i]!.parent)
+  list.forEach((_, i) => levels.set(levelOf(i), [...(levels.get(levelOf(i)) ?? []), i]))
   const ranks: { start: number; end: number; row: number[] }[][] = []
   for (const level of levels.values()) {
     const found: (typeof ranks)[number] = []
@@ -178,9 +231,9 @@ const within = (gap: (typeof GAPS)[number], value: number) =>
  * The layout with the gaps that fill the room. How much a gap adds is read off a second layout with wider ones; a
  * gap also moves the other side a little, and not evenly, so what is then too much is taken back.
  */
-function fitted(list: DiagramNode[], frames: Frame[], diagram: Diagram, room: Canvas): Placed {
+function fitted(list: DiagramNode[], frames: Frame[], diagram: Diagram, room: Canvas, ends: Ends): Placed {
   const twice = { node: 2 * SEPS.node, rank: 2 * SEPS.rank }
-  const [first, wide] = [place(list, frames, diagram, SEPS), place(list, frames, diagram, twice)]
+  const [first, wide] = [place(list, frames, diagram, SEPS, ends), place(list, frames, diagram, twice, ends)]
   // the gap between nodes counts across the flow, the one between ranks along it
   const sides = diagram.across ? (['height', 'width'] as const) : (['width', 'height'] as const)
   const perPx = GAPS.map((gap, i) => (wide[sides[i]!] - first[sides[i]!]) / SEPS[gap])
@@ -189,13 +242,13 @@ function fitted(list: DiagramNode[], frames: Frame[], diagram: Diagram, room: Ca
     rank: within('rank', from.rank + by(1)),
   })
   let seps = moved(SEPS, (i) => (perPx[i]! > 0 ? (room[sides[i]!] - first[sides[i]!]) / perPx[i]! : 0))
-  let placed = place(list, frames, diagram, seps)
+  let placed = place(list, frames, diagram, seps, ends)
   const over = (i: number) => placed[sides[i]!] - room[sides[i]!]
   for (let round = 0; round < 4 && (over(0) > 0.01 || over(1) > 0.01); round++) {
     const next = moved(seps, (i) => (over(i) > 0.01 ? -over(i) / Math.max(1, perPx[i]!) : 0))
     if (next.node === seps.node && next.rank === seps.rank) break
     seps = next
-    placed = place(list, frames, diagram, seps)
+    placed = place(list, frames, diagram, seps, ends)
   }
   const fits = (p: Placed) => p.width <= room.width + 0.01 && p.height <= room.height + 0.01
   return !fits(placed) && fits(first) ? first : placed
@@ -214,21 +267,22 @@ export function layOutLayered(d: Obj, size: Canvas | undefined, diagram: Diagram
   ranks.forEach((row, r) => row.forEach((n) => (n.rank = r)))
   sizeNodes(diagram)
   // the nodes of a rank are as wide (or as high) as the largest of them, like in the other layout
-  for (const row of standingRanks(list, place(list, kept, diagram, SEPS), across)) {
+  const natural = place(list, kept, diagram, SEPS)
+  for (const row of standingRanks(list, natural, across)) {
     const side = across ? 'w' : 'h'
     const most = Math.max(...row.map((n) => n[side]))
     for (const n of row) if (!isRound(n)) n[side] = most
   }
   for (const n of list) n.past = pastOf(n, diagram)
+  const ends = endsOf(standingRanks(list, natural, across, true), across)
   const loose = frames.filter((frame) => !kept.includes(frame))
   const room = size && roomIn(d, size, loose.length > 0)
-  const placed = room ? fitted(list, kept, diagram, room) : place(list, kept, diagram, SEPS)
-  list.forEach((n, i) => Object.assign(n, { x: placed.cnodes[i]!.x - n.w / 2, y: placed.cnodes[i]!.y - n.h / 2 }))
+  const placed = room ? fitted(list, kept, diagram, room, ends) : place(list, kept, diagram, SEPS, ends)
+  list.forEach((n, i) => Object.assign(n, nodeIn(placed.cnodes[i]!, n, ends, across)))
   kept.forEach((frame, i) => {
     const c = placed.cnodes[list.length + i]!
     Object.assign(frame.box, boxOf(c, c.w, c.h))
   })
-  holdRooms(kept, kept, nodes, AIR)
   const cross = across ? 'y' : 'x'
   const routes = new Map(
     [...edges.values()].map((e, i) => {
