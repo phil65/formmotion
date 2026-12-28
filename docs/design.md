@@ -169,7 +169,7 @@ Still open, in the order they will be taken:
 | The label of a loop that is longer than its node reaches towards the next rank when the diagram runs left to right: the layout keeps room for a loop across the flow only | `layered.ts`: `place` |
 | With `ranks`: an edge keeps the middle of a side, on the start of another one, when its own point there would lead it behind a node; on a dot there is no room for two points | `wires.ts`: `drawWires`, `ports.ts` |
 | With `ranks`: a dot that is lined up with its node can come to stand on an edge that passes there | `layout.ts`: `alignDots` looks at the nodes of its rank only |
-| With `ranks`: an arc whose both sides are blocked still runs behind a node; `size` does not count the room of arcs when it spreads the nodes (the drawing grows, with the warning) | `detours.ts`, `layout.ts` |
+| With `ranks`: an arc whose both sides are blocked still runs behind a node | `detours.ts` |
 | With `ranks`: the labels of an edge pair to a node that stands higher or lower sit on the other edges of a fan | `wires.ts` |
 | With `ranks`: a frame's name can stand on an arc that begins inside it and ends outside | `groups.ts` |
 | A frame nobody names comes with the first of its nodes that is shown, also when others are there from the start, and stays when all are hidden | `followers.ts`: `showWithNodes` |
