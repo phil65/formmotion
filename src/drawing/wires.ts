@@ -3,6 +3,7 @@ import { moved, wayTo, type Box, type Point } from './box.js'
 import { nodesOn, roomsOf, type Rooms } from './curves.js'
 import { arcCurve, arcsAround, type Blocked, type PlacedArc } from './detours.js'
 import { edgeKey, type DiagramEdge } from './edges.js'
+import type { Frame } from './groups.js'
 import { clearLabels } from './labels.js'
 import type { DiagramNode } from './nodes.js'
 import { portsOf, type End } from './ports.js'
@@ -174,7 +175,8 @@ function endsAtSides(straight: DiagramEdge[], { nodes, edges, across }: Diagram)
   })
 }
 
-export function drawWires(diagram: Diagram): Wire[] {
+/** `frames`: those that have their places; the labels keep off their borders. */
+export function drawWires(diagram: Diagram, frames: Frame[] = []): Wire[] {
   const rooms = roomsOf(diagram)
   const alone = [...diagram.edges.values()].map((e) => wireOf(e, diagram, rooms))
   const arcs = arcsAround(
@@ -223,7 +225,7 @@ export function drawWires(diagram: Diagram): Wire[] {
       true,
     ) as Wire
   })
-  clearLabels(wires, diagram)
+  clearLabels(wires, diagram, frames)
   return wires
 }
 

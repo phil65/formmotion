@@ -161,7 +161,7 @@ export function compile(d: unknown): Result {
   said.errors.forEach(ctx.err)
   said.warnings.forEach(ctx.warn)
   const canvas = placeOnCanvas(full, size, content(), ctx)
-  const wires = layered ? wiresOfRoutes(diagram, layered) : drawWires(diagram)
+  const wires = layered ? wiresOfRoutes(diagram, layered) : drawWires(diagram, frames)
   meet(wires)
   if (frames.length)
     placeNames(

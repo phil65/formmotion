@@ -1,5 +1,6 @@
 /** The labels of edges that run straight from node to node: each moves off what it would stand on. */
 import { boxAround, grown, type Box, type Point } from './box.js'
+import type { Frame } from './groups.js'
 import { roomOf } from './nodes.js'
 import { pointsAlong } from './path.js'
 import type { Diagram } from './ranks.js'
@@ -48,12 +49,28 @@ function placesOn(line: Point[]): Place[] {
   })
 }
 
+/** Points along the border of a frame, as near to each other as those of a line. */
+function borderOf({ x, y, w, h }: Box, step = 4): Point[] {
+  const level = Array.from({ length: Math.ceil(w / step) + 1 }, (_, i) => Math.min(x + w, x + i * step))
+  const upright = Array.from({ length: Math.ceil(h / step) + 1 }, (_, i) => Math.min(y + h, y + i * step))
+  return [
+    ...level.flatMap((at): Point[] => [
+      [at, y],
+      [at, y + h],
+    ]),
+    ...upright.flatMap((at): Point[] => [
+      [x, at],
+      [x + w, at],
+    ]),
+  ]
+}
+
 /**
  * A label that stands on a node, on a line or on another label goes to the first place along its own line where it
- * stands on nothing; where there is none, off the nodes and the other labels at least. Loops and arcs keep theirs: the
- * layout kept room for them.
+ * stands on nothing; where there is none, off the nodes and the other labels at least. The border of a frame is a
+ * line too, once the frames have their places. Loops and arcs keep theirs: the layout kept room for them.
  */
-export function clearLabels(wires: Wire[], { nodes }: Diagram): void {
+export function clearLabels(wires: Wire[], { nodes }: Diagram, frames: Frame[] = []): void {
   const rooms = [...nodes.values()].map(roomOf)
   if (!rooms.length) return
   const inside = grown(boxAround([...rooms, ...wires.flatMap((wire) => (wire.room ? [wire.room] : []))]), {
@@ -63,21 +80,26 @@ export function clearLabels(wires: Wire[], { nodes }: Diagram): void {
     bottom: 24,
   })
   const lines = wires.map((wire) => pointsAlong(wire.d, 4))
+  const borders = frames.map((frame) => borderOf(frame.box))
   const boxes = wires.map((wire) => (wire.edge.label ? boxOf(wire.edge.label, wire) : undefined))
   // a node hides the letters, another label makes both unreadable
   const seen = (box: Box, own: number) =>
     holds(inside, box) &&
     !rooms.some((room) => meet(room, box)) &&
     !boxes.some((other, i) => i !== own && other && meet(other, box))
-  const free = (box: Box, own: number) => seen(box, own) && !lines.some((line) => line.some((p) => within(p, box)))
+  const off = (box: Box, all: Point[][]) => !all.some((line) => line.some((p) => within(p, box)))
+  const clear = (box: Box, own: number) => seen(box, own) && off(box, lines)
+  const free = (box: Box, own: number) => clear(box, own) && off(box, borders)
   wires.forEach((wire, i) => {
     const { edge } = wire
     if (!edge.label || wire.room || wire.on || edge.from === edge.to || free(boxes[i]!, i)) return
     const places = placesOn(lines[i]!)
-    // on a line it can still be read, when nothing else is free
+    // on the border of a frame it can be read better than on an edge, and on a line still, when nothing else is free
+    const first = (fits: (box: Box, own: number) => boolean) =>
+      fits(boxes[i]!, i) ? undefined : places.find((one) => fits(boxOf(edge.label!, one), i))
     const place =
       places.find((one) => free(boxOf(edge.label!, one), i)) ??
-      (seen(boxes[i]!, i) ? undefined : places.find((one) => seen(boxOf(edge.label!, one), i)))
+      (clear(boxes[i]!, i) ? undefined : (first(clear) ?? first(seen)))
     if (!place) return
     boxes[i] = boxOf(edge.label, place)
     wire.label = place.label

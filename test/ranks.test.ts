@@ -235,6 +235,57 @@ describe('edges between nodes whose ranks are written', () => {
   })
 })
 
+describe('a size smaller than the diagram needs by itself', () => {
+  const chain = { edges: ['a > b: first step', 'b > c: second step', 'c > d'], ranks: ['a', 'b', 'c', 'd'] }
+  const fewer = 'put two nodes into one of the ranks ("- a, b"), so that there are fewer'
+
+  test('brings the gaps between the ranks to their least, and the nodes fill it', () => {
+    expect(drawn(chain).width).toBe(818)
+    const { svg, width, warnings } = drawn({ ...chain, size: [760, 120] })
+    expect([width, warnings]).toEqual([760, []])
+    const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((id) => boxOf(svg, id))
+    expect([a!.x, d!.x + d!.w]).toEqual([32, 728])
+    // a gap with a label stays wider than one without
+    expect(b!.x - a!.x - a!.w).toBeGreaterThan(d!.x - c!.x - c!.w + 40)
+  })
+
+  test('is told with the least the diagram can be, not with what it is by itself', () => {
+    const { width, warnings } = drawn({ ...chain, size: [600, 120] })
+    expect(width).toBe(718)
+    expect(warnings).toEqual([
+      `size [600, 120] is too small: the content needs a width of 718, so the drawing is 718 x 120; write size: [718, 120], make the texts shorter or ${fewer}`,
+    ])
+  })
+
+  test('does the same down the page', () => {
+    const down = { dir: 'down', edges: ['a > b > c'], ranks: ['a', 'b', 'c'] }
+    expect(drawn(down).height).toBe(324)
+    expect(drawn({ ...down, size: [300, 280] })).toMatchObject({ height: 280, warnings: [] })
+    expect(drawn({ ...down, size: [300, 200] }).height).toBe(276)
+  })
+})
+
+describe('the label of an edge next to frames', () => {
+  test('keeps off their borders', () => {
+    const { svg } = drawn({
+      size: [960, 400],
+      ranks: ['users', 'cdn', 'lb', 'appa, appb', 'dba, dbb'],
+      nodes: { users: 'Users', lb: 'Load balancer', dba: 'DB primary', dbb: 'DB replica' },
+      edges: ['users > cdn: HTTPS', 'cdn > lb: origin', 'lb > appa, appb: 50 %', 'appb > dba: write'],
+      groups: { region: 'lb, appa, appb, dba, dbb', one: 'appa, dba', two: 'appb, dbb' },
+    })
+    const frames = ['region', 'one', 'two'].map((name) => frameOf(svg, name))
+    for (const edge of ['lb-appa', 'lb-appb', 'appb-dba']) {
+      const { at, tag } = labelOf(svg, edge)
+      const w = edge.startsWith('lb') ? 26 : 30
+      const left = tag.includes('end') ? -4 - w : tag.includes('start') ? 4 : -w / 2
+      const box = { x: at[0] + left, y: at[1] - 10, w, h: 12 }
+      // a label that meets a frame lies inside it
+      for (const frame of frames) expect(!meet(box, frame) || holds(frame, box)).toBe(true)
+    }
+  })
+})
+
 describe('two groups around the same nodes, placed by the layout', () => {
   test('the one written first is the outer one', () => {
     const { svg, warnings } = drawn({ edges: ['a > b', 'b > c'], groups: { outer: 'a, b', inner: 'a, b' } })

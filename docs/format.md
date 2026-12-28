@@ -47,9 +47,9 @@ groups:                             # dashed frame with its name around nodes
   least 104 px wide, whatever its label.
 - Two nodes have one edge in each direction (`a > b` and `b > a`, drawn side by side); two texts for the same one go into
   one label. `a > a` is a small loop at the node.
-- `size: [width, height]` is optional here: the gaps between the nodes grow towards it, to at most about twice (the
-  nodes do not grow, and no gap gets smaller than its label needs) and the rest stays empty around them. When the
-  diagram needs more, a warning says how much and what brings it in.
+- `size: [width, height]` is optional here: the gaps between the nodes grow towards it, to at most about twice, or
+  shrink towards it, to what a label and an arrow need (the nodes keep their size), and the rest stays empty around
+  them. When the diagram needs more, a warning says how much and what brings it in.
 - Placement follows the edges, left to right (`dir: down` for top to bottom), beginning at the node that nothing points
   at, else at the first one of the first edge; an edge back to an earlier node (`ready > idle`) does not move it. The
   nodes of a column are put in the order in which the fewest edges cross, a long edge is led past the nodes between

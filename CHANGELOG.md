@@ -53,6 +53,8 @@
 - The name of a frame stands at the right when an edge runs through it at the left, and an edge through it stops at
   the letters.
 - Edges at a circle end at points of their own, on its outline: two edges between two circles run side by side.
+- With `ranks`, a `size` smaller than the diagram brings the gaps between the ranks to their least; the warning names
+  what the diagram needs then. The label of an edge keeps off the border of a frame.
 - What the last step marks stays marked while the end is held (the last state of `animate: {walk}` too), and for good
   when the drawing plays once.
 - The warning for a `size` that is too small along written `ranks` names fewer ranks as a way out.
