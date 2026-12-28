@@ -1,0 +1,99 @@
+/** Writes the drawing: one SVG, back to front. */
+import { centreOf } from './box.js'
+import type { Canvas } from './canvas.js'
+import type { Frame } from './groups.js'
+import { hasCaptions, hasTitle, type Obj } from './input.js'
+import { PAD } from './layout.js'
+import type { DiagramNode } from './nodes.js'
+import type { Diagram } from './ranks.js'
+import type { Shapes } from './shapes.js'
+import type { Sheet } from './sheet.js'
+import { cssOf } from './style.js'
+import { wireEl } from './targets.js'
+import { esc, short } from './text.js'
+import type { Paint, Theme } from './theme.js'
+import type { Wire } from './wires.js'
+
+/** All that the stages before have made. */
+export interface Drawing {
+  theme: Theme
+  canvas: Canvas
+  diagram: Diagram
+  frames: Frame[]
+  wires: Wire[]
+  shapes: Shapes
+  sheet: Sheet
+}
+
+const UNIT = ' pathLength="1"'
+
+/** The gradients of the halos. */
+function defsSvg({ gradients }: Sheet): string {
+  const all = [...gradients].map(
+    ([color, id]) =>
+      `<radialGradient id="${id}"><stop offset="0" stop-color="${esc(color)}" stop-opacity=".45"/><stop offset="1" stop-color="${esc(color)}" stop-opacity="0"/></radialGradient>`,
+  )
+  return `<defs>${all.join('')}</defs>`
+}
+
+const cardSvg = ({ width, height }: Canvas, paint: Paint) =>
+  `<rect x=".5" y=".5" width="${width - 1}" height="${height - 1}" rx="14" style="fill:${paint('bg')};stroke:${paint('border')}"/>`
+
+const frameSvg = ({ el, label, box }: Frame) =>
+  `<g id="${el}" class="g"><rect x="${short(box.x)}" y="${short(box.y)}" width="${short(box.w)}" height="${short(box.h)}" rx="12"/><text x="${short(box.x + 12)}" y="${short(box.y + 18)}">${esc(label)}</text></g>`
+
+function wireSvg({ edge, d, head, label: [x, y] }: Wire, across: boolean, sheet: Sheet, paint: Paint): string {
+  const { el, label } = edge
+  const color = edge.color === undefined ? '' : paint(edge.color)
+  const style = `${color ? `stroke:${color};` : ''}${edge.dashed ? 'stroke-dasharray:5 5' : ''}`
+  const unit = sheet.unitPaths.has(wireEl(edge)) ? UNIT : ''
+  const curve = `<path id="${wireEl(edge)}" class="w"${unit} d="${d}"${style ? ` style="${esc(style)}"` : ''}/>`
+  const arrows = head ? `<path class="a" d="${head}"${color ? ` style="fill:${esc(color)}"` : ''}/>` : ''
+  // above the line, or beside it when the ranks go down
+  const beside = across ? '' : ' style="text-anchor:start" dx="8"'
+  const text = label
+    ? `<text class="el" x="${short(x)}" y="${short(y - (across ? 7 : -4))}"${beside}>${esc(label)}</text>`
+    : ''
+  return `<g id="${el}">${curve}<g id="${el}h">${arrows}${text}</g></g>`
+}
+
+function nodeSvg(n: DiagramNode, paint: Paint): string {
+  const rx = n.shape === 'box' ? 10 : n.h / 2
+  const own = n.color === undefined ? '' : ` style="stroke:${esc(paint(n.color))};fill:${esc(paint(`${n.color}/14`))}"`
+  const [cx, cy] = centreOf(n)
+  const sub = n.sub ? `<text class="s" x="${short(cx)}" y="${short(cy + 15)}">${esc(n.sub)}</text>` : ''
+  return `<g id="${n.el}" class="n"><rect id="${n.el}r" x="${short(n.x)}" y="${short(n.y)}" width="${short(n.w)}" height="${short(n.h)}" rx="${short(rx)}"${own}/><text x="${short(cx)}" y="${short(cy + (n.sub ? -3 : 5))}">${esc(n.label)}</text>${sub}</g>`
+}
+
+export function writeSvg(d: Obj, { theme, canvas, diagram, frames, wires, shapes, sheet }: Drawing): string {
+  const { paint } = theme
+  const { nodes, edges, across } = diagram
+  const { width, height } = canvas
+  const title = hasTitle(d)
+  const parts = {
+    title,
+    nodes: nodes.size > 0,
+    edges: edges.size > 0,
+    frames: frames.length > 0,
+    captions: hasCaptions(d),
+  }
+  /** A path among the shapes learns only now that a step draws it. */
+  const withUnits = (svg: string) =>
+    [...sheet.unitPaths].reduce((text, el) => text.replace(`<path id="${el}"`, `<path id="${el}"${UNIT}`), svg)
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(d.title ?? 'drawing')}">`,
+    `<style>${cssOf(parts, sheet, shapes.origins, theme)}</style>`,
+    ...(sheet.gradients.size ? [defsSvg(sheet)] : []),
+    ...(theme.auto ? [] : [cardSvg(canvas, paint)]),
+    ...(title ? [`<text class="t" x="${PAD}" y="${PAD + 20}">${esc(d.title)}</text>`] : []),
+    ...shapes.under.map(withUnits),
+    ...sheet.halos,
+    ...frames.map(frameSvg),
+    ...wires.map((wire) => wireSvg(wire, across, sheet, paint)),
+    ...sheet.dots,
+    ...[...nodes.values()].map((n) => nodeSvg(n, paint)),
+    ...shapes.over.map(withUnits),
+    ...sheet.captions,
+    '</svg>',
+  ].join('\n')
+}
