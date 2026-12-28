@@ -34,3 +34,6 @@
   a group keeps its nodes together and a group inside another lies inside its frame, and `size` also brings the nodes
   nearer. With `ranks` the nodes stand as written, as before.
 - The warning for a `size` that is too small names `ranks` as a way out when the nodes are not placed by hand yet.
+- Shapes can hang on a node or a group: `on: api, side: right` moves a shape there (its numbers count from that point),
+  and `api.right` or `api.right 8 4` is a point wherever one is written. The drawing keeps room for them, and they
+  come and go with their node in steps.

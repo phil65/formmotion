@@ -1,11 +1,12 @@
 /** Turns the timeline of the steps into animations, all on one clock. */
 import type { Canvas } from './canvas.js'
 import { clockFor, FADE, REPAINT, timing, track, type Change, type Clock } from './clock.js'
-import { followEnds, showWithNodes } from './followers.js'
+import { followAnchors, followEnds, showWithNodes } from './followers.js'
 import type { Frame } from './groups.js'
 import type { Obj } from './input.js'
 import type { Playing } from './motion.js'
 import type { Diagram } from './ranks.js'
+import type { Follower } from './shapes.js'
 import { dotSvg, type Sheet, type Stage } from './sheet.js'
 import { wireEl } from './targets.js'
 import { esc, short } from './text.js'
@@ -170,6 +171,7 @@ export function playSteps(
   timeline: Timeline,
   diagram: Diagram,
   frames: Frame[],
+  followers: Follower[],
   canvas: Canvas,
   stage: Stage,
 ): Playing {
@@ -177,6 +179,7 @@ export function playSteps(
   const clock = clockFor(d, timeline.last, stage)
   followEnds(timeline, diagram)
   showWithNodes(timeline, frames)
+  followAnchors(timeline, followers)
   playDraws(timeline, clock, stage)
   hideMovedAtEnd(timeline, clock)
   playReturns(timeline, clock, stage)

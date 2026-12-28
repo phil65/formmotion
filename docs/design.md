@@ -80,7 +80,7 @@ dashed line that draws itself has no standard recipe (four files, four workaroun
 Steps 1 to 8 below and the writers' guides of step 9: the sandbox, the trial's compiler with every file agents wrote as
 a fixture (byte for byte), split into short modules (38 files, the longest about 200 lines), kinds in the package and beside
 a drawing, `measure` and `wrap`, clips with their page and video, the command with `guide`. The faults known from the trial
-are fixed but for one, which needs a decision about the format (node positions for shapes); the ones seen since are
+are fixed (the last, node positions for shapes, with `on` and names as points); the ones seen since are
 listed below. Of step 10, `animate` stands for the kinds `flow` and `states`. Next: the next kind (waterfall / timeline).
 
 The split was held against the original on 5 624 hand-written drawings (every line of both reached) and 60 000 mutated
@@ -153,12 +153,12 @@ Found in the trial and while the compiler was split. A fix may change snapshots:
 | A state machine needed shapes with coordinates for the start dot, the double border of an end state and a border in a colour without its tint; both writers of the measurement below read the coordinates out of the SVG | fixed: `shape: dot` (stands right before its node, comes with it in `build`), `border: double`, `fill` on a node |
 | Two edges at one side of a node met in one point (`timeout` arrived where `reset()` left), so both writers drew one of them by hand | fixed (`ports.ts`): where edges come and go at one side, the two groups have a point each; one that runs straight keeps the middle. A fan still shares the middle |
 | Placed by itself, a diagram stood as written: edges crossed that need not (random diagrams without `ranks`: 887 pairs of 10 536 edges), 297 ran behind a node, the state machine `n-b` had edges across two labels, a frame covered nodes that are not in it (2 041 times in 904 diagrams with groups), and a chain of 2 000 nodes took about 3 s | fixed: a diagram without `ranks` is placed by pele's layered layout (`layered.ts`, `route-wires.ts`, `src/vendor/pele`): 13 crossing pairs, 0 behind a node, 0 frames over a foreign node, 0.65 s for the chain. See "pele's layout as the placement" below |
+| Node positions were not available to shapes laid over a diagram: writers read coordinates out of the SVG | fixed, both ways the owner was offered (`anchors.ts`): `on: <node or group>, side: <word>` moves a shape to that point, and `name.side` (with `dx dy` after it) is a point wherever one is written. The drawing keeps room for such shapes (with a `size` the nodes are placed once more with less room), and one that no step names comes and goes with what it hangs on |
 
 Still open, in the order they will be taken:
 
 | Fault | Where it lives |
 | --- | --- |
-| Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas. Needs a word in the format. Proposals: A `on: <node>, side: right` on a shape (recommended: one key, no arithmetic); B node names as points (`api.right`) wherever a point is written |
 | Placed by itself, the state machine `n-b` is 1 236 px wide where 960 is asked: six ranks with the labels on their lines do not fit at the smallest gaps. The warning says so; `ranks` (two rows by hand) is the way out | `layered.ts`: `LEAST`, `labelBox` |
 | A diagram with groups is larger than it was (random diagrams: mean area 203 000 px² instead of 179 000): the edges into a group need room at its border. A group that shares only some of its nodes with another is not kept together: its frame comes afterwards, with the warning when it covers others. With `ranks`, no group is kept together | `layered.ts`: `nested`; pele's `compound.ts` |
 | The label of a loop that is longer than its node reaches towards the next rank when the diagram runs left to right: the layout keeps room for a loop across the flow only | `layered.ts`: `place` |

@@ -1,14 +1,16 @@
 /** From the data of a drawing to one animated SVG (CSS and SMIL, no script). */
-import { placeOnCanvas, readSize } from './canvas.js'
+import { anchorsOf, hangs } from './anchors.js'
+import { boxAround, type Box, type Sides } from './box.js'
+import { placeOnCanvas, readSize, type Canvas } from './canvas.js'
 import { idMaker, type Context } from './context.js'
 import { readEdges } from './edges.js'
 import { placeFrames, readGroups } from './groups.js'
 import { isObj } from './input.js'
 import { layOutLayered } from './layered.js'
 import { layOut } from './layout.js'
-import { newMessages } from './messages.js'
+import { newMessages, type Messages } from './messages.js'
 import { marchingPaths, playMotion, type Playing } from './motion.js'
-import { readNodes } from './nodes.js'
+import { readNodes, roomOf } from './nodes.js'
 import { playSteps } from './play-steps.js'
 import { withPreset } from './presets.js'
 import { rankNodes, readDirection, type Diagram } from './ranks.js'
@@ -48,6 +50,19 @@ export interface Result extends Partial<Playing> {
   height?: number
 }
 
+/** How far the shapes that hang on nodes reach past all the rest; nothing when they stay inside. */
+function reachPast(hung: Box[], rest: Box[]): Sides | undefined {
+  if (!hung.length || !rest.length) return undefined
+  const [inner, outer] = [boxAround(rest), boxAround([...rest, ...hung])]
+  const past = {
+    left: inner.x - outer.x,
+    right: outer.x + outer.w - inner.x - inner.w,
+    top: inner.y - outer.y,
+    bottom: outer.y + outer.h - inner.y - inner.h,
+  }
+  return Object.values(past).some((by) => by > 0.5) ? past : undefined
+}
+
 /**
  * The stages in order. Each says what is wrong and goes on, so that one call finds as much as it can. The order counts:
  * ids, keyframes and messages come out in the order in which they are made.
@@ -70,21 +85,43 @@ export function compile(d: unknown): Result {
   const size = readSize(d, ctx)
   // the layered layout places the diagram, unless its ranks are written out: then the nodes stand as written
   const early = d.ranks === undefined && nodes.size ? readGroups(d, nodes, ctx) : undefined
-  const layered = early && layOutLayered(d, size, diagram, early)
+  let layered = early && layOutLayered(d, size, diagram, early)
   const ranks = layered?.ranks ?? rankNodes(d, diagram, ctx)
   // what `animate` asks for is written out here: from now on it is steps and motion like any other
   const full = withPreset(d, ranks, diagram, ctx)
   const frames = early ?? readGroups(full, nodes, ctx)
-  if (!layered) layOut(full, size, ranks, frames, diagram)
-  // the arcs of long edges need room: frames and the drawing grow by it
-  const arcs = layered ? [] : arcsOf(diagram)
-  placeFrames(layered?.loose ?? frames, nodes, arcs, ctx)
-  const rooms = layered?.rooms ?? arcs.map((arc) => arc.room)
-  const canvas = placeOnCanvas(full, size, { nodes, frames, rooms }, ctx)
+  const anchors = anchorsOf(nodes, frames)
+  const hanging = Array.isArray(full.shapes) && full.shapes.some(hangs)
+  /** The rest of the placing, for a drawing of this size: the frames, and what needs room besides nodes and frames. */
+  const arrange = (asked: Canvas | undefined, again: boolean, say: Messages) => {
+    if (again && early) layered = layOutLayered(d, asked, diagram, early)
+    if (!layered) layOut(full, asked, ranks, frames, diagram)
+    // the arcs of long edges need room: frames and the drawing grow by it
+    const arcs = layered ? [] : arcsOf(diagram)
+    placeFrames(layered?.loose ?? frames, nodes, arcs, { ...ctx, ...say })
+    const rooms = layered?.rooms ?? arcs.map((arc) => arc.room)
+    // the shapes that hang on nodes too: they are drawn once here, only to see how far they reach
+    const unseen = { ...newMessages(), paint: ctx.paint, elId: idMaker(d) }
+    const hung = hanging ? drawShapes(full, { width: 0, height: 0 }, new Map(), anchors, unseen).hung : []
+    return { rooms, hung }
+  }
+  const tried = newMessages()
+  let placed = arrange(size, false, tried)
+  // where they reach past the diagram, a size has that much less room for it: the nodes are placed once more
+  const past =
+    size && reachPast(placed.hung, [...[...nodes.values()].map(roomOf), ...frames.map((f) => f.box), ...placed.rooms])
+  if (size && past)
+    placed = arrange(
+      { width: size.width - past.left - past.right, height: size.height - past.top - past.bottom },
+      true,
+      ctx,
+    )
+  else tried.warnings.forEach(ctx.warn)
+  const canvas = placeOnCanvas(full, size, { nodes, frames, rooms: [...placed.rooms, ...placed.hung] }, ctx)
   const wires = layered ? wiresOfRoutes(diagram, layered) : drawWires(diagram)
 
   const targets = diagramTargets(nodes, frames, ctx.paint)
-  const shapes = drawShapes(full, canvas, targets, ctx)
+  const shapes = drawShapes(full, canvas, targets, anchors, ctx)
 
   const sheet = new Sheet(ctx.elId)
   const lineOf = (pathEl: string) => shapes.lines.get(pathEl) ?? lineOfWire(wires, pathEl)
@@ -93,13 +130,13 @@ export function compile(d: unknown): Result {
   const stage: Stage = {
     ...ctx,
     find: finderOf(targets, edges, ctx),
-    opacityOf: opacitiesOf(targets),
+    opacityOf: opacitiesOf(targets, shapes.followers),
     lineOf,
     marching,
     sheet,
   }
   const timeline = readSteps(full, stage)
-  const steps = timeline && playSteps(full, timeline, diagram, frames, canvas, stage)
+  const steps = timeline && playSteps(full, timeline, diagram, frames, shapes.followers, canvas, stage)
   const motion = playMotion(full, stage)
 
   if (errors.length) return { errors, warnings }

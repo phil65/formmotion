@@ -1,0 +1,168 @@
+/**
+ * A shape over a diagram can hang on a node or on the frame of a group, so that nobody has to read coordinates out of
+ * the result: `on: api, side: right` moves the whole shape there (its own numbers count from that point), and a name
+ * like `api.right` or `api.right 8 4` stands for a point wherever one is written. Here the shape somebody wrote
+ * becomes one with numbers only.
+ */
+import type { Box, Point } from './box.js'
+import type { Frame } from './groups.js'
+import { isObj, type Obj } from './input.js'
+import type { Messages } from './messages.js'
+import { didYouMean } from './nearest.js'
+import type { Nodes } from './nodes.js'
+import { pathText, segmentsOf } from './path.js'
+import { short } from './text.js'
+
+export const SIDES = [
+  'center',
+  'left',
+  'right',
+  'top',
+  'bottom',
+  'top left',
+  'top right',
+  'bottom left',
+  'bottom right',
+]
+
+/** A node or a frame that a shape can hang on. Its box is the one that is moved when the diagram is placed. */
+export interface Anchor {
+  el: string
+  box: Box
+  /** Its ends are half circles (a pill, a circle, a dot): a corner is the point of the outline towards it. */
+  round: boolean
+}
+
+/** By the name somebody writes: the id of a node, else the name of a group. */
+export type Anchors = Map<string, Anchor>
+
+export function anchorsOf(nodes: Nodes, frames: Frame[]): Anchors {
+  const anchors: Anchors = new Map()
+  for (const n of nodes.values()) anchors.set(n.id, { el: n.el, box: n, round: n.shape !== 'box' })
+  for (const frame of frames)
+    if (!anchors.has(frame.name)) anchors.set(frame.name, { el: frame.el, box: frame.box, round: false })
+  return anchors
+}
+
+/** The point of an anchor that a side names. */
+export function pointOn({ box, round }: Anchor, side: string): Point {
+  const words = side.split(' ')
+  const [across, upright] = [
+    words.find((w) => w === 'left' || w === 'right'),
+    words.find((w) => w === 'top' || w === 'bottom'),
+  ]
+  const { x, y, w, h } = box
+  if (across && upright && round) {
+    const r = Math.min(w, h) / 2
+    const reach = r * Math.SQRT1_2
+    const [cx, cy] = [across === 'left' ? x + r : x + w - r, upright === 'top' ? y + r : y + h - r]
+    return [cx + (across === 'left' ? -reach : reach), cy + (upright === 'top' ? -reach : reach)]
+  }
+  return [
+    across === 'left' ? x : across === 'right' ? x + w : x + w / 2,
+    upright === 'top' ? y : upright === 'bottom' ? y + h : y + h / 2,
+  ]
+}
+
+const NUMBER = String.raw`[-+]?(?:\d+\.?\d*|\.\d+)`
+/** `name.side`, and after it how far from there: `api.right`, `Web UI.top left 8 -4`. The longer sides come first. */
+const NAMED = new RegExp(
+  String.raw`^(.+)\.(${SIDES.toSorted((a, b) => b.length - a.length).join('|')})(?:\s+(${NUMBER})\s+(${NUMBER}))?$`,
+)
+
+/** The fields of a shape in which points stand as a flat list. */
+const LISTS = ['rect', 'circle', 'ellipse', 'line']
+
+/** Whether a shape, or one inside it, hangs on something: only then it is looked at before the drawing has its size. */
+export function hangs(s: unknown): boolean {
+  if (!isObj(s)) return false
+  if (s.on !== undefined) return true
+  const named = (v: unknown) => typeof v === 'string' && NAMED.test(v.trim())
+  const lists = [...LISTS, 'poly', 'at'].map((key) => s[key])
+  if (lists.some((v) => named(v) || (Array.isArray(v) && v.some(named)))) return true
+  return Array.isArray(s.group) && s.group.some(hangs)
+}
+
+export interface Hanging {
+  anchors: Anchors
+  /** Inside a group that is moved (`at`, `on`): there the numbers count from the group, and names have no place. */
+  moved: boolean
+  /** What the shapes hang on, filled in as they are read. */
+  used: Set<Anchor>
+}
+
+const finite = (v: unknown[]) => v.every((x) => Number.isFinite(Number(x)))
+
+/** The first `points` points of a flat list, moved. What is no such list stays: its kind says what is wrong. */
+function movedList(list: unknown, points: number, [dx, dy]: Point): unknown {
+  if (!Array.isArray(list) || list.length < 2 * points || !finite(list.slice(0, 2 * points))) return list
+  return list.map((v, i) => (i < 2 * points ? Number(v) + (i % 2 ? dy : dx) : v))
+}
+
+/** The shape with numbers in place of names, and moved to what it is `on`. */
+export function hung(s: Obj, kind: string, where: string, { anchors, moved, used }: Hanging, { err }: Messages): Obj {
+  const find = (name: string, said: string): Anchor | undefined => {
+    const anchor = anchors.get(name)
+    const known = [...anchors.keys()]
+    if (!anchor)
+      err(
+        `${where}: ${said}: there is no node or group "${name}"${didYouMean(name, known)} ${known.length ? `Nodes and groups: ${known.join(', ')}` : 'The drawing has no nodes'}`,
+      )
+    else if (moved)
+      err(
+        `${where}: ${said} is a place in the drawing, but this shape is inside a group that is moved; write it on the group`,
+      )
+    else used.add(anchor)
+    return anchor && !moved ? anchor : undefined
+  }
+  /** The point a name stands for; nothing when the text is no such name, [0, 0] (with an error) when nothing has it. */
+  const pointFor = (v: unknown): Point | undefined => {
+    const found = typeof v === 'string' ? NAMED.exec(v.trim()) : null
+    if (!found) return undefined
+    const anchor = find(found[1]!, `"${v}"`)
+    if (!anchor) return [0, 0]
+    const [x, y] = pointOn(anchor, found[2]!)
+    return [x + Number(found[3] ?? 0), y + Number(found[4] ?? 0)]
+  }
+  const numbers = (list: unknown) => (Array.isArray(list) ? list.flatMap((v) => pointFor(v) ?? [v]) : list)
+
+  const out: Obj = { ...s }
+  if (LISTS.includes(kind)) out[kind] = numbers(s[kind])
+  if (kind === 'poly' && Array.isArray(s.poly)) out.poly = s.poly.map((v: unknown) => pointFor(v) ?? v)
+  if ((kind === 'text' || kind === 'group') && s.at !== undefined) out.at = pointFor(s.at) ?? numbers(s.at)
+
+  if (s.side !== undefined && s.on === undefined)
+    err(`${where}: side says where on a node; write on: with its name too`)
+  if (s.on === undefined) return out
+  delete out.on
+  delete out.side
+  const side = String(s.side ?? 'center')
+  if (!SIDES.includes(side)) err(`${where}: side "${side}" is none of ${SIDES.join(', ')}`)
+  const anchor = find(String(s.on), 'on')
+  if (!anchor || !SIDES.includes(side)) return out
+  const by = pointOn(anchor, side)
+  if (kind === 'line') out.line = movedList(out.line, 2, by)
+  else if (LISTS.includes(kind)) out[kind] = movedList(out[kind], 1, by)
+  else if (kind === 'poly' && Array.isArray(out.poly)) {
+    const flat = out.poly.flat()
+    if (flat.length % 2 === 0 && finite(flat)) out.poly = movedList(flat, flat.length / 2, by)
+  } else if (kind === 'text' || kind === 'group') {
+    out.at = movedList(out.at ?? [0, 0], 1, by)
+    // a text beside a node begins there, or ends there
+    if (kind === 'text') out.anchor ??= side.includes('left') ? 'end' : side.includes('right') ? 'start' : 'middle'
+  } else if (kind === 'path') {
+    const segments = segmentsOf(s.path)
+    if (segments)
+      out.path = pathText(
+        segments.map((segment) => ({
+          ...segment,
+          points: segment.points.map(([x, y]): Point => [x + by[0], y + by[1]]),
+        })),
+      )
+    else
+      err(
+        `${where}: path "${s.path}" can't be read, so it can't be moved to "${s.on}"; write path data like "M0 0C10 -10 30 -10 40 0"`,
+      )
+  } else if (kind === 'svg') out.svg = `<g transform="translate(${short(by[0])} ${short(by[1])})">${s.svg}</g>`
+  return out
+}

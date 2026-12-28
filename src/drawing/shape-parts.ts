@@ -19,6 +19,8 @@ export interface Drawn {
   line?: Line
   /** A transform that belongs around the element, because its own is for the motion. */
   outer?: string
+  /** The id of its element, when it has one. */
+  el?: string
 }
 
 /** What a shape is drawn with, besides its own fields. */

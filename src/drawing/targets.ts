@@ -45,9 +45,9 @@ export function diagramTargets(nodes: Nodes, frames: Frame[], paint: Paint): Tar
   return targets
 }
 
-/** How opaque an element is while it is there. */
-export function opacitiesOf(targets: Targets): (el: string) => string {
-  const own = new Map([...targets.values()].map(({ el, opacity }) => [el, opacity]))
+/** How opaque an element is while it is there. `others` are elements that nobody can name. */
+export function opacitiesOf(targets: Targets, others: { el: string; opacity?: string }[] = []): (el: string) => string {
+  const own = new Map([...others, ...targets.values()].map(({ el, opacity }) => [el, opacity]))
   return (el) => own.get(el) ?? '1'
 }
 

@@ -1,4 +1,5 @@
 /** The shapes with coordinates, drawn in the order they are written. */
+import { hangs, hung, type Anchors, type Hanging } from './anchors.js'
 import type { Box } from './box.js'
 import type { Canvas } from './canvas.js'
 import type { Context } from './context.js'
@@ -20,6 +21,18 @@ export interface Shapes {
   elements: Map<string, string>
   /** By the same id: the lines and paths. */
   lines: Map<string, Line>
+  /** The boxes of those that hang on a node or a frame: the drawing keeps room for them. */
+  hung: Box[]
+  /** The same shapes: each comes and goes with what it hangs on, unless a step names it. */
+  followers: Follower[]
+}
+
+export interface Follower {
+  el: string
+  /** The elements of the nodes and frames it hangs on. */
+  of: string[]
+  /** Its own opacity, when somebody gave it one. */
+  opacity?: string
 }
 
 const NAMES = Object.keys(KINDS)
@@ -42,6 +55,8 @@ const KEYS = [
   'spacing',
   'rotate',
   'origin',
+  'on',
+  'side',
 ]
 
 /** What motion and steps need to know about a shape with an id. */
@@ -67,47 +82,79 @@ function targetOf(s: Obj, kind: ShapeKind, el: string, drawn: Drawn, tfEl: strin
 /** The endings of the ids inside its element: those of a line and its arrowheads, and of what turns around `origin`. */
 const partsOf = (s: Obj) => [...(s.arrow === undefined ? [] : ['p', 'h']), ...(Array.isArray(s.origin) ? ['-o'] : [])]
 
-/** One shape with all that is in it. Those with an id become targets, the inner ones first. */
-function drawShape(s: unknown, where: string, targets: Targets, shapes: Shapes, ctx: Context): Drawn {
+/**
+ * One shape with all that is in it. Those with an id become targets, the inner ones first. `el` is the id of its
+ * element when nobody gave it one and it needs one all the same.
+ */
+function drawShape(
+  given: unknown,
+  where: string,
+  targets: Targets,
+  shapes: Shapes,
+  hanging: Hanging & { el?: string },
+  ctx: Context,
+): Drawn {
   const { err, paint } = ctx
-  if (!isObj(s)) {
+  if (!isObj(given)) {
     err(`${where}: a shape is a map like {rect: [x, y, w, h], fill: accent}`)
     return { svg: '' }
   }
-  const kinds = Object.keys(s).filter((key): key is ShapeKind => NAMES.includes(key))
+  const kinds = Object.keys(given).filter((key): key is ShapeKind => NAMES.includes(key))
   const kind = kinds[0]
   if (!kind || kinds.length !== 1) {
     err(`${where}: a shape has exactly one of ${NAMES.join(', ')}`)
     return { svg: '' }
   }
-  ctx.checkKeys(s, KEYS, where, kind)
+  ctx.checkKeys(given, KEYS, where, kind)
+  const s = hung(given, kind, where, hanging, ctx)
   if (s.arrow !== undefined && kind !== 'line' && kind !== 'path')
     err(`${where}: arrow is for line and path, not for ${kind}`)
-  const el = s.id === undefined ? '' : ctx.elId(String(s.id), partsOf(s))
-  const inner = (shape: unknown, at: string) => drawShape(shape, at, targets, shapes, ctx)
+  const el = s.id === undefined ? (hanging.el ?? '') : ctx.elId(String(s.id), partsOf(s))
+  // what is inside a group that is moved counts from the group
+  const within = { ...hanging, el: undefined, moved: hanging.moved || given.at !== undefined || given.on !== undefined }
+  const inner = (shape: unknown, at: string) => drawShape(shape, at, targets, shapes, within, ctx)
   const place = { ...ctx, where, el, idAttr: el ? ` id="${el}"` : '', inner }
   const drawn = KINDS[kind](s, place)
   const { svg, tfEl } = withOrigin(s, kind, drawn, place, shapes.origins)
   if (el) {
     shapes.elements.set(el, drawn.svg)
     if (drawn.pathEl && drawn.line) shapes.lines.set(drawn.pathEl, drawn.line)
+  }
+  if (s.id !== undefined) {
     const id = String(s.id)
     if (targets.has(id)) err(`${where}: the id "${id}" is taken already`)
     else targets.set(id, targetOf(s, kind, el, drawn, tfEl, paint))
   }
-  return { svg: drawn.outer ? `<g transform="${drawn.outer}">${svg}</g>` : svg, box: drawn.box }
+  return { svg: drawn.outer ? `<g transform="${drawn.outer}">${svg}</g>` : svg, box: drawn.box, el }
 }
 
 const isOutside = (b: Box, { width, height }: Canvas) =>
   b.x < -1 || b.y < -1 || b.x + b.w > width + 1 || b.y + b.h > height + 1
 
-export function drawShapes(d: Obj, canvas: Canvas, targets: Targets, ctx: Context): Shapes {
-  const shapes: Shapes = { under: [], over: [], origins: new Map(), elements: new Map(), lines: new Map() }
+/** `anchors` are the nodes and frames a shape can hang on, where they stand now. */
+export function drawShapes(d: Obj, canvas: Canvas, targets: Targets, anchors: Anchors, ctx: Context): Shapes {
+  const shapes: Shapes = {
+    under: [],
+    over: [],
+    origins: new Map(),
+    elements: new Map(),
+    lines: new Map(),
+    hung: [],
+    followers: [],
+  }
   if (d.shapes !== undefined && !Array.isArray(d.shapes)) ctx.err('shapes: write a list of shapes')
   for (const [i, s] of (Array.isArray(d.shapes) ? d.shapes : []).entries()) {
     const where = `shapes[${i}]`
-    const { svg, box: b } = drawShape(s, where, targets, shapes, ctx)
+    const hanging: Hanging & { el?: string } = { anchors, moved: false, used: new Set() }
+    // one that hangs on a node comes and goes with it: for that its element needs an id
+    if (isObj(s) && s.id === undefined && hangs(s)) hanging.el = ctx.elId('on', partsOf(s))
+    const { svg, box: b, el } = drawShape(s, where, targets, shapes, hanging, ctx)
     ;(isObj(s) && s.under ? shapes.under : shapes.over).push(svg)
+    if (hanging.used.size) {
+      if (b) shapes.hung.push(b)
+      const opacity = isObj(s) && s.opacity !== undefined ? String(s.opacity) : undefined
+      if (el) shapes.followers.push({ el, of: [...hanging.used].map((anchor) => anchor.el), opacity })
+    }
     if (b && canvas.width && isOutside(b, canvas))
       ctx.warn(
         `${where}${isObj(s) && s.id !== undefined ? ` (${s.id})` : ''} reaches outside the drawing (${canvas.width} x ${canvas.height}): x ${short(b.x)} to ${short(b.x + b.w)}, y ${short(b.y)} to ${short(b.y + b.h)}`,

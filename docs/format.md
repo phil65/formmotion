@@ -99,6 +99,21 @@ Common keys: `id`, `fill`, `stroke`, `width` (1.5), `opacity`, `dash`, `cap`, `r
 Text defaults to the text colour, other shapes to muted, lines and paths to a thin line in `line`, the colour of edges and
 node borders. Ids inside groups can be animated too.
 
+Over a diagram, a shape hangs on a node (or on a group, by its name) instead of on coordinates read off the result:
+
+```yaml
+shapes:
+  - {text: cache hit, on: api, side: right, at: [8, 4]}       # the shape's own numbers count from that point
+  - {circle: [0, 0, 6], on: db, side: top right, fill: red}   # a badge on the corner
+  - {line: [api.bottom 0 6, legend.top], dash: true}          # a name is a point, wherever one is written
+  - {rect: [db.top left -4 -4, 30, 16], r: 8}                 # "name.side dx dy": that far from it
+```
+
+`side`: `center` (default), `left`, `right`, `top`, `bottom`, `top left`, `top right`, `bottom left`, `bottom right`.
+`on` works for every kind of shape; a text on a node needs no `at` and begins at a right side, ends at a left one. The
+drawing keeps room for such shapes, and in `steps` and with `animate` each comes and goes with its node unless a step
+names it. Not inside a group that has `at` or `on` (write it on the group), and not inside path data.
+
 ## Motion: all the time
 
 Each entry is one verb on ids. Ids may be a list (`a, b`), a pattern (`dot*`, only `*`, not inside an edge) or edges

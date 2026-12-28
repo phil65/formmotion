@@ -1,0 +1,183 @@
+import { describe, expect, test } from 'bun:test'
+import { compile } from '../src/drawing/compile.js'
+
+const edges = ['api > db']
+const drawn = (shapes: object[], more: object = {}) => compile({ version: 0, edges, ...more, shapes })
+
+function boxOf(svg: string | undefined, id: string) {
+  const found = new RegExp(`id="d-${id}r" x="([\\d.]+)" y="([\\d.]+)" width="([\\d.]+)" height="([\\d.]+)"`)
+  const [x, y, w, h] = found
+    .exec(svg ?? '')!
+    .slice(1)
+    .map(Number)
+  return { x: x!, y: y!, w: w!, h: h! }
+}
+
+const attrs = (svg: string | undefined, tag: string, names: string[]) => {
+  const el = new RegExp(`<${tag}[^>]*>`).exec(svg ?? '')![0]
+  return names.map((name) => Number(new RegExp(` ${name}="([-\\d.]+)"`).exec(el)![1]))
+}
+
+describe('a shape on a node', () => {
+  test('counts its numbers from the side that is named', () => {
+    const { svg, errors } = drawn([{ circle: [2, -3, 6], on: 'api', side: 'top right' }])
+    expect(errors).toEqual([])
+    const api = boxOf(svg, 'api')
+    expect(attrs(svg, 'circle', ['cx', 'cy'])).toEqual([api.x + api.w + 2, api.y - 3])
+  })
+
+  test('is in the middle without a side, and a text there needs no at', () => {
+    const { svg, errors } = drawn([{ text: 'note', on: 'db' }])
+    expect(errors).toEqual([])
+    const db = boxOf(svg, 'db')
+    expect(attrs(svg, 'text id', ['x', 'y'])).toEqual([db.x + db.w / 2, db.y + db.h / 2])
+    expect(svg).toMatch(/<text id="d-on"[^>]*text-anchor:middle/)
+  })
+
+  test('a text begins at a right side and ends at a left one, unless it says otherwise', () => {
+    const anchor = (shape: object) =>
+      /<text id="d-on"[^>]*>/.exec(drawn([{ text: 'note', on: 'api', ...shape }]).svg!)![0]
+    expect(anchor({ side: 'right' })).not.toContain('text-anchor')
+    expect(anchor({ side: 'bottom left' })).toContain('text-anchor:end')
+    expect(anchor({ side: 'left', anchor: 'middle' })).toContain('text-anchor:middle')
+  })
+
+  test('moves every kind: lines, polygons, paths, groups and raw svg', () => {
+    const shapes = [
+      { line: [0, 0, 10, 5], on: 'api', side: 'bottom' },
+      {
+        poly: [
+          [0, 0],
+          [8, 0],
+          [4, 6],
+        ],
+        on: 'api',
+        side: 'bottom',
+      },
+      { path: 'M0 0l10 -10', on: 'api', side: 'bottom' },
+      { group: [{ rect: [0, 0, 4, 4] }], on: 'api', side: 'bottom', at: [1, 2] },
+      { svg: '<g/>', on: 'api', side: 'bottom' },
+    ]
+    const { svg, errors } = drawn(shapes)
+    expect(errors).toEqual([])
+    const api = boxOf(svg, 'api')
+    const [x, y] = [api.x + api.w / 2, api.y + api.h]
+    expect(svg).toContain(`d="M${x} ${y}L${x + 10} ${y + 5}"`)
+    expect(svg).toContain(`points="${x} ${y} ${x + 8} ${y} ${x + 4} ${y + 6}"`)
+    expect(svg).toContain(`d="M${x} ${y}L${x + 10} ${y - 10}"`)
+    expect(svg).toContain(`transform="translate(${x + 1} ${y + 2})"`)
+    expect(svg).toContain(`<g transform="translate(${x} ${y})"><g/></g>`)
+  })
+
+  test('the corner of a round node is on its outline', () => {
+    const { svg } = drawn([{ circle: [0, 0, 3], on: 'api', side: 'top right' }], { nodes: { api: { shape: 'pill' } } })
+    const api = boxOf(svg, 'api')
+    const [cx, cy] = attrs(svg, 'circle', ['cx', 'cy'])
+    const r = api.h / 2
+    expect(Math.hypot(cx! - (api.x + api.w - r), cy! - (api.y + r))).toBeCloseTo(r, 1)
+  })
+
+  test('can be the frame of a group', () => {
+    const { svg, errors } = drawn([{ circle: [0, 0, 3], on: 'store', side: 'top left' }], { groups: { store: 'db' } })
+    expect(errors).toEqual([])
+    const [x, y] = /id="d-g-store" class="g"><rect x="([\d.]+)" y="([\d.]+)"/
+      .exec(svg ?? '')!
+      .slice(1)
+      .map(Number)
+    expect(attrs(svg, 'circle', ['cx', 'cy'])).toEqual([x!, y!])
+  })
+
+  test('says what is wrong: a name nothing has, a side that is none, a side alone, a path that cannot be read', () => {
+    expect(drawn([{ circle: [0, 0, 3], on: 'apii' }]).errors).toEqual([
+      'shapes[0]: on: there is no node or group "apii"; did you mean "api"? Nodes and groups: api, db',
+    ])
+    expect(drawn([{ circle: [0, 0, 3], on: 'api', side: 'middle' }]).errors).toEqual([
+      'shapes[0]: side "middle" is none of center, left, right, top, bottom, top left, top right, bottom left, bottom right',
+    ])
+    expect(drawn([{ circle: [0, 0, 3], side: 'left' }]).errors).toEqual([
+      'shapes[0]: side says where on a node; write on: with its name too',
+    ])
+    expect(drawn([{ path: 'M0 0 to 5 5', on: 'api' }]).errors[0]).toStartWith(
+      'shapes[0]: path "M0 0 to 5 5" can\'t be read, so it can\'t be moved to "api"',
+    )
+  })
+})
+
+describe('the name of a node as a point', () => {
+  test('stands wherever a point is written, with how far from it', () => {
+    const shapes = [
+      { line: ['api.bottom 0 6', 'db.top'] },
+      { rect: ['db.top right -20 -8', 20, 16] },
+      { text: 'hit', at: 'api.right 8 4' },
+      { poly: ['api.top', 'db.top', [0, 0]] },
+    ]
+    const { svg, errors } = drawn(shapes, { dir: 'down' })
+    expect(errors).toEqual([])
+    const [api, db] = [boxOf(svg, 'api'), boxOf(svg, 'db')]
+    const mid = (b: typeof api) => b.x + b.w / 2
+    expect(svg).toContain(`d="M${mid(api)} ${api.y + api.h + 6}L${mid(db)} ${db.y}"`)
+    expect(svg).toContain(`<rect id="d-on-2" x="${db.x + db.w - 20}" y="${db.y - 8}" width="20" height="16"`)
+    expect(svg).toContain(`<text id="d-on-3" x="${api.x + api.w + 8}" y="${api.y + api.h / 2 + 4}"`)
+    expect(svg).toContain(`points="${mid(api)} ${api.y} ${mid(db)} ${db.y} 0 0"`)
+  })
+
+  test('finds ids with spaces and sides of two words', () => {
+    const { svg, errors } = compile({
+      version: 0,
+      edges: ['Web UI > hub'],
+      shapes: [{ circle: ['Web UI.bottom left 1 2', 4] }],
+    })
+    expect(errors).toEqual([])
+    const ui = boxOf(svg, 'web-ui')
+    expect(attrs(svg, 'circle', ['cx', 'cy'])).toEqual([ui.x + 1, ui.y + ui.h + 2])
+  })
+
+  test('is an error when nothing has it, and inside a group that is moved', () => {
+    expect(drawn([{ line: ['cache.right', 'db.left'] }]).errors).toEqual([
+      'shapes[0]: "cache.right": there is no node or group "cache" Nodes and groups: api, db',
+    ])
+    expect(drawn([{ group: [{ circle: ['api.top', 3] }], at: [10, 10] }]).errors).toEqual([
+      'shapes[0].group[0]: "api.top" is a place in the drawing, but this shape is inside a group that is moved; write it on the group',
+    ])
+    expect(drawn([{ group: [{ circle: ['api.top', 3] }] }]).errors).toEqual([])
+  })
+})
+
+describe('the room of shapes that hang on nodes', () => {
+  const note = { text: 'a note that is rather long', on: 'db', side: 'right', at: [10, 4] }
+
+  test('is part of the drawing', () => {
+    const [plain, noted] = [drawn([]), drawn([note])]
+    expect(noted.warnings).toEqual([])
+    expect(noted.width!).toBeGreaterThan(plain.width! + 100)
+  })
+
+  test('is taken off a size before the nodes are spread over it', () => {
+    const { svg, warnings, width } = drawn([note], { size: [700, 200] })
+    expect([width, warnings]).toEqual([700, []])
+    const db = boxOf(svg, 'db')
+    // the note has its room right of db, and the margin of the drawing after it
+    expect(db.x + db.w).toBeLessThan(700 - 32 - 150)
+  })
+})
+
+describe('a shape that hangs on a node, in steps', () => {
+  const opacityRule = (svg: string | undefined, el: string) => new RegExp(`#${el}\\{[^}]*animation:`).test(svg ?? '')
+
+  test('comes with its node when no step names it', () => {
+    const shapes = [{ circle: [0, 0, 4], on: 'db', side: 'top right' }, { circle: [10, 10, 4] }]
+    const { svg, errors } = drawn(shapes, { animate: 'build' })
+    expect(errors).toEqual([])
+    expect(opacityRule(svg, 'd-on')).toBe(true)
+    // one with coordinates stays as it is
+    expect(svg).toContain('<circle cx="10" cy="10"')
+  })
+
+  test('is left alone when a step names it', () => {
+    const shapes = [{ circle: [0, 0, 4], on: 'db', side: 'top right', id: 'badge' }]
+    const steps = [{ show: 'api' }, { show: 'db' }, { show: 'badge' }]
+    const { errors, svg } = drawn(shapes, { steps })
+    expect(errors).toEqual([])
+    expect(opacityRule(svg, 'd-badge')).toBe(true)
+  })
+})
