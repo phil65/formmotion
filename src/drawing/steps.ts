@@ -96,7 +96,7 @@ const changer =
   (at: number, ramp: number, ease: string | undefined, { settings, moved }: Timeline, stage: Stage): Setter =>
   (x, prop, value, where) => {
     const isPaint = prop === 'fill' || prop === 'stroke'
-    const initial = isPaint ? x.base?.[prop] : SETTABLE[prop]
+    const initial = isPaint ? x.base?.[prop] : Object.hasOwn(SETTABLE, prop) ? SETTABLE[prop] : undefined
     if (initial === undefined)
       return stage.err(
         `${where}: "${prop}" can't be set here; it can be one of ${Object.keys(SETTABLE).join(', ')}, fill, stroke (the last two on nodes and shapes)`,

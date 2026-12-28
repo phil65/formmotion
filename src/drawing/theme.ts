@@ -54,7 +54,7 @@ export interface Theme {
 function withAccent(palette: Palette, accent: unknown): Palette {
   if (!accent) return { ...palette }
   const given = String(accent)
-  return { ...palette, accent: palette[given] ?? given }
+  return { ...palette, accent: Object.hasOwn(palette, given) ? palette[given]! : given }
 }
 
 const isHex = (color: string) => /^#[0-9a-f]{6}$/i.test(color)
@@ -70,7 +70,8 @@ const painter =
     if (c === undefined || c === null || c === 'none') return 'none'
     const [name, alpha] = String(c).split('/') as [string, string | undefined]
     const percent = alpha === undefined ? undefined : Number(alpha)
-    if (!(name in palette)) return percent !== undefined && isHex(name) ? withAlpha(name, percent) : String(c)
+    if (!Object.hasOwn(palette, name))
+      return percent !== undefined && isHex(name) ? withAlpha(name, percent) : String(c)
     if (auto)
       return percent === undefined ? `var(--${name})` : `color-mix(in srgb,var(--${name}) ${percent}%,transparent)`
     const color = palette[name]!

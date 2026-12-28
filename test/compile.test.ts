@@ -47,3 +47,33 @@ describe('loop', () => {
     expect([seconds(true), seconds(false), seconds(8), seconds('8')]).toEqual([3.1, 1, 8, 8])
   })
 })
+
+describe('names that every object has', () => {
+  const NO_VERB =
+    'Verbs: flow, glow, pulse, blink, flash, spin, move, dash, anim; write an entry like {pulse: hub, dur: 2}'
+
+  test.each(['wobble', 'toString', 'constructor'])('%s is no verb of motion', (verb) => {
+    for (const entry of [{ [verb]: 'a' }, { [verb]: 'a', dur: 2 }])
+      expect(compile({ ...diagram, motion: [entry] }).errors).toEqual([
+        `motion[0]: there is no verb "${verb}" ${NO_VERB}`,
+      ])
+  })
+
+  test('a verb that is nearly right is told', () => {
+    const { errors } = compile({ ...diagram, motion: [{ pulze: 'a' }] })
+    expect(errors).toEqual([`motion[0]: there is no verb "pulze"; did you mean "pulse"? ${NO_VERB}`])
+  })
+
+  test('they are nothing that set can change', () => {
+    const { errors } = compile({ ...diagram, steps: [{ set: { a: { toString: 1 } } }] })
+    expect(errors).toEqual([expect.stringContaining('"toString" can\'t be set here')])
+  })
+
+  test('they are no colours of the palette', () => {
+    for (const drawing of [
+      { ...diagram, nodes: { a: { color: 'constructor' } } },
+      { ...diagram, accent: 'constructor' },
+    ])
+      expect(compile(drawing).svg).not.toContain('native code')
+  })
+})

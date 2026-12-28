@@ -1,6 +1,7 @@
 /** `motion`: what moves all the time, each entry in rounds of its own. */
 import { isObj, type Obj } from './input.js'
 import { VERBS, type Turn } from './motion-verbs.js'
+import { didYouMean } from './nearest.js'
 import { dotSvg, type Stage } from './sheet.js'
 import { isSpec, parseSpec } from './specs.js'
 import { wireEl } from './targets.js'
@@ -17,6 +18,17 @@ const AMBIENT: Record<string, { keys: string[]; dur: number }> = {
   move: { dur: 4, keys: ['by', 'dur', 'yoyo', 'stagger', 'delay', 'ease'] },
   dash: { dur: 0.8, keys: ['dur', 'reverse'] },
   anim: { dur: 2, keys: ['prop', 'values', 'times', 'dur', 'ease', 'alternate', 'once', 'stagger', 'delay'] },
+}
+
+const NAMES = Object.keys(AMBIENT)
+const OPTIONS = new Set(Object.values(AMBIENT).flatMap(({ keys }) => keys))
+
+/** What is wrong with an entry that has no verb, or more than one. */
+function noVerb(m: unknown, verbs: string[]): string {
+  const unknown = isObj(m) && !verbs.length ? Object.keys(m).find((key) => !OPTIONS.has(key)) : undefined
+  if (unknown === undefined) return `an entry has exactly one of ${NAMES.join(', ')}, like {pulse: hub, dur: 2}`
+  const hint = didYouMean(unknown, NAMES)
+  return `there is no verb "${unknown}"${hint} Verbs: ${NAMES.join(', ')}; write an entry like {pulse: hub, dur: 2}`
 }
 
 /** The rest of a division, also of a negative number: from 0 to below `round`. */
@@ -51,9 +63,8 @@ function playFlow(m: Obj, where: string, dur: number, stage: Stage): void {
 
 function playEntry(m: unknown, where: string, stage: Stage): void {
   const { err, num, find } = stage
-  const verbs = isObj(m) ? Object.keys(m).filter((key) => key in AMBIENT) : []
-  if (!isObj(m) || verbs.length !== 1)
-    return err(`${where}: an entry has exactly one of ${Object.keys(AMBIENT).join(', ')}, like {pulse: hub, dur: 2}`)
+  const verbs = isObj(m) ? Object.keys(m).filter((key) => NAMES.includes(key)) : []
+  if (!isObj(m) || verbs.length !== 1) return err(`${where}: ${noVerb(m, verbs)}`)
   const verb = verbs[0]!
   const known = AMBIENT[verb]!
   stage.checkKeys(m, known.keys, `${where} (${verb})`, verb)
