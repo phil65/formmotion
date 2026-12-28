@@ -85,7 +85,9 @@ faults, all true and fixed: `on` together with a name moved a point twice, a piv
 shape that a step grows was hidden by its node, shapes in one group shared their nodes, and a text on an unknown name
 got a second error); the ones seen since are
 listed below. Of step 10, `animate` stands for the kinds `flow` and `states`, and `waterfall` is there (not measured with a writer
-yet). Next: a run that shows whether writers take `on` and `waterfall` from the guides alone.
+yet; Gemini reviewed it, ten findings, nine fixed: an example in the guide that did not run, numbers a hair off,
+endless numbers, tiny numbers, short bars drawn as moments, colours with spaces, a text that left the drawing, a
+warning without a pause at the end, the list form; the tenth is in the list below). Next: a run that shows whether writers take `on` and `waterfall` from the guides alone.
 
 The split was held against the original on 5 624 hand-written drawings (every line of both reached) and 60 000 mutated
 ones: same SVG, same errors and warnings. Two things were dropped as dead code (an unused helper, an unused field).
@@ -173,6 +175,8 @@ Still open, in the order they will be taken:
 | With `ranks`: a frame's name can stand on an arc that begins inside it and ends outside | `groups.ts` |
 | A frame nobody names comes with the first of its nodes that is shown, also when others are there from the start, and stays when all are hidden | `followers.ts`: `showWithNodes` |
 | The kind `sequence` still fades out early by itself, which the compiler now does | `kinds/sequence.kind.ts` |
+| In a loop, what a step grows without showing it fades in during the first 0.3 s of a round: bars of a `waterfall` that start then are pale while they grow. `show` has no `dur`, so a kind cannot show it at once | `play-steps.ts`: `playReturns` |
+| With `ranks` and a `size`, the nodes of one rank move at most 1.6 times as far apart: two rows in a high drawing leave room above and below (a writer filled it with `_` places) | `layout.ts`: `layOut` |
 
 ## Steps
 

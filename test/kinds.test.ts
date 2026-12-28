@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { compile } from '../src/drawing/compile.js'
 import { KINDS } from '../src/kinds.js'
 import { measure } from '../src/measure.js'
 import { drawingOf, KindError } from '../src/source.js'
@@ -25,8 +26,12 @@ describe('the kinds of the package', () => {
     for (const name of names) expect(KINDS[name] === readFileSync(join(FOLDER, `${name}.kind.ts`), 'utf8')).toBe(true)
   })
 
-  test.each(names)('%s has a guide for writers', (name) => {
-    expect(readFileSync(join(FOLDER, `${name}.md`), 'utf8').length).toBeGreaterThan(200)
+  test.each(names)('%s has a guide for writers, and the example in it runs as it stands', async (name) => {
+    const guide = readFileSync(join(FOLDER, `${name}.md`), 'utf8')
+    expect(guide.length).toBeGreaterThan(200)
+    const text = /```yaml\n(.*?)```/s.exec(guide)![1]!
+    const { errors, warnings } = compile(await drawingOf({ name: 'a.draw.yaml', text }))
+    expect([...errors, ...warnings]).toEqual([])
   })
 })
 
@@ -190,9 +195,9 @@ describe('kind: waterfall', () => {
   test('replays at constant speed: a bar grows from its start for its length, its text comes when it is complete', async () => {
     const { steps, motion, loop } = await made('play: 4\nend: 1')
     expect(loop).toBe(6)
-    expect(steps).toContainEqual({ at: 0.5, grow: 'bar1', from: 'left', dur: 1.5, ease: 'linear' })
-    expect(steps).toContainEqual({ at: 2, show: 'value1', dur: 0.25 })
-    expect(steps).toContainEqual({ at: 4, show: 'bar3' })
+    expect(steps).toContainEqual({ at: 0.5, grow: 'bar1', from: 'left', dur: 1.5, ease: 'linear', hold: 0 })
+    expect(steps).toContainEqual({ at: 2, show: 'value1', hold: 0 })
+    expect(steps).toContainEqual({ at: 4, show: 'bar3', hold: 0 })
     expect(motion!.map((m) => m.anim)).toEqual(['sweep', 'trace'])
     const once = await made('animate: true\nloop: false')
     expect(once.loop).toBe(false)
@@ -204,7 +209,9 @@ describe('kind: waterfall', () => {
     ['', '  no numbers here', 'row 1 (no numbers here): no ": " in it; write "name: start duration"'],
     ['', '  a: 3 x', 'row 1 (a): "3 x" is no start and duration'],
     ['', '  a: 9..3', 'row 1 (a): it ends before it starts'],
-    ['', '  a: 1 2 red 4', 'row 1 (a): "1 2 red 4" is no start and duration'],
+    ['to: .inf', undefined, 'to: write the number the axis ends at'],
+    ['from: .nan', undefined, 'from: write the number the axis starts at'],
+    ['tick: .inf', undefined, 'tick: write a number, at least 0'],
     ['to: 500', undefined, 'the rows go from 0 to 800, the axis from 0 to 500; widen from / to or leave them out'],
     ['tick: 1', undefined, 'tick: 1 gives more than 40 grid lines'],
     ['size: [900, 90]', undefined, 'size: too low for 4 rows; height at least 140, or write only "width: 900"'],
@@ -215,6 +222,53 @@ describe('kind: waterfall', () => {
     ['play: 2\nend: 2\nloop: 9', undefined, 'give two of play, end and loop'],
   ])('says what to write: %s %s', async (rest, rows, message) => {
     expect(await says(rest, rows)).toContain(message)
+  })
+
+  test('takes numbers that are a hair off: 0.1 + 0.2 on an axis to 0.3, a loop of 2.3 s with 1.3 s of it played', async () => {
+    expect((await made('to: 0.3', '  a: 0.1 0.2')).size[0]).toBe(900)
+    expect((await made('', '  a: 0 0.01\n  b: 0.01 0.05')).size[0]).toBe(900)
+    expect((await made('loop: 2.3\nplay: 1.3')).loop).toBe(2.3)
+  })
+
+  test('writes small numbers out', async () => {
+    const said = texts((await made('', '  a: 0 0.003')).shapes).map((t) => t.text)
+    expect(said).toEqual(['0', '0.0005', '0.001', '0.0015', '0.002', '0.0025', '0.003', 'a', '0.003'])
+  })
+
+  test('draws a very short bar as a bar with its length, not as a moment', async () => {
+    const { shapes } = await made('unit: ms', '  all: 0 2000\n    hit: 50 1')
+    expect(bars(shapes)[1]!.rect[2]).toBe(1.5)
+    expect(texts(shapes).map((t) => t.text)).toContain('1 ms')
+  })
+
+  test('takes a CSS colour with spaces in it', async () => {
+    expect(
+      bars((await made('', '  a: 0 100 rgb(255, 0, 0)\n  b: 0..50 hsl(200 80% 50%)')).shapes).map((b) => b.fill),
+    ).toEqual(['rgb(255, 0, 0)', 'hsl(200 80% 50%)'])
+  })
+
+  test('keeps a text in the drawing when another row makes the axis shorter', async () => {
+    const data = await made('width: 450\nfrom: 0\nto: 1000', '  a: 839.877 160.123\n  b: 980 10')
+    expect(compile(data).warnings).toEqual([])
+  })
+
+  test('plays without a pause at the end when it is told to', async () => {
+    const data = await made('play: 4\nend: 0')
+    expect(compile(data)).toMatchObject({ warnings: [], errors: [], seconds: 5 })
+  })
+
+  test.each([
+    ['- ""', 'row 1: write "name: start duration"'],
+    ['- a: [0, 10, -3]', 'row 1 (a): the third number says how deep the row is nested: 0, 1, 2'],
+    ['- a: [0, 10, 1.5]', 'row 1 (a): the third number says how deep the row is nested: 0, 1, 2'],
+  ])('says what is wrong in a list: %s', async (row, message) => {
+    expect((await wrong(`kind: waterfall\nrows:\n  ${row}`)).message).toContain(message)
+  })
+
+  test('takes a colour behind the level in a list', async () => {
+    const text = 'kind: waterfall\nrows:\n  - a: [0, 10, 1, red]'
+    const { shapes } = (await drawingOf({ name: 'a.draw.yaml', text })) as { shapes: Shape[] }
+    expect(bars(shapes)[0]!.fill).toBe('red')
   })
 
   test('says that there are no rows', async () => {

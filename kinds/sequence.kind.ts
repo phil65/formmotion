@@ -113,7 +113,8 @@ function timing(input: any, count: number) {
   }
   every ??= 1;
   end ??= 2;
-  return { every, end, once, total: count * every + end + rest };
+  // one length for all that moves: steps and motion must not drift apart
+  return { every, end, once, total: Math.round((count * every + end + rest) * 1000) / 1000 };
 }
 
 export default function kind(input: any, _dice: unknown) {

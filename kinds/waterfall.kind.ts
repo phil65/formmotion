@@ -13,16 +13,17 @@ const FADE = 0.4; // the bars fade out, then a pause as long as the tool's own f
 
 const round = (n: number) => Math.round(n * 10) / 10;
 /** A number as a person writes it: 0.30000000000000004 is 0.3. */
-const plain = (n: number) => String(Math.round(n * 1000) / 1000);
+const plain = (n: number) => String(Number(n.toPrecision(12)));
+const millis = (seconds: number) => Math.round(seconds * 1000) / 1000;
 
 function number(input: any, key: string, min: number): number | undefined {
   const value = input[key];
   if (value === undefined || value === null) return undefined;
-  if (typeof value !== 'number' || !(value >= min)) throw new Error(`${key}: write a number, at least ${min}`);
+  if (typeof value !== 'number' || !Number.isFinite(value) || !(value >= min)) throw new Error(`${key}: write a number, at least ${min}`);
   return value;
 }
 
-/** "20 90", "20..110", "20 90 red" or [20, 90] as where a bar starts and how long it is. */
+/** "20 90", "20..110", "20 90 red" or [20, 90] as where a bar starts and how long it is; what follows is its colour. */
 function bar(value: unknown, name: string, nr: number): { start: number; span: number; color?: string } {
   const where = `row ${nr} (${name})`;
   const parts = Array.isArray(value)
@@ -34,8 +35,8 @@ function bar(value: unknown, name: string, nr: number): { start: number; span: n
   const range = (parts[0] ?? '').split('..');
   const numbers = range.length === 2 ? range : parts.slice(0, 2);
   const [a, b] = numbers.map((text) => (text.trim() === '' ? NaN : Number(text)));
-  const color = parts[range.length === 2 ? 1 : 2];
-  if (!Number.isFinite(a) || !Number.isFinite(b) || parts.length > (range.length === 2 ? 2 : 3))
+  const color = parts.slice(range.length === 2 ? 1 : 2).join(' ') || undefined;
+  if (!Number.isFinite(a) || !Number.isFinite(b))
     throw new Error(`${where}: "${parts.join(' ')}" is no start and duration; ${HOW}`);
   const span = range.length === 2 ? b - a : b;
   if (span < 0) throw new Error(`${where}: it ends before it starts; ${HOW}`);
@@ -63,13 +64,19 @@ function rowsOf(input: unknown): Row[] {
   if (typeof input === 'string') return rowsOfText(input);
   if (!Array.isArray(input)) throw new Error(`rows: ${HOW}; begin with "rows: |"`);
   return input.map((item, i) => {
-    if (typeof item === 'string') return rowsOfText(item)[0];
+    if (typeof item === 'string') {
+      const [row, more] = rowsOfText(item);
+      if (!row || more) throw new Error(`row ${i + 1}: ${HOW}`);
+      return row;
+    }
     const entries = item !== null && typeof item === 'object' && !Array.isArray(item) ? Object.entries(item) : [];
     if (entries.length !== 1) throw new Error(`row ${i + 1}: ${HOW}`);
     const [name, value] = entries[0] as [string, unknown];
     // in a list nothing is indented: a third number says how deep the row is nested
     const nested = Array.isArray(value) && typeof value[2] === 'number';
-    return { name, level: nested ? value[2] : 0, ...bar(nested ? value.slice(0, 2) : value, name, i + 1) };
+    if (nested && !(Number.isInteger(value[2]) && value[2] >= 0))
+      throw new Error(`row ${i + 1} (${name}): the third number says how deep the row is nested: 0, 1, 2`);
+    return { name, level: nested ? value[2] : 0, ...bar(nested ? [value[0], value[1], ...value.slice(3)] : value, name, i + 1) };
   });
 }
 
@@ -96,11 +103,14 @@ function timing(input: any) {
     if (play !== undefined && end !== undefined) throw new Error('give two of play, end and loop; the third follows');
     if (play !== undefined) end = loop - rest - play;
     else play = loop - rest - (end ??= Math.min(2, loop / 4));
-    if (play < 0.5 || end! < 0) throw new Error(`loop: ${loop} s is too short; loop = play + end + ${rest}`);
+    // 2.3 - 1 - 1.3 is a hair below 0
+    [play, end] = [millis(play), millis(end!)];
+    if (play < 0.5 || end < 0) throw new Error(`loop: ${loop} s is too short; loop = play + end + ${rest}`);
   }
   play ??= 4;
   end ??= 2;
-  return { play, end, once, total: play + end + rest };
+  // one length for all that moves: steps and motion must not drift apart
+  return { play, end, once, total: millis(play + end + rest) };
 }
 
 export default function kind(input: any, _dice: unknown) {
@@ -117,15 +127,18 @@ export default function kind(input: any, _dice: unknown) {
   // The axis: from where to where, and a grid line every `tick`
   const [first, last] = [Math.min(...rows.map((r) => r.start)), Math.max(...rows.map((r) => r.start + r.span))];
   const near = first >= 0 && first <= last - first; // the bars begin near 0: then the axis does
+  for (const key of ['from', 'to'])
+    if (input[key] !== undefined && !(typeof input[key] === 'number' && Number.isFinite(input[key])))
+      throw new Error(`${key}: write the number the axis ${key === 'from' ? 'starts' : 'ends'} at`);
   let tick = number(input, 'tick', 0);
   if (tick === 0) throw new Error('tick: write the step between grid lines, like 200');
   const rough = (input.to ?? last) - (input.from ?? (near ? 0 : first));
   tick ??= stepFor(rough > 0 ? rough : 1, 7);
   const from: number = typeof input.from === 'number' ? input.from : near ? 0 : Math.floor(first / tick) * tick;
   const to: number = typeof input.to === 'number' ? input.to : Math.max(from + tick, Math.ceil(last / tick - 1e-9) * tick);
-  if (input.from !== undefined && typeof input.from !== 'number') throw new Error('from: write the number the axis starts at');
-  if (input.to !== undefined && typeof input.to !== 'number') throw new Error('to: write the number the axis ends at');
-  if (first < from || last > to || to <= from)
+  // 0.1 + 0.2 is a hair above 0.3
+  const hair = (to - from) * 1e-9;
+  if (first < from - hair || last > to + hair || to <= from)
     throw new Error(`the rows go from ${plain(first)} to ${plain(last)}, the axis from ${plain(from)} to ${plain(to)}; widen from / to or leave them out`);
   if ((to - from) / tick > 40) throw new Error(`tick: ${plain(tick)} gives more than 40 grid lines; write a larger step or leave it out`);
 
@@ -151,9 +164,14 @@ export default function kind(input: any, _dice: unknown) {
     const whole = (i: number) => rows[i].start + rows[i].span - from >= 0.995 * (to - from);
     const fitsIn = (scale: number, i: number) => whole(i) && rows[i].span * scale >= wide[i] + 12;
     let scale = most / (to - from);
-    for (let i = 0; i < rows.length; i++) {
-      const end = rows[i].start + rows[i].span - from;
-      if (end > 0 && !fitsIn(scale, i)) scale = Math.min(scale, (most - 6 - wide[i]) / end);
+    // again when the axis got shorter: a text that had room in its bar may have none now
+    for (let again = true; again; ) {
+      again = false;
+      for (let i = 0; i < rows.length; i++) {
+        const end = rows[i].start + rows[i].span - from;
+        const fits = (most - 6 - wide[i]) / end;
+        if (end > 0 && !fitsIn(scale, i) && fits < scale) [scale, again] = [fits, true];
+      }
     }
     const inside = (i: number) => fitsIn(scale, i) && (rows[i].start + rows[i].span - from) * scale + 6 + wide[i] > most;
     return { font, left, texts, wide, scale, chart: scale * (to - from), inside: rows.map((_, i) => inside(i)) };
@@ -194,26 +212,27 @@ export default function kind(input: any, _dice: unknown) {
     const y = round(head + i * pitch + (pitch - high) / 2);
     const [barId, textId] = [`bar${i}`, `value${i}`];
     // a row without a length is a moment: a diamond
-    if (b - a < 1) drawn.push({ poly: [[a, y - 1], [a + high / 2 + 1, y + high / 2], [a, y + high + 1], [a - high / 2 - 1, y + high / 2]], fill: color, id: barId });
-    else drawn.push({ rect: [a, y, round(b - a), high], r: Math.min(3, high / 2), fill: color, id: barId });
+    if (r.span === 0) drawn.push({ poly: [[a, y - 1], [a + high / 2 + 1, y + high / 2], [a, y + high + 1], [a - high / 2 - 1, y + high / 2]], fill: color, id: barId });
+    else drawn.push({ rect: [a, y, Math.max(1.5, round(b - a)), high], r: Math.min(3, high / 2, (b - a) / 2), fill: color, id: barId });
     // its length as a text: inside the bar, or right of it on a patch that keeps the grid lines out of it
-    const said = values && b - a >= 1;
+    const said = values && r.span > 0;
     const base = round(y + high / 2 + (font - 1) * 0.35);
     if (said && L.inside[i])
       drawn.push({ text: L.texts[i], at: [b - 6, base], size: font - 1, anchor: 'end', fill: 'bg', weight: 600, id: textId });
     else if (said)
       drawn.push({
         group: [
-          { rect: [b + 3, round(y + high / 2 - font / 2 - 1), round(L.wide[i] + 6), font + 2], fill: 'bg' },
-          { text: L.texts[i], at: [b + 6, base], size: font - 1, fill: 'muted' },
+          { rect: [Math.max(b, a + 1.5) + 3, round(y + high / 2 - font / 2 - 1), round(L.wide[i] + 6), font + 2], fill: 'bg' },
+          { text: L.texts[i], at: [Math.max(b, a + 1.5) + 6, base], size: font - 1, fill: 'muted' },
         ],
         id: textId,
       });
     if (!time) return;
     const dur = seconds(r.start + r.span) - seconds(r.start);
-    if (dur < 0.02) steps.push({ at: seconds(r.start), show: barId });
-    else steps.push({ at: seconds(r.start), grow: barId, from: 'left', dur, ease: 'linear' });
-    if (said) steps.push({ at: seconds(r.start + r.span), show: textId, dur: 0.25 });
+    // each step ends by itself: nothing waits for the next one
+    if (dur < 0.02) steps.push({ at: seconds(r.start), show: barId, hold: 0 });
+    else steps.push({ at: seconds(r.start), grow: barId, from: 'left', dur, ease: 'linear', hold: 0 });
+    if (said) steps.push({ at: seconds(r.start + r.span), show: textId, hold: 0 });
   });
 
   const drawing: any = {
@@ -229,10 +248,10 @@ export default function kind(input: any, _dice: unknown) {
     const sweep = { line: [left, head - 4, left, foot], stroke: 'text', width: 1.5, id: 'sweep' };
     drawing.shapes = [...grid, ...names, { group: [...drawn, sweep], id: 'trace' }];
     // the line has done its work when it is across
-    steps.push({ at: time.play, hide: 'sweep', dur: 0.3 });
+    steps.push({ at: time.play, hide: 'sweep', dur: 0.3, hold: 0 });
     steps.sort((a, b) => a.at - b.at);
-    drawing.steps = steps.map((s) => ({ ...s, at: Math.round(s.at * 1000) / 1000, dur: s.dur && Math.round(s.dur * 1000) / 1000 }));
-    drawing.loop = time.once ? false : Math.round(time.total * 1000) / 1000;
+    drawing.steps = steps.map((s) => ({ ...s, at: millis(s.at), dur: s.dur && millis(s.dur) }));
+    drawing.loop = time.once ? false : time.total;
     const across = round(L.chart);
     drawing.motion = [
       {

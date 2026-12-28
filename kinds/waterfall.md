@@ -6,20 +6,23 @@ Bars on one axis, a row each: a request trace, a build, a plan, a timeline. No c
 kind: waterfall
 title: Request trace                # optional
 unit: ms                            # optional: after the numbers ("200 ms")
-rows: |
-  GET /orders: 0 800                # name: start duration
-    auth: 20 90                     # indented: nested (its name too, and its level has its own colour)
-      load user: 65..105            # start..end
-    render: 680 110 red             # its own colour
-  done: 800 0                       # no duration: a moment, drawn as a diamond
 animate: true
+rows: |
+  GET /orders: 0 800
+    auth: 20 90
+      load user: 65..105
+    render: 680 110 red
+  done: 800 0
 ```
 
 ```bash
 formmotion trace.draw.yaml -o trace.svg
 ```
 
-- **Rows** stand top to bottom as written, after `rows: |`. The name ends at the last `: ` of the line.
+- **Rows** stand top to bottom as written, one per line after `rows: |` (a text: no `#` comments in it). A line is
+  `name: start duration` or `name: start..end`, then a colour of its own if it has one. The name ends at the last `: `.
+  An indented row is nested: its name stands further right, and each level has its colour. A row without a duration
+  (`done: 800 0`) is a moment, drawn as a diamond.
 - **Axis**: from 0 (or from the first start, when that is far from 0) to the last end, with grid lines at a round step.
   `tick: 200` sets the step, `from: 2020` and `to: 2030` the ends.
 - **Lengths** stand right of each bar (inside one that reaches the end of the axis). `values: false` leaves them out,
