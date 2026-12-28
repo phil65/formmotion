@@ -25,7 +25,11 @@ bun scripts/clips.ts          # the snapshots in fixtures/clips again
 - `src/sandbox/`: runs a program somebody else wrote (psychoscript): `export default function name(input, dice)`, no clock,
   no chance but the dice, and only the host's functions it was given (`functions`). Copied from formhouse's `src/sandbox`;
   when formhouse fixes something there, take it over.
-- `src/drawing/`: `compile(data)` makes the SVG from the data of a drawing and says what is wrong with them.
+- `src/drawing/`: `compile(data)` makes the SVG from the data of a drawing and says what is wrong with them. `compile.ts`
+  calls the stages in order: reading (`theme`, `nodes`, `edges`, `specs`, `groups`), placing (`ranks`, `layout`,
+  `canvas`, `wires`), shapes (`shapes`, `shape-kinds`, `origin`), what can be named (`targets`), motion (`motion`,
+  `motion-verbs`: all the time; `steps`, `timeline`, `play-steps`, `clock`: one after another), writing (`sheet`,
+  `style`, `write`). The order counts: ids, keyframes and messages come out in the order in which they are made.
 - `src/source.ts`: from a file to those data (`drawingOf`): YAML as it stands, a `.draw.ts` program by running it, a
   `kind: name` file through its kind. `src/measure.ts`: `measure` and `wrap`, which every program may call (the host
   hands them in), because a program cannot ask a page how wide a text is.

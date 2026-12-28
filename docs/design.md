@@ -78,9 +78,12 @@ dashed line that draws itself has no standard recipe (four files, four workaroun
 ## What is built (2026-12-28)
 
 Steps 1 to 8 below and the writers' guides of step 9: the sandbox, the trial's compiler with every file agents wrote as
-a fixture (byte for byte), kinds in the package and beside a drawing, `measure` and `wrap`, clips with their page and
-video, the command with `guide`. Next: the compiler in short modules (step 4, second half), then its known faults one
-at a time, then step 10.
+a fixture (byte for byte), split into short modules (28 files, the longest 195 lines), kinds in the package and beside
+a drawing, `measure` and `wrap`, clips with their page and video, the command with `guide`. Next: the compiler's known
+faults one at a time, then step 10.
+
+The split was held against the original on 5 624 hand-written drawings (every line of both reached) and 60 000 mutated
+ones: same SVG, same errors and warnings. Two things were dropped as dead code (an unused helper, an unused field).
 
 ## What it was built from
 
@@ -101,12 +104,39 @@ The sandbox is formhouse's (`~/dev/oss/formhouse/src/sandbox/`: `code.ts`, `gene
 `psychoscript` ^0.21). It is not exported by formhouse. Copy it and say where it is from; do not change formhouse for this
 without asking the owner. A shared package would be the tidy end.
 
-Known faults of the trial compiler, each to be fixed with a test when its part is ported or after: self-loops and
-opposite edge pairs overlap; labels on vertical edges sit on the line; no arrowheads on `line` / `path` shapes; node
-positions are not available to shapes laid over a diagram; `draw` on dashed lines only fades; `set` colours and drawn
-lines reset while the loop's fade-out still runs; `hide` leaves things missing at the start of the next loop; an error
-thrown by a kind is reported with the kind's line number as if it were the writer's file; the printed duration ignores
-`motion`; `size` is only a minimum; look-alike node ids warn falsely ("Connecting" / "Reconnecting").
+## Known faults of the compiler
+
+Each is to be fixed with a test, one at a time; a fix changes snapshots, so look at the new SVGs before writing them.
+
+| Fault | Where it lives |
+| --- | --- |
+| Self-loops and opposite edge pairs overlap | `wires.ts`: `endsOf`, `wireOf` |
+| Labels on vertical edges sit on the line | `write.ts`: `wireSvg` picks the offset by `dir`, not by the edge's own direction |
+| No arrowheads on `line` / `path` shapes | `shape-kinds.ts`: `line`, `path` |
+| Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas |
+| `draw` on dashed lines only fades | `play-steps.ts`: `playDraws`, the `target.dashed` branch |
+| `set` colours and drawn lines reset while the loop's fade-out still runs | `clock.ts`: `track` without `jump` |
+| `hide` leaves things missing at the start of the next loop | `play-steps.ts`: `playSeen` |
+| The printed duration ignores `motion` (0 without steps) | `compile.ts`: `seconds` |
+| `size` is only a minimum | `canvas.ts`: `canvasAround` |
+| Look-alike node ids warn falsely ("Connecting" / "Reconnecting") | `edges.ts`: `needNode`; threshold in `nearest.ts` |
+| An error thrown by a kind was reported as the writer's line | fixed: `KindError` names the kind |
+
+Found while the compiler was split (tried on the original, not fixed):
+
+- Two elements can get the same id: nodes `a` and `ar` both give `d-ar` (the suffixes for a node's rect, wires and
+  heads are not known to the id maker); a shape with id `dot1` meets the dot of a `flow` step.
+- The same `say` three times in a row disappears after the second.
+- `show` on a shape with `opacity: 0.4` brings it to 1.
+- `rotate` on `line` and `path` is ignored without a message.
+- A node colour that is a CSS name (`tomato`) gives the invalid fill `tomato/14`; `red/x` gives `#f85149NaN`.
+- `loop: 0` gives `NaN%` keyframes and no error.
+- `draw` twice on one thing: only the last counts. `draw` plus `dash` on one path: two dash rules that do not fit.
+- A second edge between the same two nodes is dropped with its label, without a message.
+- A `motion` entry whose verb is an inherited name (`{toString: …}`) is accepted and does nothing; with another key
+  beside it (`{constructor: hub, dur: 2}`) the compiler throws.
+- `blink` or `flash` on something that `show` or `hide` also controls: both animate opacity, the later one wins.
+- `size: big` is ignored silently when there are nodes.
 
 ## Steps
 
