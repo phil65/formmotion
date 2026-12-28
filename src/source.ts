@@ -31,6 +31,7 @@ export class KindError extends Error {
 }
 
 const LIMITS = { timeout: 5000, most: 2_000_000 }
+const KIND_NAME = /^[A-Za-z][\w-]*$/
 const isProgram = (name: string) => /\.(ts|js|mjs)$/.test(name)
 const isMap = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -51,12 +52,14 @@ export async function drawingOf({ name, text }: Given, options: SourceOptions = 
   const data: unknown = isProgram(name) ? await run(text, options.input ?? {}, name) : parse(text)
   if (!isMap(data) || typeof data.kind !== 'string') return data
   const { kind, ...input } = data
-  const source = options.kind?.(kind) ?? KINDS[kind]
-  if (source === undefined) {
-    const known = Object.keys(KINDS).join(', ')
+  const known = Object.keys(KINDS).join(', ')
+  // A name, not a path: whoever looks kinds up in a folder must not be led out of it.
+  if (!KIND_NAME.test(kind))
+    throw new Error(`kind: "${kind}" is no name of a kind (letters, digits, - and _); the kinds are: ${known}`)
+  const source = options.kind?.(kind) ?? (Object.hasOwn(KINDS, kind) ? KINDS[kind] : undefined)
+  if (source === undefined)
     throw new Error(
       `there is no kind "${kind}"; the kinds are: ${known}. Or leave "kind" out and write the drawing itself`,
     )
-  }
   return throughKind(kind, source, input, name)
 }

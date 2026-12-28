@@ -121,12 +121,13 @@ Each is to be fixed with a test, one at a time; a fix changes snapshots, so look
 | `size` is only a minimum | `canvas.ts`: `canvasAround` |
 | Look-alike node ids warn falsely ("Connecting" / "Reconnecting") | `edges.ts`: `needNode`; threshold in `nearest.ts` |
 | An error thrown by a kind was reported as the writer's line | fixed: `KindError` names the kind |
+| The same `say` three times in a row disappeared after the second | fixed |
+| An empty entry in `ranks` gave `NaN` coordinates without an error | fixed: it is an error |
 
 Found while the compiler was split (tried on the original, not fixed):
 
 - Two elements can get the same id: nodes `a` and `ar` both give `d-ar` (the suffixes for a node's rect, wires and
   heads are not known to the id maker); a shape with id `dot1` meets the dot of a `flow` step.
-- The same `say` three times in a row disappears after the second.
 - `show` on a shape with `opacity: 0.4` brings it to 1.
 - `rotate` on `line` and `path` is ignored without a message.
 - A node colour that is a CSS name (`tomato`) gives the invalid fill `tomato/14`; `red/x` gives `#f85149NaN`.

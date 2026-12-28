@@ -37,11 +37,9 @@ const LIMITS = { timeout: 10_000, most: 32_000_000 }
 const BATCH = 30
 const MOST_FRAMES = 20_000
 const EXAMPLE = 'export const clip = { size: [1280, 720], seconds: 8, fps: 30 }'
+const NO_FRAME = 'there is no function "frame": write export function frame(t) { return `<svg …>…</svg>` }'
 const CALL = `
-export default function __frames(times) {
-  if (typeof frame !== 'function') throw new Error('there is no function "frame": write export function frame(t) { return \`<svg …>…</svg>\` }')
-  return times.map((t) => frame(t))
-}`
+export default function __frames(times) { return typeof frame === 'function' ? times.map((t) => frame(t)) : null }`
 
 const isSize = (value: unknown): value is [number, number] =>
   Array.isArray(value) && value.length === 2 && value.every((side) => Number.isInteger(side) && side > 0)
@@ -67,16 +65,35 @@ const timesOf = ({ seconds, fps }: Clip) => [
 const failed = (error: unknown, t?: number) =>
   error instanceof CodeError ? new FrameError(error.message, error.line, t) : (error as Error)
 
-async function batch(generator: Generator, seed: string, times: readonly number[]): Promise<unknown[]> {
+/** What `frame` gives for these times in one run; nothing when the file has no such function. */
+const once = async (generator: Generator, seed: string, times: readonly number[]) =>
+  (await generator.make(times, rollOf(seed))) as unknown[] | null
+
+/** One run for all of them; when that fails, each half by itself, so that the first frame that fails says so. */
+async function batch(generator: Generator, seed: string, times: readonly number[]): Promise<unknown[] | null> {
   try {
-    return (await generator.make(times, rollOf(seed))) as unknown[]
+    return await once(generator, seed, times)
   } catch (error) {
     if (times.length === 1 || !(error instanceof CodeError) || error.kind === 'read') throw failed(error, times[0])
-    // One of them failed: each alone says which.
-    const frames: unknown[] = []
-    for (const t of times) frames.push(...(await batch(generator, seed, [t])))
-    return frames
+    const half = Math.ceil(times.length / 2)
+    const first = await batch(generator, seed, times.slice(0, half))
+    const second = await batch(generator, seed, times.slice(half))
+    return first && second && [...first, ...second]
   }
+}
+
+/** All frames, in runs of `BATCH`; of half as many after a run that took too long. */
+async function inBatches(generator: Generator, seed: string, times: readonly number[]): Promise<unknown[]> {
+  const all: unknown[] = []
+  let size = BATCH
+  for (let at = 0; at < times.length; at += size) {
+    const began = performance.now()
+    const frames = await batch(generator, seed, times.slice(at, at + size))
+    if (frames === null) throw new FrameError(NO_FRAME, undefined)
+    all.push(...frames)
+    if (performance.now() - began > LIMITS.timeout) size = Math.max(1, Math.ceil(size / 2))
+  }
+  return all
 }
 
 export async function clipProgram({ name, text }: { name: string; text: string }): Promise<ClipProgram> {
@@ -88,11 +105,5 @@ export async function clipProgram({ name, text }: { name: string; text: string }
   } catch (error) {
     throw failed(error)
   }
-  const frames = async (times: readonly number[]) => {
-    const all: unknown[] = []
-    for (let at = 0; at < times.length; at += BATCH)
-      all.push(...(await batch(generator, name, times.slice(at, at + BATCH))))
-    return all
-  }
-  return { clip, times: timesOf(clip), frames }
+  return { clip, times: timesOf(clip), frames: (times) => inBatches(generator, name, times) }
 }

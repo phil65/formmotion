@@ -90,6 +90,27 @@ describe('formmotion on the command line', () => {
     })
   })
 
+  test('with --help says how it is called and ends with 0', async () => {
+    expect(await call('--help')).toMatchObject({ code: 0, err: '' })
+    expect((await call('a.draw.yaml', '-h')).out).toContain('formmotion file.draw.yaml')
+  })
+
+  test.each([
+    [['a.draw.yaml', '-o'], '-o needs something after it'],
+    [['-o', '--frames', 'out', 'a.clip.js'], '-o needs something after it'],
+    [['a.draw.yaml', '--chek'], 'there is no option --chek; there are: -o, --input, --kinds, --frames, --check'],
+    [['--kind', 'mine', 'a.draw.yaml'], 'there is no option --kind;'],
+    [['a.draw.yaml', 'b.draw.yaml'], 'one file at a time: b.draw.yaml is too much'],
+  ])('refuses a call it does not understand: %j', async (args, says) => {
+    const { code, err } = await call(...args)
+    expect(code).toBe(2)
+    expect(err).toStartWith(`error: ${says}`)
+  })
+
+  test('finds no guide in what every object has', async () => {
+    expect((await call('guide', 'toString')).err).toStartWith('error: there is no guide "toString"')
+  })
+
   test('without a file says how it is called and ends with 2', async () => {
     const { code, err } = await call()
     expect(code).toBe(2)

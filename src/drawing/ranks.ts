@@ -17,7 +17,14 @@ export function readDirection(d: Obj, { err }: Context): boolean {
 }
 
 function givenRanks(given: unknown[], nodes: Nodes, ctx: Context): DiagramNode[][] {
-  const ranks = given.map((entry, i) => knownNodes(list(entry), nodes, `ranks[${i}]`, ctx))
+  given.forEach((entry, i) => {
+    if (!list(entry).length)
+      ctx.err(`ranks[${i}] is empty: write the ids of one rank per entry, like ranks: [a, "b, c", d]`)
+  })
+  // A rank without nodes has no width: left in, everything after it would stand nowhere.
+  const ranks = given
+    .map((entry, i) => knownNodes(list(entry), nodes, `ranks[${i}]`, ctx))
+    .filter((rank) => rank.length)
   const placed = new Set(ranks.flat())
   const left = [...nodes.values()].filter((n) => !placed.has(n))
   if (left.length) {

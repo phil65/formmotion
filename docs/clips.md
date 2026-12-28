@@ -23,6 +23,8 @@ export function frame(t) {
 - Every frame is a still picture: no `<animate>`, no `@keyframes`, no `<script>`. Whatever moves is computed from `t`.
   Loops, helpers and maths are welcome wherever they save writing.
 - The file runs in a sandbox: no imports, no clock, no `Math.random`. The same file always gives the same frames.
+- `frame(t)` depends on `t` alone. It is called for many moments in one run and in no promised order, and what the
+  file remembers between calls is lost between runs: keep no state, compute it from `t`.
 - `measure(text, size, {bold, font: 'mono'})` gives the width of a text in px (an estimate, rather too wide) and
   `wrap(text, max, size)` its lines: use them instead of guessing where a word ends.
 - Escape `<` and `&` in texts that come from data (`&lt;`, `&amp;`).

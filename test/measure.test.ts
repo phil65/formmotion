@@ -20,3 +20,9 @@ test('a text is broken into lines that fit and are evenly filled', () => {
   expect(wrap('', 100, 14)).toEqual([])
   expect(wrap('unbreakable', 10, 14)).toEqual(['unbreakable'])
 })
+
+test('a text that fits one line is not walked down from a huge width', () => {
+  expect(wrap('hello', Infinity, 14)).toEqual(['hello'])
+  expect(wrap('hello there', 1e17, 14)).toEqual(['hello there'])
+  expect(wrap('', 1e9, 14)).toEqual([])
+})

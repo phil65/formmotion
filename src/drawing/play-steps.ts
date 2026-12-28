@@ -118,13 +118,14 @@ function playFlows({ flows }: Timeline, clock: Clock, { find, sheet, paint }: St
 function spokenLines(says: Say[], { total, loop }: Clock): Say[] {
   const lines = [...says].sort((a, b) => a.from - b.from)
   lines.forEach((line, i) => (line.until = lines[i + 1]?.from ?? (loop ? total - FADE : total)))
-  return lines.filter((line, i) => {
-    const before = lines[i - 1]
-    if (line.text === '') return false
-    if (before?.text !== line.text) return true
-    before.until = line.until
-    return false
+  const kept: Say[] = []
+  lines.forEach((line, i) => {
+    const same = i > 0 && lines[i - 1]!.text === line.text
+    if (line.text === '') return
+    if (same) kept.at(-1)!.until = line.until
+    else kept.push(line)
   })
+  return kept
 }
 
 function playCaptions({ says }: Timeline, clock: Clock, { width, height }: Canvas, sheet: Sheet): void {

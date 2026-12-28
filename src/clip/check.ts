@@ -1,9 +1,10 @@
 /** Every frame of a clip, looked at before anybody renders it. */
 import { type ClipProgram, FrameError } from './program.js'
 
-const BROKEN = /NaN|undefined|Infinity/
-/** A frame stands still: what moves by itself in an SVG never gets the time to. */
-const MOVING = /<animate|<set[\s>]|@keyframes|<script/
+/** A number that is none, in an attribute; in a text only NaN, since a label may well say "undefined". */
+const BROKEN = /=\s*["'][^"']*?\b(NaN|undefined|Infinity)\b|>[^<]*\b(NaN)\b/
+/** A frame stands still: what moves by itself never gets the time to, and a picture has no business running code. */
+const MOVING = /<animate|<set[\s>]|@keyframes|<script|\son[a-z]+\s*=|javascript:/i
 
 const at = (t: number) => `frame(${Math.round(t * 1000) / 1000})`
 
@@ -14,12 +15,12 @@ function wrongWith(frame: unknown, t: number): string | undefined {
   }
   const broken = BROKEN.exec(frame)
   if (broken) {
-    const around = frame.slice(Math.max(0, broken.index - 60), broken.index + broken[0].length + 20)
-    return `${at(t)} contains "${broken[0]}": …${around}… A number was missing where it was computed`
+    const around = frame.slice(Math.max(0, broken.index + broken[0].length - 60), broken.index + broken[0].length + 20)
+    return `${at(t)} contains "${broken[1] ?? broken[2]}": …${around}… A number was missing where it was computed`
   }
   const moving = MOVING.exec(frame)
   if (moving)
-    return `${at(t)} contains "${moving[0]}": a frame is a still picture, so compute everything from t and leave animations and scripts out`
+    return `${at(t)} contains "${moving[0].trim()}": a frame is a still picture, so compute everything from t and leave animations, scripts and event handlers out`
   return undefined
 }
 

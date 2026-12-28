@@ -48,6 +48,8 @@ export function wrap(text: string, max: number, size: number, options: TextOptio
     return lines
   }
   let best = fill(max)
+  // One line cannot be filled more evenly, and without this a very large `max` would be walked down in steps of 8.
+  if (best.length < 2) return best
   for (let limit = max - 8; limit > 40; limit -= 8) {
     const lines = fill(limit)
     if (lines.length > best.length) break

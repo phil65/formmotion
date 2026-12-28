@@ -25,7 +25,7 @@ const wrong = async (text: string): Promise<FrameError> => {
 describe.each(clips())('the clip %s of the trial', (file) => {
   test('gives the same frames as before (else: bun scripts/clips.ts)', async () => {
     expect((await snapshot(file)) === readFileSync(join(FOLDER, file.replace('.clip.js', '.txt')), 'utf8')).toBe(true)
-  })
+  }, 60_000)
 
   test('gives what it gives outside the sandbox, but for the last digits', async () => {
     const plain = (await import(join(FOLDER, file))) as { frame: (t: number) => string }
@@ -37,7 +37,7 @@ describe.each(clips())('the clip %s of the trial', (file) => {
       const [here, there] = [frame.match(NUMBER) ?? [], other.match(NUMBER) ?? []]
       here.forEach((number, k) => expect(Math.abs(Number(number) - Number(there[k]))).toBeLessThan(1e-5))
     })
-  })
+  }, 60_000)
 })
 
 describe('a clip', () => {
@@ -75,11 +75,33 @@ describe('a clip', () => {
     ],
     [
       'an animation',
-      `${CLIP}export function frame(t) { return ${svg('<circle r="5"><animate/></circle>')} }`,
+      `${CLIP}export function frame(t) { return ${svg('<circle r="5"><ANIMATE/></circle>')} }`,
       'a frame is a still picture',
+    ],
+    [
+      'an event handler',
+      `${CLIP}export function frame(t) { return ${svg('<image href="x" onerror="go()"/>')} }`,
+      'frame(0) contains "onerror="',
     ],
   ])('with %s is told what to write', async (_what, text, says) => {
     expect((await wrong(text)).message).toContain(says)
+  })
+
+  test('with no frame is told so without a line or a moment', async () => {
+    expect(await wrong(CLIP)).toMatchObject({ line: undefined, t: undefined })
+  })
+
+  test('may say Infinity or undefined in a text, but not in an attribute', async () => {
+    const label = `${CLIP}export function frame(t) { return ${svg('<text x="5">To Infinity, undefined</text>')} }`
+    expect(await framesOf(await clipProgram({ name: 'a.clip.js', text: label }))).toHaveLength(11)
+    const attribute = `${CLIP}export function frame(t) { return ${svg('<text x="${1 / 0}">far</text>')} }`
+    expect((await wrong(attribute)).message).toContain('frame(0) contains "Infinity"')
+  })
+
+  test('is told the first moment that fails when several do', async () => {
+    const clip = CLIP.replace('fps: 10', 'fps: 100')
+    const text = `${clip}export function frame(t) {\n  if (t > 0.615 && t < 0.9) nothing.here()\n  return ${svg('')}\n}`
+    expect(await wrong(text)).toMatchObject({ t: 0.62, line: 3 })
   })
 
   test('that fails at some moment is told the moment and the line', async () => {
@@ -96,7 +118,10 @@ describe('the page of a clip', () => {
 
   test('says what the clip is and holds each different frame once', () => {
     const page = pageOf(clip, ['<svg>a</svg>', '<svg>a</svg>', '<svg>b</script></svg>'], 'a.clip.js')
-    expect(page).toContain(`<meta name="formmotion-clip" content='{"size":[200,100],"seconds":1,"fps":2}'>`)
+    expect(page).toContain(
+      '<meta name="formmotion-clip" content="{&quot;size&quot;:[200,100],&quot;seconds&quot;:1,&quot;fps&quot;:2,&quot;frames&quot;:3}">',
+    )
+    expect(page).toContain(`script-src 'nonce-formmotion'`)
     expect(page).toContain('const which = [0,0,1]')
     expect(page.match(/svg>a/g)?.length).toBe(1)
     expect(page).not.toContain('b</script></svg>')

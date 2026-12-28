@@ -12,6 +12,11 @@ function unique(frames: readonly string[]): { texts: string[]; which: number[] }
 }
 
 const inScript = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c')
+const inAttribute = (text: string) =>
+  text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+/** Only the page's own script runs: nothing a frame brings along, and nothing is loaded from elsewhere. */
+const POLICY =
+  "default-src 'none'; script-src 'nonce-formmotion'; style-src 'unsafe-inline'; img-src data:; font-src data:"
 
 /**
  * The page plays once and stays at the end; a click plays it again. With `#manual` at the end of its address it stands
@@ -21,10 +26,11 @@ export function pageOf(clip: Clip, frames: readonly string[], title = 'clip'): s
   const { texts, which } = unique(frames)
   const [width, height] = clip.size
   return `<!doctype html>
-<html><head><meta charset="utf-8"><title>${title.replaceAll('<', '&lt;')}</title>
-<meta name="formmotion-clip" content='${JSON.stringify(clip)}'>
+<html><head><meta charset="utf-8"><title>${inAttribute(title)}</title>
+<meta http-equiv="Content-Security-Policy" content="${POLICY}">
+<meta name="formmotion-clip" content="${inAttribute(JSON.stringify({ ...clip, frames: frames.length }))}">
 <style>html,body{margin:0;overflow:hidden;background:#000}svg{display:block}</style></head>
-<body><div id="stage" style="width:${width}px;height:${height}px"></div><script>
+<body><div id="stage" style="width:${width}px;height:${height}px"></div><script nonce="formmotion">
 const clip = ${inScript(clip)}
 const texts = ${inScript(texts)}
 const which = ${inScript(which)}
