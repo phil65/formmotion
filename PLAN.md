@@ -1,0 +1,133 @@
+# formmotion: plan and state
+
+Written 2026-12-28, before the first line of code, so that a session without the earlier conversation can start here.
+When the repo has its `docs/design.md`, this file moves there and goes.
+
+## What it is
+
+Graphics and clips as data, for agents: a small file becomes an animated (or static) SVG for a README or docs, or a
+clip rendered frame by frame. Not a new drawing language. A small runtime and a library of **kinds**: a kind is a program
+written once that takes a tiny data file and makes the whole graphic (layout, look, motion). Where no kind fits, the
+agent writes a short program in JavaScript against one of two plain bottom layers.
+
+It belongs to the family of formcad, formhouse and formfolk: a declarative file, optionally a sandboxed program
+(psychoscript) that returns the same data, `version: 0` as trial, errors that say what to write.
+
+## Why (measured)
+
+`~/dev/oss/experiments/compact-drawings/README.md` has the two measurements (Claude Opus 5.6 as writer, one run per cell,
+20 tasks), the pages `compare.html` and `clips.html` show every result. In short:
+
+- Recoding SVG as YAML or JSON saves nothing (+11 to 28 % / about equal).
+- A general format won only on box-and-arrow diagrams (whole run 5 031 output tokens against 9 239 for one-off scripts);
+  on everything else it tied with a script or lost.
+- A kind: a sequence diagram for about 1 200 output tokens instead of 6 500, right at the first try. Writing the kind
+  cost 28 610 once: paid back from the sixth use.
+- Clips: a function of time (`frame(t)` returns one SVG) cost 47 995 over six clips, an animated SVG by hand 73 292,
+  Remotion the same as the frame function on its three tasks. A helper kit on top saved nothing.
+- A frame function runs unchanged in the psychoscript sandbox (identical output, 11 to 22 ms a frame on a busy laptop).
+- Every way lacked one thing: measuring text.
+- The file is the small part of a run: about 800 output tokens are fixed, plus about three per token of source, and a fresh
+  agent reads about 36 000 input tokens before the brief. A way pays by "right at the first try" for one graphic, and by
+  source size and thinking per token when one agent makes many.
+
+## Decided by the owner (2026-12-28)
+
+- The name is `formmotion` (free on npm, PyPI, crates.io that day). Static graphics are in: the case where nothing moves.
+- A greenfield project in `~/dev/oss/formmotion`.
+- Direction: runtime plus kinds, no new language.
+- Benchmarks and evals go on, **a little at a time**, not many series at once.
+- The kinds should come from patterns in what agents write when nothing is provided.
+
+## Open, the owner decides
+
+- First target. My recommendation, not confirmed: graphics for READMEs and docs (animated SVG) first; video stays with
+  contexter's HyperFrames files (`.anim.html`) for now.
+- The GitHub repo: not created. Private first, like formfolk was? Nothing is pushed anywhere yet.
+- Blind judging of the 33 clips: asked, not answered. The material is ready (see "Evals").
+
+## What exists to build from
+
+All in `~/dev/oss/experiments/compact-drawings/` (text files committed in `oss-workspace`, 9cfa561; pictures and videos local):
+
+| What | Where | Becomes |
+| --- | --- | --- |
+| The trial compiler: data to animated SVG (nodes and edges with automatic layout, shapes, ambient motion, steps on one loop clock), CLI, `.draw.ts` programs, `kind:` files | `tool/draw.ts` (about 900 lines, one file) | `src/drawing/` |
+| Its guide for writers | `tool/FORMAT.md` | `docs/format.md` |
+| The kind `sequence` and its guide | `tool/kinds/sequence.kind.ts`, `sequence.md`, tests in `tool/kinds/try/` | `kinds/sequence.*` |
+| Frame functions: contract, check and MP4 through framesheet and ffmpeg | `tool/clip.py`, `tool/clips/frames.md` | `src/clip/`, `scripts/clip.py` |
+| A frame function inside the sandbox | `tool/sandbox_frames.ts` | `src/clip/` |
+| Helper kit for frame functions | `tool/kit.js` | not taken (did not pay), except what `measure` needs |
+| Agent-written files as fixtures: 23 `.draw.yaml` / `.draw.ts` (`runs/*/draw`, `draw2`), 6 more (`runs/c-*/draw`), 2 kind files (`runs/n-a/kind`, `runs/n-d/kind`), 6 `clip.js` (`runs/c-*/frames`) | `runs/` | `test/fixtures/` |
+| Patterns in what agents wrote (an agent was writing it when this plan was made) | `PATTERNS.md` | the order of the kinds, `docs/design.md` |
+
+The sandbox is formhouse's (`~/dev/oss/formhouse/src/sandbox/`: `code.ts`, `generator.ts`, `regexes.ts`, 486 lines, on
+`psychoscript` ^0.21). It is not exported by formhouse. Copy it and say where it is from; do not change formhouse for this
+without asking the owner. A shared package would be the tidy end.
+
+Known faults of the trial compiler, each to be fixed with a test when its part is ported or after: self-loops and
+opposite edge pairs overlap; labels on vertical edges sit on the line; no arrowheads on `line` / `path` shapes; node
+positions are not available to shapes laid over a diagram; `draw` on dashed lines only fades; `set` colours and drawn
+lines reset while the loop's fade-out still runs; `hide` leaves things missing at the start of the next loop; an error
+thrown by a kind is reported with the kind's line number as if it were the writer's file; the printed duration ignores
+`motion`; `size` is only a minimum; look-alike node ids warn falsely ("Connecting" / "Reconnecting").
+
+## Steps
+
+Each step ends with `bun test`, `bun run typecheck`, `bun run lint`, `bun run fmt:check` and `bun run build` passing, and a commit.
+
+1. **Skeleton**, modelled on formfolk: `package.json` (`formmotion`, 0.0.0, MIT, Bun >= 1.5, dependencies `psychoscript`
+   and `yaml`, no `==` pins), `tsconfig.json`, `bunfig.toml`, `.oxfmtrc.json`, `.gitignore`, `.github/workflows/ci.yml`
+   (build and test only, no release job yet), `AGENTS.md` (no `CLAUDE.md`), `README.md`, `LICENSE`, `CHANGELOG.md`.
+2. **Sandbox**: formhouse's three files into `src/sandbox/`, plus one option: helper source put before a program (for `measure`).
+3. **Fixtures first**: compile every agent-written file with the experiment's tool and keep the outputs as snapshots.
+4. **The compiler** into `src/drawing/`: first as it is, byte-identical to the snapshots; then split into short modules
+   (palette, parsing of nodes and edges, layout, edge geometry, shapes, timeline, ambient motion, writer), still
+   byte-identical. Public: `compile(drawing)` returns `{svg, errors, warnings, width, height, seconds}`.
+5. **Programs and kinds**: a `.draw.ts` program and `kind:` files as in the experiment; kinds live in `kinds/<name>.kind.ts`
+   with `<name>.md` and test files; `sequence` comes over. An error from a kind names the kind's file.
+6. **`measure(text, size, options)`** from a table of character widths (the sequence kind has one), in the host and inside
+   the sandbox; the kind uses it instead of its own table.
+7. **Clips**: `export const clip = {size, seconds, fps}` and `export default function frame(t)`, run through the sandbox;
+   `frames` on the CLI; `scripts/clip.py` for the check and the MP4 (framesheet, ffmpeg). Rendering without a browser
+   (resvg) is a later question.
+8. **CLI**: `formmotion <file> [-o out.svg] [--check]`, exit codes, errors that say what to write.
+9. **Docs**: `docs/design.md` (what was measured, the decisions, this plan's rest), `docs/format.md`, the kinds' guides, README.
+10. **More kinds, one at a time**, in the order `PATTERNS.md` suggests (candidates so far: `flow`, `states`, `bars`,
+    `linechart`, `titlecard`, `chartrace`). Each: a guide of about 500 tokens, three test files, checked with framesheet,
+    and one small measurement (two fresh agents use it from the guide alone).
+
+Left out on purpose: a general SVG shorthand, a helper kit for frame functions, recoding in YAML or JSON, anything that
+needs Remotion.
+
+## Rules for the repo (as in formfolk)
+
+Bun does everything (install, tests, lint, format, type check, build with `bun build --dts`); no `tsc`, no Node-only
+scripts; Python through uv only for `scripts/clip.py`. No runtime dependency beyond `psychoscript` and `yaml`. Same input,
+same output: no clock, no `Math.random`, chance from named dice. `version: 0` or none means trial. Errors and warnings
+say what is wrong and what to write instead. A field gets into the types only when it works. English first; relative
+imports in `src` end in `.js`; short modules, small functions; comments only where they say what the code doesn't.
+Browser checks run headless. Agent instructions in `AGENTS.md` only. Subagents use Opus; another vendor's model reviews
+non-trivial changes (skill `cross-review`).
+
+## Evals, a little at a time
+
+One at a time, announced before it starts:
+
+1. Blind judging of the 33 clips: `experiments/compact-drawings/tool/judge_sheets.py` writes two contact sheets per
+   video under a letter into `judge/<task>/<letter>/` and the key into `judge/key.json` (it was still running for the
+   last tasks when this was written: run it again, it skips what is there). Six judges, one per task, hold the sheets
+   against the brief.
+2. The kind `sequence` on briefs written by an agent that does not know it.
+3. An agent that finds no kind writes one, then uses it: the realistic cost.
+4. One agent, many graphics in a row (the fixed cost is paid once).
+5. Another vendor's model as the writer.
+
+How a measurement is run is in the experiment: `tool/usage.py`, `split.py`, `notes.py`, `measure.py`; the workflow scripts
+of that session are under `~/.claude/projects/-home-phil65-dev-oss/119ab903-516a-4261-be2c-dfc5a8f96dbd/workflows/scripts/`.
+
+## Left lying around
+
+- `~/dev/.oss-worktrees/compact-drawings-remotion/` (Remotion 4 with `node_modules`, 265 MB): only for the experiment's
+  Remotion runs. Delete it when no more of them are planned.
+- `experiments/compact-drawings/`: `judge/`, `PATTERNS.md`, the videos and pictures are not committed.
