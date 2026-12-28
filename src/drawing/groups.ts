@@ -1,5 +1,5 @@
 /** Groups: a dashed frame with a name around some nodes. */
-import type { Box } from './box.js'
+import { boxAround, grown, type Box, type Sides } from './box.js'
 import type { Context } from './context.js'
 import { isObj, list, type Obj } from './input.js'
 import { knownNodes, type DiagramNode, type Nodes } from './nodes.js'
@@ -9,15 +9,12 @@ export interface Frame {
   label: string
   el: string
   of: DiagramNode[]
+  /** Filled in when the nodes have their places. */
   box: Box
 }
 
-/** The corners of the frame: 16 past the nodes, and 34 above them for its name. */
-function cornersAround(of: DiagramNode[]) {
-  const [x1, y1] = [Math.min(...of.map((n) => n.x)) - 16, Math.min(...of.map((n) => n.y)) - 34]
-  const [x2, y2] = [Math.max(...of.map((n) => n.x + n.w)) + 16, Math.max(...of.map((n) => n.y + n.h)) + 16]
-  return { x1, y1, x2, y2 }
-}
+/** How far a frame reaches past its nodes: above them stands its name. */
+export const FRAME: Sides = { left: 16, right: 16, top: 34, bottom: 16 }
 
 export function readGroups(d: Obj, nodes: Nodes, ctx: Context): Frame[] {
   const frames: Frame[] = []
@@ -31,14 +28,22 @@ export function readGroups(d: Obj, nodes: Nodes, ctx: Context): Frame[] {
       ctx.err(`${where}: say which nodes are inside, as "${name}: a, b"`)
       continue
     }
-    const { x1, y1, x2, y2 } = cornersAround(of)
-    const box = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }
+    const box = { x: 0, y: 0, w: 0, h: 0 }
     frames.push({ name, label: String(o.label ?? name), el: ctx.elId(`g-${name}`), of, box })
-    for (const n of nodes.values())
-      if (!of.includes(n) && n.x < x2 && n.x + n.w > x1 && n.y < y2 && n.y + n.h > y1)
-        ctx.warn(
-          `${where}: its frame also covers "${n.id}", which is not in it; put its nodes next to each other in ranks`,
-        )
   }
   return frames
+}
+
+const meet = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
+
+/** Puts each frame around its nodes. */
+export function placeFrames(frames: Frame[], nodes: Nodes, { warn }: Context): void {
+  for (const { name, of, box } of frames) {
+    Object.assign(box, grown(boxAround(of), FRAME))
+    for (const n of nodes.values())
+      if (!of.includes(n) && meet(n, box))
+        warn(
+          `groups.${name}: its frame also covers "${n.id}", which is not in it; put its nodes next to each other in ranks`,
+        )
+  }
 }

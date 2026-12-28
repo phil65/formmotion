@@ -209,3 +209,31 @@ describe('rotate', () => {
     ])
   })
 })
+
+describe('size with nodes', () => {
+  const drawn = (more: object) => {
+    const { width, height, warnings, errors } = compile({ version: 0, edges: ['a > b > c'], ...more })
+    expect(errors).toEqual([])
+    return { size: [width, height], warnings }
+  }
+
+  test('is the size of the drawing when all fits, frames and nodes of different widths too', () => {
+    for (const more of [
+      {},
+      { groups: { all: 'a, b, c' } },
+      { groups: { all: 'a, b, c' }, dir: 'down', title: 'Heading', steps: [{ say: 'one' }] },
+      { edges: ['a > b', 'x > a name that is quite a bit wider than the others', 'x > y > z'], dir: 'down' },
+    ])
+      expect(drawn({ ...more, size: [900, 640] })).toEqual({ size: [900, 640], warnings: [] })
+  })
+
+  test('that is too small is told, with what is needed and what was taken', () => {
+    expect(drawn({ size: [300, 200] })).toEqual({
+      size: [544, 200],
+      warnings: [
+        'size [300, 200] is too small: the content needs a width of 544, so the drawing is 544 x 200; write size: [544, 200] or make the texts shorter',
+      ],
+    })
+    expect(drawn({ size: [300, 60] }).warnings[0]).toContain('needs a width of 544 and a height of 108, so')
+  })
+})

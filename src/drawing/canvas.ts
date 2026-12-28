@@ -21,35 +21,42 @@ export function readSize(d: Obj, { err }: Context): Canvas | undefined {
   return undefined
 }
 
+/** A little is lost in reckoning. */
+const fits = (needed: number, given: number) => needed <= given + 0.01
+
+/** What was asked for where the content fits into it, else what the content needs (with a warning). */
+function sizeFor(needed: Canvas, asked: Canvas | undefined, { warn }: Context): Canvas {
+  const least = { width: Math.ceil(needed.width), height: Math.ceil(needed.height) }
+  if (!asked) return least
+  const short = (['width', 'height'] as const).filter((side) => !fits(needed[side], asked[side]))
+  const size = { ...asked }
+  for (const side of short) size[side] = least[side]
+  if (short.length)
+    warn(
+      `size [${asked.width}, ${asked.height}] is too small: the content needs ${short.map((side) => `a ${side} of ${least[side]}`).join(' and ')}, so the drawing is ${size.width} x ${size.height}; write size: [${size.width}, ${size.height}]${short.includes('width') ? ' or make the texts shorter' : ''}`,
+    )
+  return size
+}
+
 /** The size that holds these boxes, the title and the captions; moves the boxes into it. */
-function canvasAround(d: Obj, size: Canvas | undefined, boxes: Box[], { warn }: Context): Canvas {
+function canvasAround(d: Obj, asked: Canvas | undefined, boxes: Box[], ctx: Context): Canvas {
   const top = PAD + (hasTitle(d) ? 40 : 0)
   const all = boxAround(boxes)
-  let width = Math.max(all.w, hasTitle(d) ? textWidth(d.title, 20, true) * 1.15 : 0) + 2 * PAD
-  let height = all.h + top + PAD + (hasCaptions(d) ? 36 : 0)
-  let [dx, dy] = [PAD - all.x + (width - 2 * PAD - all.w) / 2, top - all.y]
-  if (size) {
-    const { width: w, height: h } = size
-    if (w < width || h < height)
-      warn(
-        `size [${w}, ${h}] is smaller than what the nodes need (${Math.ceil(width)} x ${Math.ceil(height)}): the larger one is taken`,
-      )
-    dx += Math.max(0, w - width) / 2
-    dy += Math.max(0, h - height) / 2
-    width = Math.max(width, w)
-    height = Math.max(height, h)
-  }
+  const width = Math.max(all.w, hasTitle(d) ? textWidth(d.title, 20, true) * 1.15 : 0) + 2 * PAD
+  const height = all.h + top + PAD + (hasCaptions(d) ? 36 : 0)
+  const size = sizeFor({ width, height }, asked, ctx)
+  const dx = ((asked ? size.width : width) - all.w) / 2 - all.x
+  const dy = top - all.y + (asked ? Math.max(0, asked.height - height) / 2 : 0)
   for (const b of boxes) {
     b.x += dx
     b.y += dy
   }
-  return { width, height }
+  return size
 }
 
 export function placeOnCanvas(d: Obj, size: Canvas | undefined, nodes: Nodes, frames: Frame[], ctx: Context): Canvas {
   const boxes = [...nodes.values(), ...frames.map((frame) => frame.box)]
-  if (!boxes.length && (d.size === undefined || d.size === null))
-    ctx.err('without nodes the drawing needs "size: [width, height]"')
-  const { width, height } = boxes.length ? canvasAround(d, size, boxes, ctx) : (size ?? { width: 0, height: 0 })
-  return { width: Math.ceil(width), height: Math.ceil(height) }
+  if (boxes.length) return canvasAround(d, size, boxes, ctx)
+  if (d.size === undefined || d.size === null) ctx.err('without nodes the drawing needs "size: [width, height]"')
+  return size ?? { width: 0, height: 0 }
 }

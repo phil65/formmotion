@@ -6,8 +6,22 @@ export interface Box {
   h: number
 }
 export type Point = [number, number]
+/** How far something reaches past a box on each side. */
+export interface Sides {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
 
 export const centreOf = (b: Box): Point => [b.x + b.w / 2, b.y + b.h / 2]
+
+export const grown = ({ x, y, w, h }: Box, { left, right, top, bottom }: Sides): Box => ({
+  x: x - left,
+  y: y - top,
+  w: w + left + right,
+  h: h + top + bottom,
+})
 
 export function boxOfPoints(xs: number[], ys: number[]): Box {
   const [x, y] = [Math.min(...xs), Math.min(...ys)]

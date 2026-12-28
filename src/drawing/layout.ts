@@ -1,5 +1,7 @@
 /** Where the nodes go. Each function writes into the boxes of the nodes it is given. */
+import type { Sides } from './box.js'
 import type { Canvas } from './canvas.js'
+import { FRAME, type Frame } from './groups.js'
 import { hasCaptions, hasTitle, type Obj } from './input.js'
 import type { DiagramNode, Nodes } from './nodes.js'
 import type { Diagram } from './ranks.js'
@@ -13,6 +15,7 @@ const COLUMN_NODE_GAP = 20
 /** Between two rows, and between the nodes of one. */
 const ROW_GAP = 64
 const ROW_NODE_GAP = 28
+const NONE: Sides = { left: 0, right: 0, top: 0, bottom: 0 }
 
 function sizeNodes(nodes: Nodes): void {
   for (const n of nodes.values()) {
@@ -75,26 +78,50 @@ function placeRows(rows: DiagramNode[][]): void {
   })
 }
 
-/** Spreads the nodes over the room there is, at most `most` times as far apart; they keep their size. */
-function stretch(nodes: DiagramNode[], pos: 'x' | 'y', ext: 'w' | 'h', room: number, most: number): void {
+/** One node on the way from left to right, or from top to bottom. */
+interface Stop {
+  at: number
+  /** How far it and its frames reach, before `at` and after it. */
+  before: number
+  after: number
+}
+
+/** How many times as far apart the stops can be, at most `most`, so that all of them fit into the room. */
+function spreadOf(stops: Stop[], room: number, most: number): number {
+  let spread = most
+  for (const a of stops)
+    for (const b of stops) if (b.at > a.at) spread = Math.min(spread, (room - a.before - b.after) / (b.at - a.at))
+  return Math.max(1, spread)
+}
+
+/** Spreads the nodes over the room there is; they keep their size. */
+function stretch(nodes: DiagramNode[], frames: Frame[], pos: 'x' | 'y', room: number, most: number): void {
+  const [ext, before, after] = pos === 'x' ? (['w', 'left', 'right'] as const) : (['h', 'top', 'bottom'] as const)
+  const framed = new Set(frames.flatMap((frame) => frame.of))
+  const stops = nodes.map((n) => {
+    const past = framed.has(n) ? FRAME : NONE
+    return { at: n[pos], before: past[before], after: n[ext] + past[after] }
+  })
   const start = Math.min(...nodes.map((n) => n[pos]))
-  const last = Math.max(...nodes.map((n) => n[pos]))
-  const span = Math.max(...nodes.map((n) => n[pos] + n[ext])) - start
-  const tail = Math.max(...nodes.filter((n) => n[pos] === last).map((n) => n[ext]))
-  if (last === start || room <= span) return
-  const k = Math.min(most, (room - tail) / (span - tail))
-  for (const n of nodes) n[pos] = start + (n[pos] - start) * k
+  const spread = spreadOf(stops, room, most)
+  if (spread > 1) for (const n of nodes) n[pos] = start + (n[pos] - start) * spread
 }
 
 /** `size` is what the drawing is asked to fill. */
-export function layOut(d: Obj, size: Canvas | undefined, ranks: DiagramNode[][], diagram: Diagram): void {
+export function layOut(
+  d: Obj,
+  size: Canvas | undefined,
+  ranks: DiagramNode[][],
+  frames: Frame[],
+  diagram: Diagram,
+): void {
   const { nodes, across } = diagram
   sizeNodes(nodes)
   if (across) placeColumns(ranks, diagram)
   else placeRows(ranks)
-  if (!size || nodes.size <= 1) return
+  if (!size) return
   const all = [...nodes.values()]
-  stretch(all, 'x', 'w', size.width - 2 * PAD, across ? 1.9 : 1.6)
+  stretch(all, frames, 'x', size.width - 2 * PAD, across ? 1.9 : 1.6)
   const height = size.height - 2 * PAD - (hasTitle(d) ? 56 : 0) - (hasCaptions(d) ? 36 : 0)
-  stretch(all, 'y', 'h', height, across ? 1.6 : 1.9)
+  stretch(all, frames, 'y', height, across ? 1.6 : 1.9)
 }

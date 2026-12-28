@@ -39,7 +39,7 @@ groups:                             # dashed frame with its name around nodes
 - An id that only `edges` names is a node with the id as its label (ids may have spaces): `- Lint > Types > Tests` is a
   whole diagram. `nodes` is only for those that need another label, a second line or a colour.
 - Two nodes have one edge in each direction (`a > b` and `b > a`); two texts for the same one go into one label.
-- `size: [width, height]` is optional here: the diagram spreads out to fill it.
+- `size: [width, height]` is optional here: the diagram spreads out to fill it. When it needs more, a warning says how much.
 - Placement follows the edges, left to right (`dir: down` for top to bottom). To place by hand, `ranks` lists the columns
   (rows with `dir: down`) in order, each as `- a, b, c` (stacked in that order).
 - `theme: dark` (default, own dark card), `light`, or `auto` (no background, follows the page). `accent: purple` or a CSS colour.

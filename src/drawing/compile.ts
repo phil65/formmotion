@@ -2,7 +2,7 @@
 import { placeOnCanvas, readSize } from './canvas.js'
 import { idMaker, type Context } from './context.js'
 import { readEdges } from './edges.js'
-import { readGroups } from './groups.js'
+import { placeFrames, readGroups } from './groups.js'
 import { isObj } from './input.js'
 import { layOut } from './layout.js'
 import { newMessages } from './messages.js'
@@ -65,8 +65,10 @@ export function compile(d: unknown): Result {
   const edges = readEdges(d, nodes, ctx)
   const diagram: Diagram = { nodes, edges, across: readDirection(d, ctx) }
   const size = readSize(d, ctx)
-  layOut(d, size, rankNodes(d, diagram, ctx), diagram)
+  const ranks = rankNodes(d, diagram, ctx)
   const frames = readGroups(d, nodes, ctx)
+  layOut(d, size, ranks, frames, diagram)
+  placeFrames(frames, nodes, ctx)
   const canvas = placeOnCanvas(d, size, nodes, frames, ctx)
   const wires = drawWires(diagram)
 
