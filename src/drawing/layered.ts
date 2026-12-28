@@ -96,6 +96,9 @@ function roomsOf(cedges: CEdge[]): Box[] {
   })
 }
 
+/** Between a frame and what reaches past its nodes along the flow. */
+const AIR = { left: 6, right: 6, top: 6, bottom: 6 }
+
 const boxOf = ({ x, y }: CNode, w: number, h: number): Box => ({ x: x - w / 2, y: y - h / 2, w, h })
 
 function place(list: DiagramNode[], frames: Frame[], { edges, across }: Diagram, seps: typeof SEPS): Placed {
@@ -225,7 +228,7 @@ export function layOutLayered(d: Obj, size: Canvas | undefined, diagram: Diagram
     const c = placed.cnodes[list.length + i]!
     Object.assign(frame.box, boxOf(c, c.w, c.h))
   })
-  holdRooms(kept, nodes)
+  holdRooms(kept, nodes, AIR)
   const cross = across ? 'y' : 'x'
   const routes = new Map(
     [...edges.values()].map((e, i) => {

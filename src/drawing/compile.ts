@@ -1,7 +1,7 @@
 /** From the data of a drawing to one animated SVG (CSS and SMIL, no script). */
 import { anchorsOf, hangs } from './anchors.js'
-import { boxAround, widest, type Box, type Sides } from './box.js'
-import { placeOnCanvas, readSize, type Canvas } from './canvas.js'
+import { widest, type Box, type Sides } from './box.js'
+import { overflow, placeOnCanvas, readSize, type Canvas, type Content } from './canvas.js'
 import { idMaker, type Context } from './context.js'
 import { readEdges } from './edges.js'
 import { placeFrames, readGroups } from './groups.js'
@@ -10,7 +10,7 @@ import { layOutLayered } from './layered.js'
 import { layOut } from './layout.js'
 import { newMessages, type Messages } from './messages.js'
 import { marchingPaths, playMotion, type Playing } from './motion.js'
-import { readNodes, roomOf, type DiagramNode, type Nodes } from './nodes.js'
+import { readNodes, type DiagramNode, type Nodes } from './nodes.js'
 import { playSteps } from './play-steps.js'
 import { withPreset } from './presets.js'
 import { rankNodes, readDirection, type Diagram } from './ranks.js'
@@ -48,19 +48,6 @@ export interface Result extends Partial<Playing> {
   warnings: string[]
   width?: number
   height?: number
-}
-
-/** How far the shapes that hang on nodes reach past all the rest; nothing when they stay inside. */
-function reachPast(hung: Box[], rest: Box[]): Sides | undefined {
-  if (!hung.length || !rest.length) return undefined
-  const [inner, outer] = [boxAround(rest), boxAround([...rest, ...hung])]
-  const past = {
-    left: inner.x - outer.x,
-    right: outer.x + outer.w - inner.x - inner.w,
-    top: inner.y - outer.y,
-    bottom: outer.y + outer.h - inner.y - inner.h,
-  }
-  return Object.values(past).some((by) => by > 0.5) ? past : undefined
 }
 
 /** What reaches this little past a node needs no room: the gaps between nodes and the edge of a frame have it. */
@@ -127,7 +114,7 @@ export function compile(d: unknown): Result {
     if (!layered) layOut(full, asked, ranks, frames, diagram)
     // the arcs of long edges need room: frames and the drawing grow by it
     const arcs = layered ? [] : arcsOf(diagram)
-    placeFrames(layered?.loose ?? frames, nodes, arcs, { ...ctx, ...say })
+    placeFrames(layered?.loose ?? frames, nodes, arcs, !layered, { ...ctx, ...say })
     const rooms = layered?.rooms ?? arcs.map((arc) => arc.room)
     // the shapes that hang on nodes too: they are drawn once here, only to see how far they reach
     const unseen = { ...newMessages(), paint: ctx.paint, elId: idMaker(d) }
@@ -140,16 +127,15 @@ export function compile(d: unknown): Result {
   let placed = arrange(size, false, said)
   // what hangs on one node needs room beside it: with that the nodes are placed once more
   if (keepRoom(placed.hung, nodes)) placed = again(size)
-  // where the others reach past the diagram, a size has that much less room for it: once more
-  const reach = placed.hung.map((h) => h.box)
-  const past =
-    size && reachPast(reach, [...[...nodes.values()].map(roomOf), ...frames.map((f) => f.box), ...placed.rooms])
-  if (size && past)
-    placed = again({ width: size.width - past.left - past.right, height: size.height - past.top - past.bottom })
+  // the nodes were spread over the size; what stands around them (arcs, frames, shapes on frames) may then need more
+  // than it has: once more with that much less to spread over
+  const content = (): Content => ({ nodes, frames, rooms: [...placed.rooms, ...placed.hung.map((h) => h.box)] })
+  const over = size && overflow(full, size, content())
+  if (size && over && (over.width > 0.01 || over.height > 0.01))
+    placed = again({ width: Math.max(1, size.width - over.width), height: Math.max(1, size.height - over.height) })
   said.errors.forEach(ctx.err)
   said.warnings.forEach(ctx.warn)
-  const rooms = [...placed.rooms, ...placed.hung.map((h) => h.box)]
-  const canvas = placeOnCanvas(full, size, { nodes, frames, rooms }, ctx)
+  const canvas = placeOnCanvas(full, size, content(), ctx)
   const wires = layered ? wiresOfRoutes(diagram, layered) : drawWires(diagram)
 
   const targets = diagramTargets(nodes, frames, ctx.paint)

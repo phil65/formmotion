@@ -56,13 +56,26 @@ export interface Content {
   rooms: Box[]
 }
 
-/** The size that holds the nodes and frames, the title and the captions; moves the boxes into it. */
-function canvasAround(d: Obj, asked: Canvas | undefined, { nodes, frames, rooms }: Content, ctx: Context): Canvas {
+/** What the nodes and frames, the title and the captions need, where they stand now. */
+function around(d: Obj, { nodes, frames, rooms }: Content) {
   const top = PAD + (hasTitle(d) ? 40 : 0)
   const boxes: Box[] = [...nodes.values(), ...frames.map((frame) => frame.box)]
   const all = boxAround([...boxes, ...[...nodes.values()].map(roomOf), ...rooms])
   const width = Math.max(all.w, hasTitle(d) ? textWidth(d.title, 20, true) * 1.15 : 0) + 2 * PAD
   const height = all.h + top + PAD + (hasCaptions(d) ? 36 : 0)
+  return { top, boxes, all, width, height }
+}
+
+/** How much more than `size` the content needs, in each direction. */
+export function overflow(d: Obj, size: Canvas, content: Content): Canvas {
+  if (!content.nodes.size) return { width: 0, height: 0 }
+  const { width, height } = around(d, content)
+  return { width: Math.max(0, width - size.width), height: Math.max(0, height - size.height) }
+}
+
+/** The size that holds all that; moves the boxes into it. */
+function canvasAround(d: Obj, asked: Canvas | undefined, content: Content, ctx: Context): Canvas {
+  const { top, boxes, all, width, height } = around(d, content)
   const size = sizeFor({ width, height }, asked, d.ranks === undefined, ctx)
   const dx = ((asked ? size.width : width) - all.w) / 2 - all.x
   const dy = top - all.y + (asked ? Math.max(0, asked.height - height) / 2 : 0)

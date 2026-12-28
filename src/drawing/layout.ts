@@ -39,9 +39,11 @@ const labelRoom = (label: string) => textWidth(label, 12) * 1.15 + 56
 function gapAfter(n: DiagramNode, next: DiagramNode | undefined, { edges }: Diagram): number {
   if (!next) return 0
   const loops = n.past.right + next.past.left + 12
+  // a frame around one of the two holds its note and still ends before the other
+  const notes = n.hung.right + next.hung.left + FRAME.left + 8
   const between = [edges.get(edgeKey(n.id, next.id)), edges.get(edgeKey(next.id, n.id))]
   const least = dots([n]) || dots([next]) ? DOT_NODE_GAP : ROW_NODE_GAP
-  return Math.max(least, loops, ...between.map((e) => (e?.label ? labelRoom(e.label) : 0)))
+  return Math.max(least, loops, notes, ...between.map((e) => (e?.label ? labelRoom(e.label) : 0)))
 }
 
 /** The room behind column `r`: more when the label of an edge to the next one needs it, or that of a loop. */

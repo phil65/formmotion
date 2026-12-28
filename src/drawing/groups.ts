@@ -44,14 +44,16 @@ const EDGES = ['left', 'right', 'top', 'bottom'] as const
 const BETWEEN = 8
 
 /**
- * A frame that the layout placed around its nodes also holds what reaches past them along the flow: the label of a
- * loop, a note beside a node. Each side by itself, and only where no node that is not in the frame comes under it.
+ * A frame that stands around its nodes also holds what reaches past them where the layout kept no room for it: along
+ * the flow, the label of a loop or a note beside a node. `pad` is the room around those. Each side by itself, and only
+ * where no node that is not in the frame comes under it.
  */
-export function holdRooms(frames: Frame[], nodes: Nodes): void {
+export function holdRooms(frames: Frame[], nodes: Nodes, pad: Sides): void {
   const between = { left: BETWEEN, right: BETWEEN, top: BETWEEN, bottom: BETWEEN }
   for (const { of, box } of frames.toSorted((a, b) => a.of.length - b.of.length)) {
     const inner = frames.filter((f) => f.box !== box && f.of.length < of.length && f.of.every((n) => of.includes(n)))
-    const all = boxAround([box, ...of.map(roomOf), ...inner.map((f) => grown(f.box, between))])
+    const rooms = of.filter((n) => Object.values(n.past).some((by) => by > 0)).map((n) => grown(roomOf(n), pad))
+    const all = boxAround([box, ...rooms, ...inner.map((f) => grown(f.box, between))])
     const others = [...nodes.values()].filter((n) => !of.includes(n) && !meet(n, box))
     for (const edge of EDGES) {
       const tried =
@@ -67,11 +69,17 @@ export function holdRooms(frames: Frame[], nodes: Nodes): void {
   }
 }
 
-export function placeFrames(frames: Frame[], nodes: Nodes, arcs: Arc[], { warn }: Context): void {
-  for (const { name, of, box } of frames) {
+/**
+ * `kept` says that the layout kept room for what reaches past a node (written ranks): then a frame holds all of it.
+ * Else it holds it where no other node is in the way.
+ */
+export function placeFrames(frames: Frame[], nodes: Nodes, arcs: Arc[], kept: boolean, { warn }: Context): void {
+  for (const frame of frames) {
+    const { name, of, box } = frame
     const inside = new Set(of.map((n) => n.id))
     const own = arcs.filter(({ edge }) => inside.has(edge.from) && inside.has(edge.to)).map((arc) => arc.room)
-    Object.assign(box, grown(boxAround([...of.map(roomOf), ...own]), FRAME))
+    Object.assign(box, grown(boxAround([...of.map(kept ? roomOf : (n: Box) => n), ...own]), FRAME))
+    if (!kept) holdRooms([frame], nodes, FRAME)
     for (const n of nodes.values())
       if (!of.includes(n) && meet(n, box))
         warn(
