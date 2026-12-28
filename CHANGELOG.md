@@ -41,3 +41,7 @@
   keeps none. A text on a side where edges end stands beside them.
 - `kind: waterfall`: bars on one axis from `name: start duration` lines, nested rows indented; a request trace, a plan
   or a timeline, replayed with a line that sweeps across when `animate: true`.
+- A group's frame that no step names is there while one of its nodes is: from the start, until the last one is hidden,
+  and again when one comes back. Nodes that a step grows count from then on, for frames, edges and hanging shapes.
+- What a step grows has its full colour from the first moment of a loop, and fades out together with what was shown.
+- `kind: sequence` fades out once, at the end of the round, which is 0.4 s shorter.

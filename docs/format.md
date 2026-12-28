@@ -167,7 +167,7 @@ steps:
 - `mark`: accent border on a node for this step. `done`: green border from the start of this step on. Nodes only; for
   shapes use `set`.
 - An edge that no step names is there when both its nodes are: it comes after them and goes with one that is hidden.
-  A group's frame that no step names comes with the first of its nodes.
+  A group's frame that no step names is there while one of its nodes is.
 - `move` is counted from where the shape is drawn and stays; `set` tweens opacity, translate, scale, rotate, fill, stroke.
   Both take `dur` (0.6); so does `grow` (which scales from one side, also groups). `ease: linear` on a step gives its
   `draw`, `grow`, `move` and `set` constant speed (they ease out otherwise). At the end of a loop what moved or grew

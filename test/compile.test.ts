@@ -860,6 +860,107 @@ describe('an edge that no step names', () => {
   })
 })
 
+describe('a frame that no step names', () => {
+  /** When it comes (1) and goes (0), in seconds, and whether it is there at the start. */
+  const comings = (steps: unknown[], el = 'd-g-pair') => {
+    const {
+      svg,
+      seconds = 0,
+      errors,
+    } = compile({
+      version: 0,
+      edges: ['a > b', 'b > c'],
+      groups: { pair: 'a, b' },
+      steps,
+      loop: 10,
+    })
+    expect(errors).toEqual([])
+    if (!svg!.includes(`#${el}{animation`)) return 'always'
+    const frames = framesOf(svg, el).map(([at, what]) => [(at / 100) * seconds, Number(what.split(':')[1])] as const)
+    const turns = frames.flatMap(([at, now], i) =>
+      frames[i + 1] && frames[i + 1]![1] !== now ? [[frames[i + 1]![1], Math.round(at * 10) / 10]] : [],
+    )
+    return { start: frames[0]![1], turns }
+  }
+
+  test('is there from the start when one of its nodes is', () => {
+    expect(comings([{ hold: 2 }, { show: 'b' }])).toBe('always')
+  })
+
+  test('comes with the first of its nodes, when none is there before', () => {
+    const turns = [
+      [1, 1],
+      // the fade-out of the round
+      [0, 9.4],
+    ]
+    expect(comings([{ hold: 1 }, { show: 'b', hold: 2 }, { show: 'a' }])).toEqual({ start: 0, turns })
+    // what grows is not there before either
+    expect(comings([{ hold: 1 }, { grow: 'b', hold: 2 }, { grow: 'a' }])).toEqual({ start: 0, turns })
+  })
+
+  test('goes with the last of them and comes back with the first', () => {
+    const steps = [{ hide: 'a' }, { hide: 'b' }, { show: 'a' }, { show: 'b' }]
+    expect(comings(steps)).toEqual({
+      start: 1,
+      turns: [
+        [0, 1],
+        [1, 2],
+      ],
+    })
+    // one goes while the other comes: there is always one
+    expect(comings([{ hide: 'a' }, { hide: 'b', show: 'a' }])).toBe('always')
+  })
+
+  test('is left alone when a step names it, also with grow', () => {
+    expect(comings([{ hide: 'pair' }, { hide: 'a, b' }])).toMatchObject({
+      start: 1,
+      turns: [[0, 0], expect.anything()],
+    })
+    expect(comings([{ show: 'a, b' }, { grow: 'pair' }])).toEqual({ start: 1, turns: [[0, 9.4]] })
+  })
+
+  test('an edge between nodes that grow comes behind the later one', () => {
+    const { start, turns } = comings([{ grow: 'a' }, { grow: 'b' }], 'd-e-a-b') as Exclude<
+      ReturnType<typeof comings>,
+      string
+    >
+    expect([start, turns[0]![0]]).toEqual([0, 1])
+    expect(turns[0]![1]).toBeGreaterThan(1)
+  })
+})
+
+describe('what grows without being shown', () => {
+  const shape = { rect: [10, 10, 50, 50], id: 'box', opacity: 0.8 }
+  const played = (step: object) =>
+    compile({ version: 0, size: [600, 300], shapes: [shape], steps: [{ ...step, at: 0 }], loop: 6 }).svg
+
+  test('is there in full from the start of a round, and goes with the rest at its end', () => {
+    const svg = played({ grow: 'box' })
+    expect(framesOf(svg, 'd-box', 0)).toEqual([
+      [0, 'opacity:0.8'],
+      [90, 'opacity:0.8'],
+      [100, 'opacity:0'],
+    ])
+    // it is not seen before it grows: it has no size
+    expect(framesOf(svg, 'd-box', 1)[0]).toEqual([0, 'scale:0 1'])
+  })
+
+  test('what only moves still fades in where it stood', () => {
+    expect(framesOf(played({ move: { box: [90, 0] } }), 'd-box', 0)[0]).toEqual([0, 'opacity:0'])
+  })
+
+  test('goes at the same pace as what was shown', () => {
+    const { svg } = compile({
+      version: 0,
+      size: [600, 300],
+      shapes: [shape, { ...shape, id: 'other' }],
+      steps: [{ grow: 'box', show: 'other' }],
+    })
+    const pace = (el: string) => new RegExp(`#${el}\\{animation:k\\d+ [\\d.]+s ([^ ]+) infinite`).exec(svg!)![1]
+    expect(pace('d-box')).toBe(pace('d-other'))
+  })
+})
+
 describe('blink and flash on something pale', () => {
   const pale = { size: [200, 100], shapes: [{ rect: [0, 0, 10, 10], id: 'r', opacity: 0.4 }] }
 

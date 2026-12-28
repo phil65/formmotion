@@ -159,6 +159,9 @@ Found in the trial and while the compiler was split. A fix may change snapshots:
 | Two edges at one side of a node met in one point (`timeout` arrived where `reset()` left), so both writers drew one of them by hand | fixed (`ports.ts`): where edges come and go at one side, the two groups have a point each; one that runs straight keeps the middle. A fan still shares the middle |
 | Placed by itself, a diagram stood as written: edges crossed that need not (random diagrams without `ranks`: 887 pairs of 10 536 edges), 297 ran behind a node, the state machine `n-b` had edges across two labels, a frame covered nodes that are not in it (2 041 times in 904 diagrams with groups), and a chain of 2 000 nodes took about 3 s | fixed: a diagram without `ranks` is placed by pele's layered layout (`layered.ts`, `route-wires.ts`, `src/vendor/pele`): 13 crossing pairs, 0 behind a node, 0 frames over a foreign node, 0.65 s for the chain. See "pele's layout as the placement" below |
 | Node positions were not available to shapes laid over a diagram: writers read coordinates out of the SVG | fixed, both ways the owner was offered (`anchors.ts`): `on: <node or group>, side: <word>` moves a shape to that point, and `name.side` (with `dx dy` after it) is a point wherever one is written. The drawing keeps room for such shapes (with a `size` the nodes are placed once more with less room), and one that no step names comes and goes with what it hangs on |
+| A frame nobody named came with the first of its nodes that was shown, also when others were there from the start, and stayed when all were hidden | fixed: it is there while one of its nodes is. A node that a step grows is there from then on, for its frame, its edges and what hangs on it |
+| The kind `sequence` faded out early by itself, and then the compiler did it again | fixed: the kind leaves it to the compiler, so a round is 0.4 s shorter (`messages × every + end + 0.6`) |
+| In a loop, what a step grew without showing it faded in during the first 0.3 s of a round: bars of a `waterfall` that start then were pale while they grew | fixed: it is there in full at once, as it has no size before it grows. At the end it goes at the same pace as what was shown |
 
 Still open, in the order they will be taken:
 
@@ -171,9 +174,7 @@ Still open, in the order they will be taken:
 | With `ranks`: an arc whose both sides are blocked still runs behind a node | `detours.ts` |
 | With `ranks`: the labels of an edge pair to a node that stands higher or lower sit on the other edges of a fan | `wires.ts` |
 | With `ranks`: a frame's name can stand on an arc that begins inside it and ends outside | `groups.ts` |
-| A frame nobody names comes with the first of its nodes that is shown, also when others are there from the start, and stays when all are hidden | `followers.ts`: `showWithNodes` |
-| The kind `sequence` still fades out early by itself, which the compiler now does | `kinds/sequence.kind.ts` |
-| In a loop, what a step grows without showing it fades in during the first 0.3 s of a round: bars of a `waterfall` that start then are pale while they grow. `show` has no `dur`, so a kind cannot show it at once | `play-steps.ts`: `playReturns` |
+| The kind `waterfall` still fades out early by itself, as `sequence` did: 0.4 s, then 0.6 s with nothing there | `kinds/waterfall.kind.ts`: `FADE`, `trace` |
 | With `ranks` and a `size`, the nodes of one rank move at most 1.6 times as far apart: two rows in a high drawing leave room above and below (a writer filled it with `_` places) | `layout.ts`: `layOut` |
 
 ## Steps

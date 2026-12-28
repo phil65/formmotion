@@ -44,7 +44,6 @@ export interface Say {
 export interface Timeline {
   /** Opacity 1 and 0. */
   seen: Map<string, Change[]>
-  firstShown: Map<string, number>
   draws: Map<string, Draw[]>
   grows: Grow[]
   /** The spans in which a border has the accent colour, and the moment from which it is green. */
@@ -63,7 +62,6 @@ export interface Timeline {
 
 export const newTimeline = (): Timeline => ({
   seen: new Map(),
-  firstShown: new Map(),
   draws: new Map(),
   grows: [],
   marks: new Map(),
@@ -87,9 +85,7 @@ export function isHidden({ seen }: Timeline, el: string): boolean {
 /** `translate`, `scale` and `rotate` go back only when the next round starts, unseen. */
 export const isMove = (prop: string) => ['translate', 'scale', 'rotate'].includes(prop)
 
-export function appear({ seen, firstShown }: Timeline, el: string, at: number, ramp = 0.4): void {
+export const appear = ({ seen }: Timeline, el: string, at: number, ramp = 0.4) =>
   append(seen, el, { at, value: '1', ramp })
-  if (!firstShown.has(el)) firstShown.set(el, at)
-}
 
 export const vanish = ({ seen }: Timeline, el: string, at: number) => append(seen, el, { at, value: '0', ramp: 0.4 })

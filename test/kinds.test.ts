@@ -98,6 +98,37 @@ describe('measure and wrap, called by a program', () => {
   })
 })
 
+describe('kind: sequence', () => {
+  const made = async (rest: string) =>
+    (await drawingOf({
+      name: 'a.draw.yaml',
+      text: `kind: sequence\nparticipants: [a, b, c]\nmessages:\n  - a > c: across b\n  - c > c: wait\n${rest}`,
+    })) as { loop: number | false; motion: { anim: string; values: number[]; times: number[] }[] }
+
+  test('leaves the fade-out to the round: nothing of it goes before', async () => {
+    const data = await made('every: 1\nend: 2')
+    expect(data.loop).toBe(4.6)
+    expect(data.motion.map((m) => m.anim)).toEqual(['head0', 'gap0_1'])
+    // the piece of the lifeline behind a text comes back in the last 0.3 s, when the text is all but gone
+    const { values, times } = data.motion[1]!
+    expect(values.slice(-2)).toEqual([0, 1])
+    expect((1 - times.at(-2)!) * 4.6).toBeCloseTo(0.3)
+    expect(times.at(-1)).toBe(1)
+  })
+
+  test.each(['every: 1\nend: 0', 'every: 0.2\nend: 0', 'loop: 2', 'loop: false'])(
+    'has room for its steps in a round: %s',
+    async (rest) => {
+      expect(compile(await made(rest))).toMatchObject({ warnings: [], errors: [] })
+    },
+  )
+
+  test('says how long a round has to be', async () => {
+    const { message } = await wrong('kind: sequence\nloop: 2\nend: 2\nmessages: [a > b]')
+    expect(message).toContain('loop = messages × every + end + 0.6')
+  })
+})
+
 describe('kind: waterfall', () => {
   interface Shape {
     text?: string

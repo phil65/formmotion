@@ -10,7 +10,7 @@ const KEYS = ['title', 'participants', 'messages', 'theme', 'accent', 'width', '
 const MARGIN = 32;
 const HEAD = 9; // length of an arrowhead
 const LOOP = { out: 34, high: 24 }; // the arrow of a message to oneself
-const FADE = 0.4; // the messages fade out, then a pause as long as the tool's own fade-out (0.6 s)
+const FADE = 0.6; // the tool fades everything out in the last seconds of a round
 const DASH = 10; // period of the tool's dash pattern (5 5)
 
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
@@ -103,18 +103,17 @@ function timing(input: any, count: number) {
   const animate = input.animate ?? (loop ?? every ?? end) !== undefined;
   if (typeof animate !== 'boolean') throw new Error('animate: write true or false; the seconds between messages are "every"');
   if (!animate) return undefined;
-  const rest = FADE + 0.6;
   if (loop !== undefined) {
     if (every !== undefined && end !== undefined) throw new Error('give two of every, end and loop; the third follows');
-    if (every !== undefined) end = loop - rest - count * every;
-    else every = (loop - rest - (end ??= Math.min(2, loop / 4))) / count;
+    if (every !== undefined) end = loop - FADE - count * every;
+    else every = (loop - FADE - (end ??= Math.min(2, loop / 4))) / count;
     if (every < 0.2 || end! < 0)
-      throw new Error(`loop: ${loop} s is too short for ${count} messages; loop = messages × every + end + ${rest}`);
+      throw new Error(`loop: ${loop} s is too short for ${count} messages; loop = messages × every + end + ${FADE}`);
   }
   every ??= 1;
   end ??= 2;
   // one length for all that moves: steps and motion must not drift apart
-  return { every, end, once, total: Math.round((count * every + end + rest) * 1000) / 1000 };
+  return { every, end, once, total: Math.round((count * every + end + FADE) * 1000) / 1000 };
 }
 
 export default function kind(input: any, _dice: unknown) {
@@ -302,14 +301,14 @@ export default function kind(input: any, _dice: unknown) {
       if (time) {
         const id = `gap${b.row}_${col}`;
         piece(col, b.from, b.to, id);
-        // There until its message comes, back in the pause (or never, if the drawing plays once)
+        // There until its message comes, back when the text over it is all but gone (never, if it plays once)
         const t = (b.row * time.every) / time.total;
-        const back = 1 - 0.6 / time.total;
+        const back = 1 - 0.3 / time.total;
         motion.push({
           anim: id, prop: 'opacity', dur: time.total, once: time.once || undefined,
           ...(time.once
             ? { values: [1, 1, 0, 0], times: [0, t, t + 0.1 / time.total, 1] }
-            : { values: [1, 1, 0, 0, 1, 1], times: [0, t, t + 0.1 / time.total, back, back + 0.3 / time.total, 1] }),
+            : { values: [1, 1, 0, 0, 1], times: [0, t, t + 0.1 / time.total, back, 1] }),
         });
       }
       from = b.to;
@@ -329,17 +328,14 @@ export default function kind(input: any, _dice: unknown) {
     theme: input.theme,
     accent: input.accent,
     size: [L.width, L.height],
-    shapes: [...life, ...boxes, ...(time ? [{ group: drawn, id: 'messages' }] : drawn)],
+    shapes: [...life, ...boxes, ...drawn],
   };
   if (time) {
     steps.sort((a, b) => a.at - b.at);
-    drawing.steps = steps.map((s) => ({ ...s, at: Math.round(s.at * 1000) / 1000 }));
+    // a loop has its length: no step holds it up
+    const hold = time.once ? undefined : 0;
+    drawing.steps = steps.map((s) => ({ ...s, at: Math.round(s.at * 1000) / 1000, hold }));
     drawing.loop = time.once ? false : Math.round(time.total * 1000) / 1000;
-    if (!time.once) {
-      // The messages are gone before the tool resets the round, so no arrow is seen going back
-      const gone = [time.total - 0.6 - FADE, time.total - 0.6].map((s) => s / time.total);
-      motion.push({ anim: 'messages', prop: 'opacity', values: [1, 1, 0, 0], times: [0, ...gone, 1], dur: time.total });
-    }
     drawing.motion = motion;
   }
   return JSON.parse(JSON.stringify(drawing));

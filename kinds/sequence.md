@@ -31,6 +31,6 @@ formmotion login.draw.yaml -o login.svg
   earlier ones grey (a message with its own `color` keeps it); then all fade out and it starts again.
   - `every: 1`: seconds from one message to the next
   - `end: 2`: extra seconds the full diagram stays
-  - `loop: 12`: whole round in seconds instead (`messages × every + end + 1`); `loop: false` plays once
+  - `loop: 12`: whole round in seconds instead (`messages × every + end + 0.6`); `loop: false` plays once
 
   Any of these numbers also turns the animation on.

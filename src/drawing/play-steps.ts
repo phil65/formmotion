@@ -1,7 +1,7 @@
 /** Turns the timeline of the steps into animations, all on one clock. */
 import type { Canvas } from './canvas.js'
 import { clockFor, FADE, REPAINT, timing, track, type Change, type Clock } from './clock.js'
-import { followAnchors, followEnds, showWithNodes } from './followers.js'
+import { followAnchors, followEnds, followNodes } from './followers.js'
 import type { Frame } from './groups.js'
 import type { Obj } from './input.js'
 import type { Playing } from './motion.js'
@@ -52,14 +52,21 @@ function hideMovedAtEnd(timeline: Timeline, { loop, total }: Clock): void {
   }
 }
 
-/** What moved or grew fades out at the end of a loop and is back in place when the next one starts. */
+/**
+ * What moved or grew fades out at the end of a loop and is back in place when the next one starts. What moved fades in
+ * there; what grows has no size yet, so it is there in full at once: it may begin to grow at any moment.
+ * All of it goes at the pace of what was shown: a line together with its text.
+ */
 function playReturns({ moved, grows, seen, settings }: Timeline, clock: Clock, { sheet, opacityOf }: Stage): void {
   if (!clock.loop) return
   const { total } = clock
   const [here, gone] = [short((0.3 / total) * 100), short(((total - FADE) / total) * 100)]
-  for (const el of new Set([...moved, ...grows.map((g) => g.fader)]))
-    if (!seen.has(el) && !settings.has(settingKey(el, 'opacity')))
-      sheet.fade(el, `0%{opacity:0}${here}%,${gone}%{opacity:${opacityOf(el)}}100%{opacity:0}`, timing(clock, 'linear'))
+  const growing = new Set(grows.map((grow) => grow.fader))
+  for (const el of new Set([...moved, ...growing])) {
+    if (seen.has(el) || settings.has(settingKey(el, 'opacity'))) continue
+    const start = growing.has(el) ? '0%' : `0%{opacity:0}${here}%`
+    sheet.fade(el, `${start},${gone}%{opacity:${opacityOf(el)}}100%{opacity:0}`, timing(clock))
+  }
 }
 
 function playSeen({ seen, settings }: Timeline, clock: Clock, { sheet, opacityOf }: Stage): void {
@@ -178,7 +185,7 @@ export function playSteps(
   const { sheet, paint } = stage
   const clock = clockFor(d, timeline.last, stage)
   followEnds(timeline, diagram)
-  showWithNodes(timeline, frames)
+  followNodes(timeline, frames)
   followAnchors(timeline, followers)
   playDraws(timeline, clock, stage)
   hideMovedAtEnd(timeline, clock)
