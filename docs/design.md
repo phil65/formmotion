@@ -510,3 +510,9 @@ Built from it: fills that run from one colour into another, `background`, `blur`
 same scene written with them is 1 097 tokens instead of 1 588, without raw SVG (`fixtures/drawings/h-e-draw`). Not
 measured again yet. Left open (in the list of faults): steps without the fade-out, a shape along a path, a glow for
 one phase, the look of the caption.
+
+Gemini reviewed it: eight findings, all true and fixed. A `background` that is no colour gave an SVG beside its
+error; `wipe` was through before its time on short shapes (the open edge went on past the shape); the filter of a
+group cut off parts that turn or move, and that of a line its stroke and arrowheads; a caption that the next one
+follows at the end of a round lay over it; trying out shapes on nodes took ids for their fills; two values of an
+`anim` at one moment were a ramp, not a jump; a fill took `none`, lists and nothing as colours; `blur: true` was 1 px.

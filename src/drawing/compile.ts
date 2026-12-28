@@ -138,12 +138,8 @@ export function compile(d: unknown): Result {
     const rooms = layered?.rooms ?? arcs.map((arc) => arc.room)
     // the shapes that hang on nodes too: they are drawn once here, only to see how far they reach
     const ids = idMaker(d)
-    const unseen = {
-      ...newMessages(),
-      paint: ctx.paint,
-      elId: ids,
-      looks: new Looks(ids, named.paint, () => {}, false),
-    }
+    const tried = new Looks(ids, named.paint, () => {}, false)
+    const unseen = { ...newMessages(), paint: tried.paint, elId: ids, looks: tried }
     const hung = hanging ? drawShapes(full, { width: 0, height: 0 }, new Map(), anchors, unseen).hung : []
     return { rooms, hung }
   }
@@ -219,5 +215,7 @@ export function compile(d: unknown): Result {
 
   if (errors.length) return { errors, warnings }
   const svg = writeSvg(full, { theme, canvas, diagram, frames, wires, shapes, sheet, looks })
+  // the card's fill is read only there
+  if (errors.length) return { errors, warnings }
   return { svg, errors, warnings, ...canvas, ...(steps ?? motion) }
 }

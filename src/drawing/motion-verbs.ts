@@ -126,7 +126,15 @@ const anim: Verb = (x, { m, where, dur, offset, delay }, { err, num, sheet }) =>
   if (times.some((time, k) => !(time >= 0 && time <= 1) || time < (times[k - 1] ?? 0)))
     return err(`${where}: times are parts of a round, rising from 0 to 1, like times: [0, 0.2, 1]`)
   const start = m.once ? `${short(num(m.delay, 0, where) + offset)}s` : delay
-  const keyframes = values.map((v, k) => `${short(times[k]! * 100)}%{${prop}:${withUnit(prop, v)}}`).join('')
+  // two values at one moment are a jump: the second comes a hair later, or the first would not count
+  let before = -1
+  const keyframes = values
+    .map((v, k) => {
+      const percent = Math.min(100, Math.max(times[k]! * 100, before + 0.01))
+      before = percent
+      return `${short(percent)}%{${prop}:${withUnit(prop, v)}}`
+    })
+    .join('')
   const timing = `${short(dur)}s ${m.ease ?? 'linear'} ${start} ${m.once ? '1 both' : 'infinite'}${m.alternate ? ' alternate' : ''}`
   if (prop === 'opacity') sheet.fade(x.el, keyframes, timing)
   else sheet.play(isMove(prop) ? movable(x) : x.el, keyframes, timing)

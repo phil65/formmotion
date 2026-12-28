@@ -63,6 +63,10 @@ export function addNode(nodes: Nodes, id: string, v: unknown, where: string, ctx
   if (o.border !== undefined && o.border !== 'double')
     ctx.err(`${where}: border "${o.border}" is not known; there is border: double, a second outline inside the first`)
   softOf({ shadow: o.shadow }, where, ctx.err)
+  if (typeof o.color === 'object' && o.color !== null)
+    ctx.err(
+      `${where}: color is one colour, for the outline; one that runs into another is a fill: {down: [blue, black]}`,
+    )
   if (shape === 'dot')
     for (const key of ['label', 'sub', 'border', 'shadow'])
       if (o[key] !== undefined)

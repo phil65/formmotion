@@ -158,7 +158,13 @@ function drawShape(
   const { svg, tfEl } = withOrigin(s, kind, drawn, place, shapes.origins)
   if (used.size && drawn.box && !within.roomless)
     shapes.hung.push({ box: drawn.box, on: [...used], whole: hangsWhole(given, kind) })
-  if (soft) ctx.looks.soften(el, soft, kind === 'group' ? drawn.own : drawn.box)
+  if (soft) {
+    // a stroke lies half outside the shape, and arrowheads are a few times as wide as their line
+    const stroked = s.stroke !== undefined || kind === 'line' || kind === 'path'
+    const past = stroked ? ctx.num(s.width, 1.5, where) * (s.arrow === undefined ? 0.5 : 4) : 0
+    if (kind === 'group') ctx.looks.soften(el, soft, drawn.own, { follows: true })
+    else ctx.looks.soften(el, soft, drawn.box, { past })
+  }
   if (el) {
     shapes.elements.set(el, drawn.svg)
     if (drawn.pathEl && drawn.line) shapes.lines.set(drawn.pathEl, drawn.line)

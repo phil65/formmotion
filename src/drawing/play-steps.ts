@@ -157,21 +157,32 @@ function playGrow({ el, fader, from, at, dur, ease }: Grow, timeline: Timeline, 
   sheet.play(el, keyframes, timing(clock), `transform-origin:${origin}`)
 }
 
-/** How far past its box an element is open when it is uncovered: a border and a shadow are not cut off. */
+/** How far past its box an element is open once it is uncovered: a border and a shadow are not cut off. */
 const PAST = '-40px'
+/** The same along the way while it is being uncovered: no further than a border, so that the way takes all the time. */
+const EDGE = '-2px'
 
-/** The clip of an element of which nothing is to be seen yet, for the side it is uncovered from. */
-function coverFrom(side: string): string {
-  if (side === 'center') return 'inset(50%)'
+/** The clips of an element: with nothing of it to be seen, for the side it is uncovered from, and when it has come. */
+function coversFrom(side: string): { cover: string; there: string } {
+  if (side === 'center') return { cover: 'inset(50%)', there: `inset(${EDGE})` }
   // top, right, bottom, left: the side across from where it begins is all the way in
   const far = { left: 1, right: 3, top: 2, bottom: 0 }[side] ?? 1
   const near = (far + 2) % 4
-  return `inset(${[0, 1, 2, 3].map((i) => (i === far ? '100%' : i === near ? '0px' : PAST)).join(' ')})`
+  const insets = (at: (i: number) => string) => `inset(${[0, 1, 2, 3].map(at).join(' ')})`
+  return {
+    cover: insets((i) => (i === far ? '100%' : i === near ? '0px' : PAST)),
+    there: insets((i) => (i === far || i === near ? EDGE : PAST)),
+  }
 }
 
 function playWipe({ el, from, at, dur, ease }: Wipe, timeline: Timeline, clock: Clock, sheet: Sheet): void {
-  const cover = coverFrom(from)
-  const changes = [{ at, value: `inset(${PAST})`, ramp: dur, ease }, ...homeOf(timeline, el, cover, clock)]
+  const { cover, there } = coversFrom(from)
+  const changes = [
+    { at, value: there, ramp: dur, ease },
+    // then all that is around it: a shadow at the two ends of the way
+    { at: at + dur, value: `inset(${PAST})`, ramp: 0.01 },
+    ...homeOf(timeline, el, cover, clock),
+  ]
   sheet.play(el, track('clip-path', cover, changes, clock), timing(clock))
 }
 
@@ -211,16 +222,19 @@ function spokenLines(says: Say[], { total, loop }: Clock): Say[] {
 }
 
 function playCaptions({ says }: Timeline, clock: Clock, { width, height }: Canvas, { sheet, elId }: Stage): void {
-  spokenLines(says, clock).forEach(({ text, from, until }, i) => {
+  spokenLines(says, clock).forEach(({ text, from, until }, i, lines) => {
     const id = elId(`say${i}`)
     sheet.captions.push(
       `<text id="${id}" class="cap" x="${short(width / 2)}" y="${short(height - 22)}">${esc(text)}</text>`,
     )
     const goes = clock.loop || until < clock.total
-    // the last one of a round goes with all the rest
-    const out =
-      clock.loop && until >= clock.total - FADE - 1e-6 ? { at: until, ramp: FADE } : { at: until - 0.25, ramp: 0.25 }
-    const changes = [{ at: from, value: '1', ramp: 0.25 }, ...(goes ? [{ ...out, value: '0' }] : [])]
+    // the last one of a round goes with all the rest; none goes before it has come
+    const last = clock.loop && i === lines.length - 1 && until >= clock.total - FADE - 1e-6
+    const out = last ? { at: until, ramp: FADE } : { at: until - 0.25, ramp: 0.25 }
+    const changes = [
+      { at: from, value: '1', ramp: 0.25 },
+      ...(goes ? [{ ...out, at: Math.max(out.at, from + 0.25), value: '0' }] : []),
+    ]
     sheet.play(id, track('opacity', '0', changes, clock), timing(clock, 'linear'))
   })
 }

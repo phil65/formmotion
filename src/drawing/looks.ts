@@ -3,7 +3,7 @@ import type { Box } from './box.js'
 import type { Canvas } from './canvas.js'
 import type { IdMaker } from './context.js'
 import { isObj, type Obj } from './input.js'
-import { short } from './text.js'
+import { esc, short } from './text.js'
 import type { Paint } from './theme.js'
 
 /** The ways a fill can run, and what the gradient's tag needs for each. */
@@ -28,17 +28,27 @@ export interface Soft {
 
 /** `blur: 40` and `shadow: true` (or its softness in px) of a shape or node. */
 export function softOf(o: Obj, where: string, err: (text: string) => void): Soft | undefined {
-  const blur = o.blur === undefined || o.blur === false ? 0 : Number(o.blur)
-  if (!(blur >= 0)) err(`${where}: blur is how far the shape is blurred, in px, like blur: 40`)
-  const shadow = o.shadow === undefined || o.shadow === false ? 0 : o.shadow === true ? 8 : Number(o.shadow)
-  if (!(shadow >= 0)) err(`${where}: shadow is true, or how soft the shadow is in px, like shadow: 12`)
-  return blur > 0 || shadow > 0 ? { blur: blur > 0 ? blur : 0, shadow: shadow > 0 ? shadow : 0 } : undefined
+  const blur = blurOf(o.blur)
+  if (blur === undefined) err(`${where}: blur is how far the shape is blurred, in px, like blur: 40`)
+  const shadow = o.shadow === true ? 8 : blurOf(o.shadow)
+  if (shadow === undefined) err(`${where}: shadow is true, or how soft the shadow is in px, like shadow: 12`)
+  return blur || shadow ? { blur: blur ?? 0, shadow: shadow ?? 0 } : undefined
+}
+
+/** So many px, 0 for none; nothing for what is no such number. */
+function blurOf(v: unknown): number | undefined {
+  if (v === undefined || v === false) return 0
+  const px = typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN
+  return Number.isFinite(px) && px >= 0 ? px : undefined
 }
 
 /** Whether a shape, or one inside it, is blurred: such a one is meant to reach past the card. */
 export const isBlurred = (s: unknown): boolean =>
-  isObj(s) &&
-  ((s.blur !== undefined && s.blur !== false) || (Array.isArray(s.group) && s.group.some((inner) => isBlurred(inner))))
+  isObj(s) && (!!blurOf(s.blur) || (Array.isArray(s.group) && s.group.some((inner) => isBlurred(inner))))
+
+/** What can stand in a fill that runs from one colour into another. */
+const isColour = (stop: unknown) =>
+  typeof stop === 'number' || (typeof stop === 'string' && stop.trim() !== '' && stop.trim() !== 'none')
 
 export class Looks {
   /** What goes into `<defs>`, by what it is: the same one is written once. */
@@ -71,7 +81,7 @@ export class Looks {
     const way = ways[0] ?? ''
     const stops: unknown[] = Array.isArray(map[way]) ? map[way] : []
     const key = JSON.stringify(color)
-    if (ways.length !== 1 || !Object.hasOwn(WAYS, way) || stops.length < 2 || stops.some((stop) => isObj(stop))) {
+    if (ways.length !== 1 || !Object.hasOwn(WAYS, way) || stops.length < 2 || !stops.every(isColour)) {
       if (!this.told.has(key))
         this.err(
           `color ${key}: a colour is a name or a CSS colour; one that runs into another is {down: [blue, black]}, {right: […]} or {radial: [inside, outside]}, with two colours or more`,
@@ -81,7 +91,7 @@ export class Looks {
     }
     return `url(#${this.def(key, 'fill', (id) => {
       const marks = stops.map(
-        (stop, i) => `<stop offset="${short(i / (stops.length - 1))}" style="stop-color:${this.plain(stop)}"/>`,
+        (stop, i) => `<stop offset="${short(i / (stops.length - 1))}" style="stop-color:${esc(this.plain(stop))}"/>`,
       )
       const [tag, more] = WAYS[way]!
       return `<${tag} id="${id}"${more}>${marks.join('')}</${tag}>`
@@ -90,14 +100,20 @@ export class Looks {
 
   /**
    * Gives the element a filter that blurs it or lays a shadow below it. `box` is the shape in its own coordinates,
-   * where that is known: the filter reaches as far past it as the blur and the shadow do.
+   * where that is known, and `past` how far its stroke and arrowheads reach out of it: the filter reaches that far and
+   * as far as the blur and the shadow do. With `follows`, its size is a part of what is in the element at the moment:
+   * the parts of a group may turn and move.
    */
-  soften(el: string, { blur, shadow }: Soft, box: Box | undefined): void {
-    const reach = Math.ceil(3 * blur + (3 + DROP) * shadow)
-    // in px, not in parts of the shape: a line has no height to take a part of
-    const area = box
-      ? `filterUnits="userSpaceOnUse" x="${short(box.x - reach)}" y="${short(box.y - reach)}" width="${short(box.w + 2 * reach)}" height="${short(box.h + 2 * reach)}"`
-      : 'x="-100%" y="-100%" width="300%" height="300%"'
+  soften(el: string, { blur, shadow }: Soft, box: Box | undefined, { past = 0, follows = false } = {}): void {
+    const reach = Math.ceil(3 * blur + (3 + DROP) * shadow + past)
+    // in px where it can be: a line has no height to take a part of. A part is taken of the shorter side for both:
+    // what is in a group may have turned by the time
+    const part = box ? Math.ceil((reach / Math.min(box.w, box.h)) * 100) : 100
+    const area = !box
+      ? 'x="-100%" y="-100%" width="300%" height="300%"'
+      : follows && box.w > 1 && box.h > 1
+        ? `x="-${part}%" y="-${part}%" width="${100 + 2 * part}%" height="${100 + 2 * part}%"`
+        : `filterUnits="userSpaceOnUse" x="${short(box.x - reach)}" y="${short(box.y - reach)}" width="${short(box.w + 2 * reach)}" height="${short(box.h + 2 * reach)}"`
     const parts = [
       blur ? `<feGaussianBlur stdDeviation="${short(blur)}"/>` : '',
       shadow
