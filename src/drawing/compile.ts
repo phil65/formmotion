@@ -1,30 +1,19 @@
 /** From the data of a drawing to one animated SVG (CSS and SMIL, no script). */
-import { boxOfPath, type Box } from './box.js'
 import { placeOnCanvas } from './canvas.js'
 import { idMaker, type Context } from './context.js'
-import { edgeKey, readEdges, type DiagramEdge } from './edges.js'
+import { readEdges } from './edges.js'
 import { readGroups } from './groups.js'
-import { hasCaptions, hasTitle, isObj, list, type Obj } from './input.js'
+import { hasCaptions, hasTitle, isObj, type Obj } from './input.js'
 import { layOut, PAD } from './layout.js'
 import { newMessages } from './messages.js'
-import { nearest } from './nearest.js'
 import { readNodes } from './nodes.js'
 import { rankNodes, readDirection, type Diagram } from './ranks.js'
-import { parseSpec, type Hop } from './specs.js'
-import { esc, MONO, SANS, short as f, textWidth as textW } from './text.js'
+import { drawShapes } from './shapes.js'
+import { isSpec, parseSpec, type Hop } from './specs.js'
+import { diagramTargets, finderOf, wireEl, type Target } from './targets.js'
+import { esc, SANS, short as f } from './text.js'
 import { readTheme } from './theme.js'
 import { drawWires } from './wires.js'
-
-interface Target {
-  kind: 'node' | 'edge' | 'shape' | 'frame'
-  el: string
-  tfEl?: string
-  box?: Box
-  strokeEl?: string
-  pathEl?: string
-  dashed?: boolean
-  base?: Record<string, string>
-}
 
 interface Ev {
   t: number
@@ -82,26 +71,6 @@ const STEP = [
   'dur',
 ]
 const SETTABLE: Record<string, string> = { opacity: '1', translate: '0px 0px', scale: '1', rotate: '0deg' }
-const SHAPE_KINDS = ['rect', 'circle', 'ellipse', 'line', 'path', 'poly', 'text', 'group', 'svg']
-const SHAPE_KEYS = [
-  'id',
-  'fill',
-  'stroke',
-  'width',
-  'opacity',
-  'dash',
-  'cap',
-  'under',
-  'r',
-  'at',
-  'size',
-  'weight',
-  'anchor',
-  'font',
-  'spacing',
-  'rotate',
-  'origin',
-]
 
 export interface Result {
   svg?: string
@@ -133,250 +102,9 @@ export function compile(d: unknown): Result {
   const frames = readGroups(d, nodes, ctx)
   const { width: W, height: H } = placeOnCanvas(d, nodes, frames, ctx)
   const wires = drawWires(diagram)
-  const targets = new Map<string, Target>()
-  const origins = new Map<string, string>()
-
-  // ---- shapes
-  const styleOf = (s: Obj, fill: unknown, extra = '') => {
-    const out: string[] = []
-    const fillOf = s.fill ?? (s.stroke !== undefined && fill !== 'text' ? 'none' : fill)
-    out.push(`fill:${paint(fillOf)}`)
-    if (s.stroke !== undefined) out.push(`stroke:${paint(s.stroke)}`, `stroke-width:${s.width ?? 1.5}`)
-    if (s.opacity !== undefined) out.push(`opacity:${s.opacity}`)
-    if (s.dash !== undefined && s.dash !== false)
-      out.push(`stroke-dasharray:${Array.isArray(s.dash) ? s.dash.join(' ') : s.dash === true ? '5 5' : s.dash}`)
-    if (s.cap !== undefined) out.push(`stroke-linecap:${s.cap}`)
-    return `style="${esc(out.join(';') + extra)}"`
-  }
-  const shapeOf = (s: unknown, where: string): { svg: string; box?: Box } => {
-    if (!isObj(s)) return (err(`${where}: a shape is a map like {rect: [x, y, w, h], fill: accent}`), { svg: '' })
-    const kinds = Object.keys(s).filter((k) => SHAPE_KINDS.includes(k))
-    if (kinds.length !== 1) return (err(`${where}: a shape has exactly one of ${SHAPE_KINDS.join(', ')}`), { svg: '' })
-    const kind = kinds[0]!
-    checkKeys(s, SHAPE_KEYS, where, kind)
-    const el = s.id === undefined ? '' : elId(String(s.id))
-    const idAttr = el ? ` id="${el}"` : ''
-    let svg = ''
-    let box: Box | undefined
-    let pathEl: string | undefined
-    let own: Box | undefined
-    let outer = ''
-    const turn = (b: Box | undefined) => {
-      if (s.rotate === undefined || !b) return ''
-      const tf = `rotate(${num(s.rotate, 0, where)} ${f(b.x + b.w / 2)} ${f(b.y + b.h / 2)})`
-      if (el) return ((outer = tf), '')
-      return ` transform="${tf}"`
-    }
-    if (kind === 'rect') {
-      const v = nums(s.rect, 4, where, 'rect: [x, y, width, height]')
-      if (v) {
-        box = { x: v[0]!, y: v[1]!, w: v[2]!, h: v[3]! }
-        svg = `<rect${idAttr} x="${f(v[0]!)}" y="${f(v[1]!)}" width="${f(v[2]!)}" height="${f(v[3]!)}"${s.r === undefined ? '' : ` rx="${num(s.r, 0, where)}"`}${turn(box)} ${styleOf(s, 'muted')}/>`
-      }
-    } else if (kind === 'circle') {
-      const v = nums(s.circle, 3, where, 'circle: [cx, cy, r]')
-      if (v) {
-        box = { x: v[0]! - v[2]!, y: v[1]! - v[2]!, w: 2 * v[2]!, h: 2 * v[2]! }
-        svg = `<circle${idAttr} cx="${f(v[0]!)}" cy="${f(v[1]!)}" r="${f(v[2]!)}" ${styleOf(s, 'muted')}/>`
-      }
-    } else if (kind === 'ellipse') {
-      const v = nums(s.ellipse, 4, where, 'ellipse: [cx, cy, rx, ry]')
-      if (v) {
-        box = { x: v[0]! - v[2]!, y: v[1]! - v[3]!, w: 2 * v[2]!, h: 2 * v[3]! }
-        svg = `<ellipse${idAttr} cx="${f(v[0]!)}" cy="${f(v[1]!)}" rx="${f(v[2]!)}" ry="${f(v[3]!)}"${turn(box)} ${styleOf(s, 'muted')}/>`
-      }
-    } else if (kind === 'line') {
-      const v = nums(s.line, 4, where, 'line: [x1, y1, x2, y2]')
-      if (v) {
-        box = {
-          x: Math.min(v[0]!, v[2]!),
-          y: Math.min(v[1]!, v[3]!),
-          w: Math.abs(v[2]! - v[0]!),
-          h: Math.abs(v[3]! - v[1]!),
-        }
-        pathEl = el
-        svg = `<path${idAttr} d="M${f(v[0]!)} ${f(v[1]!)}L${f(v[2]!)} ${f(v[3]!)}" ${styleOf({ stroke: 'line', ...s }, 'none')}/>`
-      }
-    } else if (kind === 'path') {
-      pathEl = el
-      box = boxOfPath(s.path)
-      svg = `<path${idAttr} d="${esc(s.path)}" ${styleOf(s.fill === undefined && s.stroke === undefined ? { stroke: 'line', ...s } : s, 'none')}/>`
-    } else if (kind === 'poly') {
-      const pts = Array.isArray(s.poly) ? s.poly.flat() : []
-      if (pts.length < 6 || pts.length % 2 || !pts.every((x: unknown) => Number.isFinite(Number(x))))
-        err(`${where}: write it as poly: [[x, y], [x, y], [x, y], …]`)
-      else {
-        const [xs, ys] = [
-          pts.filter((_: unknown, i: number) => i % 2 === 0).map(Number),
-          pts.filter((_: unknown, i: number) => i % 2 === 1).map(Number),
-        ]
-        box = {
-          x: Math.min(...xs),
-          y: Math.min(...ys),
-          w: Math.max(...xs) - Math.min(...xs),
-          h: Math.max(...ys) - Math.min(...ys),
-        }
-        svg = `<polygon${idAttr} points="${pts.map((x: unknown) => f(Number(x))).join(' ')}"${turn(box)} ${styleOf(s, 'muted')}/>`
-      }
-    } else if (kind === 'text') {
-      const at = nums(s.at, 2, where, 'text: the words, at: [x, y]')
-      const size = num(s.size, 14, where)
-      const anchor = s.anchor ?? 'start'
-      if (!['start', 'middle', 'end'].includes(anchor))
-        err(`${where}: anchor "${anchor}" is none of start, middle, end`)
-      if (at) {
-        const w = textW(s.text, size, Number(s.weight ?? 400) >= 600)
-        box = {
-          x: at[0]! - (anchor === 'middle' ? w / 2 : anchor === 'end' ? w : 0),
-          y: at[1]! - size,
-          w,
-          h: size * 1.2,
-        }
-        const extra = `;font-size:${size}px${s.weight === undefined ? '' : `;font-weight:${s.weight}`}${anchor === 'start' ? '' : `;text-anchor:${anchor}`}${s.font === 'mono' ? `;font-family:${MONO}` : ''}${s.spacing === undefined ? '' : `;letter-spacing:${s.spacing}px`}`
-        svg = `<text${idAttr} x="${f(at[0]!)}" y="${f(at[1]!)}"${turn(box)} ${styleOf(s, 'text', extra)}>${esc(s.text)}</text>`
-      }
-    } else if (kind === 'group') {
-      if (!Array.isArray(s.group)) err(`${where}: group is a list of shapes`)
-      const at = s.at === undefined ? [0, 0] : (nums(s.at, 2, where, 'at: [x, y]') ?? [0, 0])
-      const inner = (Array.isArray(s.group) ? s.group : []).map((c: unknown, i: number) =>
-        shapeOf(c, `${where}.group[${i}]`),
-      )
-      const bs = inner.map((c) => c.box).filter(Boolean) as Box[]
-      if (bs.length) {
-        const [x1, y1] = [Math.min(...bs.map((b) => b.x)), Math.min(...bs.map((b) => b.y))]
-        box = {
-          x: x1 + at[0]!,
-          y: y1 + at[1]!,
-          w: Math.max(...bs.map((b) => b.x + b.w)) - x1,
-          h: Math.max(...bs.map((b) => b.y + b.h)) - y1,
-        }
-        if (bs.length === inner.length) own = { ...box, x: x1, y: y1 }
-      }
-      const move = at[0] || at[1] ? `translate(${f(at[0]!)} ${f(at[1]!)})` : ''
-      const rot =
-        s.rotate !== undefined && box
-          ? `rotate(${num(s.rotate, 0, where)} ${f(box.x + box.w / 2)} ${f(box.y + box.h / 2)})`
-          : ''
-      const tf = [rot, move].filter(Boolean).join(' ')
-      if (el) outer = tf
-      svg = `<g${idAttr}${tf && !el ? ` transform="${tf}"` : ''}${s.opacity === undefined ? '' : ` style="opacity:${s.opacity}"`}>${inner.map((c) => c.svg).join('')}</g>`
-    } else svg = el ? `<g${idAttr}>${s.svg}</g>` : String(s.svg)
-    let tfEl: string | undefined
-    if (s.origin !== undefined && el) {
-      const names = ['center', 'left', 'right', 'top', 'bottom']
-      if (Array.isArray(s.origin) && s.origin.length === 2) {
-        const [px, py] = [Number(s.origin[0]), Number(s.origin[1])]
-        tfEl = `${el}-o`
-        const known = kind === 'group' ? own : box
-        if (known) {
-          // an unseen square around the pivot that holds the shape: its centre is the pivot
-          const reach =
-            Math.max(
-              Math.abs(known.x - px),
-              Math.abs(known.x + known.w - px),
-              Math.abs(known.y - py),
-              Math.abs(known.y + known.h - py),
-            ) *
-              (kind === 'text' ? 1.3 : 1) +
-            6
-          svg = `<g id="${tfEl}"><rect x="${f(px - reach)}" y="${f(py - reach)}" width="${f(2 * reach)}" height="${f(2 * reach)}" style="fill:none;visibility:hidden"/>${svg}</g>`
-        } else {
-          origins.set(tfEl, 'transform-box:view-box;transform-origin:0 0')
-          svg = `<g transform="translate(${f(px)} ${f(py)})"><g id="${tfEl}"><g transform="translate(${f(-px)} ${f(-py)})">${svg}</g></g></g>`
-        }
-      } else if (typeof s.origin === 'string' && s.origin.split(' ').every((w: string) => names.includes(w)))
-        origins.set(el, `transform-box:fill-box;transform-origin:${s.origin}`)
-      else err(`${where}: origin is [x, y] in the shape's own coordinates, or words like "bottom", "top left"`)
-    }
-    if (outer) svg = `<g transform="${outer}">${svg}</g>`
-    if (el) {
-      const id = String(s.id)
-      if (targets.has(id)) err(`${where}: the id "${id}" is taken already`)
-      else {
-        const line = kind === 'line' || (kind === 'path' && s.fill === undefined && s.stroke === undefined)
-        const fill = s.fill ?? (kind === 'text' ? 'text' : s.stroke !== undefined || line ? 'none' : 'muted')
-        targets.set(id, {
-          kind: 'shape',
-          el,
-          ...(tfEl && { tfEl }),
-          ...(s.dash !== undefined && s.dash !== false && { dashed: true }),
-          ...(box && { box }),
-          ...(pathEl && { pathEl }),
-          base: { fill: paint(fill), stroke: paint(s.stroke ?? (line ? 'line' : 'none')) },
-        })
-      }
-    }
-    return { svg, ...(box && { box }) }
-  }
-  for (const n of nodes.values())
-    targets.set(n.id, {
-      kind: 'node',
-      el: n.el,
-      box: n,
-      strokeEl: `${n.el}r`,
-      base: { fill: paint(n.color === undefined ? 'panel' : `${n.color}/14`), stroke: paint(n.color ?? 'line') },
-    })
-  for (const fr of frames) if (!targets.has(fr.name)) targets.set(fr.name, { kind: 'frame', el: fr.el, box: fr.box })
-  if (d.shapes !== undefined && !Array.isArray(d.shapes)) err('shapes: write a list of shapes')
-  const under: string[] = []
-  const over: string[] = []
-  for (const [i, s] of (Array.isArray(d.shapes) ? d.shapes : []).entries()) {
-    const made = shapeOf(s, `shapes[${i}]`)
-    ;(isObj(s) && s.under ? under : over).push(made.svg)
-    const b = made.box
-    if (b && W && (b.x < -1 || b.y < -1 || b.x + b.w > W + 1 || b.y + b.h > H + 1))
-      warn(
-        `shapes[${i}]${isObj(s) && s.id !== undefined ? ` (${s.id})` : ''} reaches outside the drawing (${W} x ${H}): x ${f(b.x)} to ${f(b.x + b.w)}, y ${f(b.y)} to ${f(b.y + b.h)}`,
-      )
-  }
-
-  // ---- who is meant
-  const edgeTarget = (e: DiagramEdge): Target => ({ kind: 'edge', el: e.el, pathEl: `${e.el}p`, dashed: e.dashed })
-  const findEdge = (h: Hop, where: string): { edge: DiagramEdge; reverse: boolean } | undefined => {
-    const fwd = edges.get(edgeKey(h.from, h.to))
-    if (fwd) return { edge: fwd, reverse: false }
-    const back = edges.get(edgeKey(h.to, h.from))
-    if (back) return { edge: back, reverse: true }
-    err(
-      `${where}: there is no edge between "${h.from}" and "${h.to}"; edges: ${[...edges.values()].map((e) => `${e.from} > ${e.to}`).join(', ') || 'none'}`,
-    )
-    return undefined
-  }
-  const isSpec = (tok: string) => /<>|--|>/.test(tok)
-  const pick = (v: unknown, where: string): Target[] => {
-    const out: Target[] = []
-    const tokens = Array.isArray(v) ? v.map(String) : isSpec(String(v)) ? [String(v)] : list(v)
-    for (const tok of tokens) {
-      if (isSpec(tok)) {
-        for (const hop of parseSpec(tok, where, ctx))
-          for (const h of hop) {
-            const found = findEdge(h, where)
-            if (found) out.push(edgeTarget(found.edge))
-          }
-      } else if (tok.includes('*')) {
-        const re = new RegExp(
-          `^${tok
-            .split('*')
-            .map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-            .join('.*')}$`,
-        )
-        const hits = [...targets].filter(([id]) => re.test(id)).map(([, t]) => t)
-        if (!hits.length)
-          err(`${where}: nothing has an id like "${tok}"; ids: ${[...targets.keys()].join(', ') || 'none'}`)
-        out.push(...hits)
-      } else {
-        const t = targets.get(tok)
-        if (t) out.push(t)
-        else {
-          const hint = nearest(tok, [...targets.keys()])
-          err(
-            `${where}: nothing is called "${tok}"${hint ? `; did you mean "${hint}"?` : ''} Ids: ${[...targets.keys()].join(', ') || 'none (give a shape an id)'}`,
-          )
-        }
-      }
-    }
-    return out
-  }
+  const targets = diagramTargets(nodes, frames, paint)
+  const { under, over, origins } = drawShapes(d, { width: W, height: H }, targets, ctx)
+  const { edge: findEdge, pick } = finderOf(targets, edges, ctx)
 
   // ---- motion
   const keyframes = new Map<string, string>()
@@ -651,7 +379,7 @@ export function compile(d: unknown): Result {
         const id = `d-dot${++dotCount}`
         const [a, b] = [fl.a / T, fl.b / T]
         dot(
-          `${found.edge.el}p`,
+          wireEl(found.edge),
           undefined,
           4,
           `dur="${f(T)}s" ${loop ? 'repeatCount="indefinite"' : 'fill="freeze"'} calcMode="linear" keyTimes="0;${Math.round(a * 1000) / 1000};${Math.round(b * 1000) / 1000};1" keyPoints="${found.reverse ? '1;1;0;0' : '0;0;1;1'}"`,
@@ -735,7 +463,7 @@ export function compile(d: unknown): Result {
         for (const hop of parseSpec(spec, where, ctx))
           hop.forEach((h, j) => {
             const found = findEdge(h, where)
-            if (found) emit(`${found.edge.el}p`, j / hop.length, found.reverse)
+            if (found) emit(wireEl(found.edge), j / hop.length, found.reverse)
           })
       } else
         pick(m.flow, where).forEach((x, j, all) => {

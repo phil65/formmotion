@@ -1,0 +1,99 @@
+/** The shapes with coordinates, drawn in the order they are written. */
+import type { Box } from './box.js'
+import type { Canvas } from './canvas.js'
+import type { Context } from './context.js'
+import { isObj, type Obj } from './input.js'
+import { withOrigin, type Origins } from './origin.js'
+import { KINDS, type Drawn, type ShapeKind } from './shape-kinds.js'
+import type { Target, Targets } from './targets.js'
+import { short } from './text.js'
+import type { Paint } from './theme.js'
+
+export interface Shapes {
+  /** Behind the diagram, and over it. */
+  under: string[]
+  over: string[]
+  origins: Origins
+}
+
+const NAMES = Object.keys(KINDS)
+const KEYS = [
+  'id',
+  'fill',
+  'stroke',
+  'width',
+  'opacity',
+  'dash',
+  'cap',
+  'under',
+  'r',
+  'at',
+  'size',
+  'weight',
+  'anchor',
+  'font',
+  'spacing',
+  'rotate',
+  'origin',
+]
+
+/** What motion and steps need to know about a shape with an id. */
+function targetOf(s: Obj, kind: ShapeKind, el: string, drawn: Drawn, tfEl: string | undefined, paint: Paint): Target {
+  const { box, pathEl } = drawn
+  const isLine = kind === 'line' || (kind === 'path' && s.fill === undefined && s.stroke === undefined)
+  const fill = s.fill ?? (kind === 'text' ? 'text' : s.stroke !== undefined || isLine ? 'none' : 'muted')
+  return {
+    kind: 'shape',
+    el,
+    tfEl,
+    box,
+    pathEl,
+    dashed: s.dash !== undefined && s.dash !== false,
+    base: { fill: paint(fill), stroke: paint(s.stroke ?? (isLine ? 'line' : 'none')) },
+  }
+}
+
+/** One shape with all that is in it. Those with an id become targets, the inner ones first. */
+function drawShape(s: unknown, where: string, targets: Targets, origins: Origins, ctx: Context): Drawn {
+  const { err, paint } = ctx
+  if (!isObj(s)) {
+    err(`${where}: a shape is a map like {rect: [x, y, w, h], fill: accent}`)
+    return { svg: '' }
+  }
+  const kinds = Object.keys(s).filter((key): key is ShapeKind => NAMES.includes(key))
+  const kind = kinds[0]
+  if (!kind || kinds.length !== 1) {
+    err(`${where}: a shape has exactly one of ${NAMES.join(', ')}`)
+    return { svg: '' }
+  }
+  ctx.checkKeys(s, KEYS, where, kind)
+  const el = s.id === undefined ? '' : ctx.elId(String(s.id))
+  const inner = (shape: unknown, at: string) => drawShape(shape, at, targets, origins, ctx)
+  const place = { ...ctx, where, el, idAttr: el ? ` id="${el}"` : '', inner }
+  const drawn = KINDS[kind](s, place)
+  const { svg, tfEl } = withOrigin(s, kind, drawn, place, origins)
+  if (el) {
+    const id = String(s.id)
+    if (targets.has(id)) err(`${where}: the id "${id}" is taken already`)
+    else targets.set(id, targetOf(s, kind, el, drawn, tfEl, paint))
+  }
+  return { svg: drawn.outer ? `<g transform="${drawn.outer}">${svg}</g>` : svg, box: drawn.box }
+}
+
+const isOutside = (b: Box, { width, height }: Canvas) =>
+  b.x < -1 || b.y < -1 || b.x + b.w > width + 1 || b.y + b.h > height + 1
+
+export function drawShapes(d: Obj, canvas: Canvas, targets: Targets, ctx: Context): Shapes {
+  const shapes: Shapes = { under: [], over: [], origins: new Map() }
+  if (d.shapes !== undefined && !Array.isArray(d.shapes)) ctx.err('shapes: write a list of shapes')
+  for (const [i, s] of (Array.isArray(d.shapes) ? d.shapes : []).entries()) {
+    const where = `shapes[${i}]`
+    const { svg, box: b } = drawShape(s, where, targets, shapes.origins, ctx)
+    ;(isObj(s) && s.under ? shapes.under : shapes.over).push(svg)
+    if (b && canvas.width && isOutside(b, canvas))
+      ctx.warn(
+        `${where}${isObj(s) && s.id !== undefined ? ` (${s.id})` : ''} reaches outside the drawing (${canvas.width} x ${canvas.height}): x ${short(b.x)} to ${short(b.x + b.w)}, y ${short(b.y)} to ${short(b.y + b.h)}`,
+      )
+  }
+  return shapes
+}
