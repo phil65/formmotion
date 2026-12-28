@@ -228,7 +228,7 @@ export function layOutLayered(d: Obj, size: Canvas | undefined, diagram: Diagram
     const c = placed.cnodes[list.length + i]!
     Object.assign(frame.box, boxOf(c, c.w, c.h))
   })
-  holdRooms(kept, nodes, AIR)
+  holdRooms(kept, kept, nodes, AIR)
   const cross = across ? 'y' : 'x'
   const routes = new Map(
     [...edges.values()].map((e, i) => {

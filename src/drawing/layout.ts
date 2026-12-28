@@ -1,5 +1,5 @@
 /** Where the nodes go. Each function writes into the boxes of the nodes it is given. */
-import { NONE } from './box.js'
+import { NONE, type Sides } from './box.js'
 import type { Canvas } from './canvas.js'
 import { edgeKey } from './edges.js'
 import { FRAME, type Frame } from './groups.js'
@@ -154,6 +154,11 @@ function stretch(nodes: DiagramNode[], frames: Frame[], pos: 'x' | 'y', room: nu
  */
 function alignDots({ nodes, edges, across }: Diagram): void {
   const [pos, ext, along, length] = across ? (['y', 'h', 'x', 'w'] as const) : (['x', 'w', 'y', 'h'] as const)
+  const [upright, level] = [
+    ['top', 'bottom'],
+    ['left', 'right'],
+  ] as const
+  const [sides, flow] = across ? [upright, level] : [level, upright]
   for (const dot of nodes.values()) {
     if (dot.shape !== 'dot') continue
     const ends = [...edges.values()].filter((e) => e.from === dot.id || e.to === dot.id)
@@ -161,10 +166,20 @@ function alignDots({ nodes, edges, across }: Diagram): void {
     if (other.rank === dot.rank) continue
     const at = other[pos] + (other[ext] - dot[ext]) / 2
     const mates = [...nodes.values()].filter((n) => n !== dot && n.rank === dot.rank)
-    const free = mates.every((n) => at + dot[ext] + DOT_NODE_GAP <= n[pos] || n[pos] + n[ext] + DOT_NODE_GAP <= at)
+    // what hangs on the dot or on the others keeps its room
+    const gap = (first: DiagramNode, second: DiagramNode, [before, after]: readonly [keyof Sides, keyof Sides]) =>
+      first.past[after] + second.past[before]
+    const free = mates.every(
+      (n) =>
+        at + dot[ext] + DOT_NODE_GAP + gap(dot, n, sides) <= n[pos] ||
+        n[pos] + n[ext] + DOT_NODE_GAP + gap(n, dot, sides) <= at,
+    )
     if (free) dot[pos] = at
     if (mates.length || Math.abs(other.rank - dot.rank) !== 1) continue
-    dot[along] = dot.rank < other.rank ? other[along] - DOT_GAP - dot[length] : other[along] + other[length] + DOT_GAP
+    dot[along] =
+      dot.rank < other.rank
+        ? other[along] - DOT_GAP - gap(dot, other, flow) - dot[length]
+        : other[along] + other[length] + DOT_GAP + gap(other, dot, flow)
   }
 }
 

@@ -319,4 +319,54 @@ describe('the room for a shape that hangs on a node', () => {
       'shapes[0]: room is false for a shape that takes no room in the drawing',
     ])
   })
+
+  test('is kept for each shape inside a group, and room: false counts there too', () => {
+    const plain = made([])
+    const two = [
+      { ...note, on: 'web', side: 'bottom' },
+      { ...note, on: 'db', side: 'right' },
+    ]
+    const both = made([{ group: two }])
+    expect(both.width).toBeGreaterThan(plain.width! + 100)
+    expect(both.height).toBeGreaterThan(plain.height!)
+    expect(both.warnings).toEqual([])
+    for (const shapes of [[{ group: two, room: false }], [{ group: two.map((s) => ({ ...s, room: false })) }]])
+      expect(made(shapes).width).toBe(plain.width)
+    expect(made([{ group: [{ ...note, on: 'db', room: 3 }] }]).errors).toEqual([
+      'shapes[0].group[0]: room is false for a shape that takes no room in the drawing',
+    ])
+  })
+
+  test('is none for a shape with a point that is a number: that one stands in the drawing', () => {
+    const where = (svg: string | undefined) => ['web', 'api', 'worker', 'db'].map((id) => boxOf(svg, id))
+    expect(where(made([{ line: ['api.right', 0, 0] }]).svg)).toEqual(where(made([]).svg))
+  })
+
+  test('leaves the name of the frame free when the shape is above its node', () => {
+    const down = { dir: 'down', edges: ['a > b'], groups: { inner: 'a', outer: 'a, b' } }
+    const { svg } = made([{ ...note, on: 'a', side: 'top' }], down)
+    const [inner, outer, a] = [frameOf(svg, 'inner'), frameOf(svg, 'outer'), boxOf(svg, 'a')]
+    // the note is 6 above the node and 12 high; the names are written 18 below the top of their frames
+    expect(a.y - 18 - inner.y).toBeGreaterThanOrEqual(24)
+    expect(inner.y - outer.y).toBeGreaterThanOrEqual(24)
+  })
+
+  test('stays inside the frames around its frame, and off the frame beside it', () => {
+    // the outer frame can't follow: d is in the way
+    const nested = { edges: ['a > b', 'a > c', 'c > d'], groups: { inner: 'b', outer: 'a, b, c' } }
+    const one = made([{ ...note, on: 'b', side: 'right' }], nested)
+    const [inner, outer] = [frameOf(one.svg, 'inner'), frameOf(one.svg, 'outer')]
+    expect(inner.x + inner.w).toBeLessThan(outer.x + outer.w)
+    const beside = { dir: 'down', edges: ['a > b'], groups: { g1: 'a', g2: 'b' } }
+    const two = made([{ circle: [0, 45, 45], on: 'a', side: 'bottom' }], beside)
+    const [g1, g2] = [frameOf(two.svg, 'g1'), frameOf(two.svg, 'g2')]
+    expect(g1.y + g1.h).toBeLessThan(g2.y)
+  })
+
+  test('is kept beside a dot that stands right before its node', () => {
+    const start = { nodes: { start: { shape: 'dot' } }, edges: ['start > api'], groups: {}, ranks: ['start', 'api'] }
+    const x = (svg: string | undefined) => boxOf(svg, 'api').x
+    const plain = x(made([], start).svg)
+    expect(x(made([{ ...note, on: 'start', side: 'right' }], start).svg)).toBeGreaterThan(plain + 80)
+  })
 })

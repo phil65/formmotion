@@ -1,5 +1,5 @@
 /** The shapes with coordinates, drawn in the order they are written. */
-import { hung, type Anchor, type Anchors, type Hanging } from './anchors.js'
+import { hangsWhole, hung, type Anchor, type Anchors, type Hanging } from './anchors.js'
 import type { Box } from './box.js'
 import type { Canvas } from './canvas.js'
 import type { Context } from './context.js'
@@ -31,6 +31,8 @@ export interface Hung {
   box: Box
   /** What it hangs on. */
   on: Anchor[]
+  /** All of it hangs there: one with a number for a point stands in the drawing too, and gets no room at a node. */
+  whole: boolean
 }
 
 export interface Follower {
@@ -125,14 +127,21 @@ function drawShape(
       of: [...used].map((anchor) => anchor.el),
       opacity: s.opacity === undefined ? undefined : String(s.opacity),
     })
-    for (const anchor of used) hanging.used.add(anchor)
   }
-  // what is inside a group that is moved counts from the group
-  const within = { ...hanging, moved: hanging.moved || given.at !== undefined || given.on !== undefined }
+  if (given.room !== undefined && typeof given.room !== 'boolean')
+    err(`${where}: room is false for a shape that takes no room in the drawing`)
+  // what is inside a group that is moved counts from the group, and a group without room has none for what is inside
+  const within = {
+    ...hanging,
+    moved: hanging.moved || given.at !== undefined || given.on !== undefined,
+    roomless: hanging.roomless || given.room === false,
+  }
   const inner = (shape: unknown, at: string) => drawShape(shape, at, targets, shapes, within, ctx)
   const place = { ...ctx, where, el, idAttr: el ? ` id="${el}"` : '', inner }
   const drawn = KINDS[kind](s, place)
   const { svg, tfEl } = withOrigin(s, kind, drawn, place, shapes.origins)
+  if (used.size && drawn.box && !within.roomless)
+    shapes.hung.push({ box: drawn.box, on: [...used], whole: hangsWhole(given, kind) })
   if (el) {
     shapes.elements.set(el, drawn.svg)
     if (drawn.pathEl && drawn.line) shapes.lines.set(drawn.pathEl, drawn.line)
@@ -163,12 +172,9 @@ export function drawShapes(d: Obj, canvas: Canvas, targets: Targets, anchors: An
   for (const [i, s] of (Array.isArray(d.shapes) ? d.shapes : []).entries()) {
     const where = `shapes[${i}]`
     // what it hangs on, and what is inside it
-    const hanging: Hanging = { anchors, moved: false, used: new Set() }
+    const hanging: Hanging = { anchors, moved: false, roomless: false, used: new Set() }
     const { svg, box: b } = drawShape(s, where, targets, shapes, hanging, ctx)
     ;(isObj(s) && s.under ? shapes.under : shapes.over).push(svg)
-    if (isObj(s) && s.room !== undefined && typeof s.room !== 'boolean')
-      ctx.err(`${where}: room is false for a shape that takes no room in the drawing`)
-    if (hanging.used.size && b && !(isObj(s) && s.room === false)) shapes.hung.push({ box: b, on: [...hanging.used] })
     if (b && canvas.width && isOutside(b, canvas))
       ctx.warn(
         `${where}${isObj(s) && s.id !== undefined ? ` (${s.id})` : ''} reaches outside the drawing (${canvas.width} x ${canvas.height}): x ${short(b.x)} to ${short(b.x + b.w)}, y ${short(b.y)} to ${short(b.y + b.h)}`,

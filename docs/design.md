@@ -383,6 +383,22 @@ becomes room of the node (`hung`, part of `past` like the room of a loop), and t
 frame of its group holds a note, nodes side by side in a rank move apart, and a frame that the layered layout placed
 grows along the flow where no foreign node comes under it. `room: false` on a shape keeps none.
 
+Each shape that hangs is counted by itself, those inside a group too, and only one that hangs with all of its points:
+a line from a node to a place written in numbers stands in the drawing and gets no room. A frame grows one side at a
+time, and only where nothing comes under it: no node that is not in it, no frame beside it, and the frames around it
+must be able to follow (an inner frame never leaves its outer one). Above what it holds a frame keeps 18 px, above a
+frame inside it 26 px, so that its name stays free. With a `size`, what stands around the nodes (arcs, frames, shapes
+on frames) can need more than the nodes were spread for: the nodes are placed again with that much less, up to three
+times, and when it still does not fit they stand as without a size, where that fits.
+
+Gemini reviewed the first commit and found eight faults. Two were gone with the second commit (a false "too small"
+with nested frames, loose frames over foreign nodes); six were true and are fixed: an inner frame grew out of its outer
+one, a note above a node lay on the name of the frame, a frame grew into the frame beside it, `room` inside a group
+shape did nothing, a line with one fixed point got room at its node, and a dot right before its node lost the room of
+its note. 3 000 random diagrams with notes (`tool/fuzz_notes.ts`): no error, no `NaN`; frames over nodes that are not
+in them 403 with notes against 411 without; a size 40 px larger than needed called "too small" in 0 cases (275 before
+the change, an older fault with arcs and written ranks).
+
 
 After that:
 

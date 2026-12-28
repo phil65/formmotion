@@ -83,10 +83,21 @@ export function hangs(s: unknown): boolean {
   return Array.isArray(s.group) && s.group.some(hangs)
 }
 
+/** Whether all of a shape hangs on what it names: it is `on` something, or each of its points is a name. */
+export function hangsWhole(s: Obj, kind: string): boolean {
+  if (s.on !== undefined) return true
+  const named = (v: unknown) => typeof v === 'string' && NAMED.test(v.trim())
+  if (kind === 'line' || kind === 'poly') return Array.isArray(s[kind]) && s[kind].every(named)
+  if (LISTS.includes(kind)) return Array.isArray(s[kind]) && named(s[kind][0])
+  return (kind === 'text' || kind === 'group') && named(s.at)
+}
+
 export interface Hanging {
   anchors: Anchors
   /** Inside a group that is moved (`at`, `on`): there the numbers count from the group, and names have no place. */
   moved: boolean
+  /** Inside a group with `room: false`. */
+  roomless: boolean
   /** What the shapes hang on, filled in as they are read. */
   used: Set<Anchor>
 }

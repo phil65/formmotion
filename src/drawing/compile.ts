@@ -62,8 +62,8 @@ const AIR = 6
 function keepRoom(hung: Hung[], nodes: Nodes): boolean {
   const isNode = new Set<Box>(nodes.values())
   let more = false
-  for (const { box, on } of hung) {
-    if (on.length !== 1 || !isNode.has(on[0]!.box)) continue
+  for (const { box, on, whole } of hung) {
+    if (!whole || on.length !== 1 || !isNode.has(on[0]!.box)) continue
     const n = on[0]!.box as DiagramNode
     const reach = [n.x - box.x, box.x + box.w - n.x - n.w, n.y - box.y, box.y + box.h - n.y - n.h]
     const [left, right, top, bottom] = reach.map((by) => (by > FREE ? Math.ceil(by) + AIR : 0)) as [
@@ -114,7 +114,11 @@ export function compile(d: unknown): Result {
     if (!layered) layOut(full, asked, ranks, frames, diagram)
     // the arcs of long edges need room: frames and the drawing grow by it
     const arcs = layered ? [] : arcsOf(diagram)
-    placeFrames(layered?.loose ?? frames, nodes, arcs, !layered, { ...ctx, ...say })
+    const loose = layered?.loose
+    placeFrames(loose ?? frames, loose ? frames.filter((f) => !loose.includes(f)) : [], nodes, arcs, !layered, {
+      ...ctx,
+      ...say,
+    })
     const rooms = layered?.rooms ?? arcs.map((arc) => arc.room)
     // the shapes that hang on nodes too: they are drawn once here, only to see how far they reach
     const unseen = { ...newMessages(), paint: ctx.paint, elId: idMaker(d) }
@@ -130,9 +134,21 @@ export function compile(d: unknown): Result {
   // the nodes were spread over the size; what stands around them (arcs, frames, shapes on frames) may then need more
   // than it has: once more with that much less to spread over
   const content = (): Content => ({ nodes, frames, rooms: [...placed.rooms, ...placed.hung.map((h) => h.box)] })
-  const over = size && overflow(full, size, content())
-  if (size && over && (over.width > 0.01 || over.height > 0.01))
-    placed = again({ width: Math.max(1, size.width - over.width), height: Math.max(1, size.height - over.height) })
+  // the overflow doesn't shrink evenly with the size, so a few times; and when it stays, the nodes stand as they would
+  // without a size, where that fits
+  const isOver = () => {
+    const over = size && overflow(full, size, content())
+    return over && (over.width > 0.01 || over.height > 0.01) ? over : undefined
+  }
+  let asked = size
+  for (let round = 0, over = isOver(); asked && over && round < 3; round++, over = isOver()) {
+    asked = { width: Math.max(1, asked.width - over.width), height: Math.max(1, asked.height - over.height) }
+    placed = again(asked)
+  }
+  if (isOver()) {
+    placed = again(undefined)
+    if (isOver()) placed = again(asked)
+  }
   said.errors.forEach(ctx.err)
   said.warnings.forEach(ctx.warn)
   const canvas = placeOnCanvas(full, size, content(), ctx)
