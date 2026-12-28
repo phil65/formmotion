@@ -111,17 +111,22 @@ function spreadOf(stops: Stop[], room: number, most: number): number {
   return Math.max(1, spread)
 }
 
-/** Spreads the nodes over the room there is; they keep their size. */
+/** Spreads the nodes over the room there is; they keep their size, and their middles stay in line. */
 function stretch(nodes: DiagramNode[], frames: Frame[], pos: 'x' | 'y', room: number, most: number): void {
   const [ext, before, after] = pos === 'x' ? (['w', 'left', 'right'] as const) : (['h', 'top', 'bottom'] as const)
   const framed = new Set(frames.flatMap((frame) => frame.of))
+  const middle = (n: DiagramNode) => n[pos] + n[ext] / 2
   const stops = nodes.map((n) => {
     const past = framed.has(n) ? FRAME : NONE
-    return { at: n[pos], before: past[before] + n.past[before], after: n[ext] + past[after] + n.past[after] }
+    const half = n[ext] / 2
+    return { at: middle(n), before: half + past[before] + n.past[before], after: half + past[after] + n.past[after] }
   })
-  const start = Math.min(...nodes.map((n) => n[pos]))
   const spread = spreadOf(stops, room, most)
-  if (spread > 1) for (const n of nodes) n[pos] = start + (n[pos] - start) * spread
+  if (spread <= 1) return
+  const start = Math.min(...nodes.map((n) => n[pos]))
+  for (const n of nodes) n[pos] = middle(n) * spread - n[ext] / 2
+  const moved = Math.min(...nodes.map((n) => n[pos]))
+  for (const n of nodes) n[pos] += start - moved
 }
 
 /** `size` is what the drawing is asked to fill. */

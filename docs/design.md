@@ -148,12 +148,17 @@ Found in the trial and while the compiler was split. A fix may change snapshots:
 | `blink` / `flash` on a pale shape went to opacity 1 | fixed: they go from its own opacity to a part of it |
 | `anim` with `times` that are no numbers gave `NaN` | fixed: an error, also for times that fall or leave 0 to 1 |
 | Raw `svg` shapes and groups ignored the style keys | fixed: `opacity` counts on both; `fill`, `stroke`, `width`, `dash`, `cap` are an error that says where to write them |
+| `size` moved a node of another height out of line with its neighbours (a hub with a second line stood 2.6 px above the middle row, its wires bent) | fixed: the middles are spread, not the corners |
+| `animate: flow` moved the dots of edges that leave one rank as one | fixed: they are spread over a round |
 
 Still open, in the order they will be taken:
 
 | Fault | Where it lives |
 | --- | --- |
 | Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas. Needs a word in the format. Proposals: A `on: <node>, side: right` on a shape (recommended: one key, no arithmetic); B node names as points (`api.right`) wherever a point is written |
+| A state machine needs shapes with coordinates for three things: the start dot (a `circle` node is at least 104 px wide), the double border of an end state, a border in a colour without the tint. Both writers of the measurement below read the coordinates out of the SVG | `nodes.ts`, `layout.ts`. Proposal: `shape: dot` (small, no label), `border: double`, and a word for "border only" |
+| Two edges at one side of a node meet in one point (`timeout` arrives where `reset()` leaves), so both writers drew one of them as a path by hand | `wires.ts`: `sides.ts` gives every edge the middle of the side |
+| Placed by itself, the state machine `n-b` is 1 230 px wide and edges cross two labels; with two rows given by `ranks` it is right | `ranks.ts`, `wires.ts` |
 | An arc whose both sides are blocked still runs behind a node; `size` does not count the room of arcs when it spreads the nodes (the drawing grows, with the warning) | `detours.ts`, `layout.ts` |
 | The labels of an edge pair to a node that stands higher or lower sit on the other edges of a fan | `wires.ts` |
 | A frame's name can stand on an arc that begins inside it and ends outside | `groups.ts` |
@@ -225,15 +230,36 @@ non-trivial changes (skill `cross-review`).
 
 One at a time, announced before it starts.
 
-**Next, the owner said yes (2026-12-28), not started:** `animate` from the guide alone. Two fresh agents (Claude Opus),
-each makes three graphics in a row: the trial's briefs `arch` (architecture with data flow), `pipeline` (builds up step
-by step) and `n-b` (state machine), in `experiments/compact-drawings/tasks/`. Each gets the brief, `formmotion guide
-format` and the check (`uvx framesheet inspect`), nothing else. Counted per graphic: rounds (writes or edits of the
-source), output tokens of the run, tokens of the final source, and whether `animate` was used at all. Held against the
-trial's second draft of the format on the same briefs (output 1 414 / 1 917 / 5 950, source 85 / 169 / 736 tokens,
-1.6 rounds on average); there every graphic had a fresh agent of its own, so the fixed cost of a run is not the same.
-Then look at the pictures: does `n-b` now come out as a diagram (loops, pairs, edges back) and not as shapes with
-coordinates in a program?
+**Done 2026-12-28: `animate` from the guide alone.** Two fresh agents (Claude Opus 5.6), each made the trial's briefs
+`arch`, `pipeline` and `n-b` in a row (the second one in the order `n-b`, `pipeline`, `arch`), with the brief, `formmotion
+guide format` and `uvx framesheet inspect`, nothing else; neither looked at anything else. Held against the trial's second
+draft of the format, where every graphic had a fresh agent of its own. Material: `experiments/compact-drawings/runs/_animate/`,
+counted with `tool/in_a_row.py` (per graphic from the transcript; rounds are the writes that happened, not the report).
+
+| | draft 2 | agent A | agent B |
+| --- | ---: | ---: | ---: |
+| output tokens: arch | 1 414 | 1 519 (first) | 636 (third) |
+| pipeline | 1 917 | 1 309 | 1 174 |
+| n-b | 5 950 | 3 810 (third) | 4 542 (first) |
+| reading the guide, the report | in the above | 158 + 1 430 | 159 + 1 571 |
+| all three | 9 281 | 8 226 | 8 082 |
+| source tokens: arch / pipeline / n-b | 85 / 169 / 736 | 109 / 32 / 324 | 89 / 176 / 343 |
+| rounds: arch / pipeline / n-b | 1 / 1 / 2 | 3 / 2 / 4 | 1 / 1 / 4 |
+
+- **The run got 11 to 13 % cheaper, not more.** A graphic that is not the first costs clearly less (arch 636, pipeline
+  1 174 to 1 309), the report for three is as long as three reports.
+- **`animate` was used in one of four animated graphics**, and there only in a second round, to shorten steps that were
+  already right (176 tokens of source became 32). B wrote the steps by hand because the guide did not say that `build`
+  turns finished steps green. For `arch` neither took `animate: flow`: the brief wants the dots out of step, and
+  `flow` moved those of one rank as one. Both are changed now (the guide, and `flow` spreads them).
+- **`n-b` is a diagram now**: nodes, edges and `ranks` in YAML, half the source of the program with coordinates it was.
+  It still took four rounds each and five or six shapes with coordinates read out of the SVG: the start dot, the double
+  border, a border without tint, and the edge `Failed > Idle`, which the tool attaches where another edge already is.
+  These are in the list of faults above. Without the last one the tool's own picture with two given rows is right.
+- More rounds than in draft 2 (2.0 and 3.0 against 1.3): A tried a key the guide seemed to promise (`stagger` on `flow`)
+  and rewrote a right file to make it shorter; the rest is `n-b`.
+- The pictures: all six are right and clean. Seen by the agents and confirmed: a hub with a second line stood 2.6 px
+  above its row (fixed).
 
 After that:
 
@@ -245,7 +271,8 @@ After that:
 4. One agent, many graphics in a row (the fixed cost is paid once).
 5. Another vendor's model as the writer.
 
-How a measurement is run is in the trial's folder: `tool/usage.py`, `split.py`, `notes.py`, `measure.py`. Also there, for
+How a measurement is run is in the trial's folder: `tool/usage.py`, `split.py`, `notes.py`, `measure.py`, and
+`in_a_row.py` for one agent that makes several graphics. Also there, for
 the layout: `tool/fuzz_layout.ts <repo>` (4 000 random diagrams: errors, `NaN`, edges that leave the drawing or run
 behind a node) and `tool/chain.ts <repo> <n>` (the time for a chain of n nodes); `examples-2026-12-28/` has the five
 drawings the arcs and `animate` were looked at with.

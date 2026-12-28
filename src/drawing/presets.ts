@@ -66,11 +66,19 @@ function buildSteps(ranks: DiagramNode[][], { nodes, edges }: Diagram, every: nu
   return [...steps, { done: ids(ranks.at(-1)!), ...(back.length ? { draw: back, hold: every } : { hold: 0 }) }]
 }
 
-/** A dot on every edge, all the time; those of a later rank are behind, so that it looks like one stream. */
-const flowMotion = (ranks: DiagramNode[][], { nodes, edges }: Diagram, every: number): Obj[] =>
-  [...edges.values()]
-    .filter((e) => e.from !== e.to)
-    .map((e) => ({ flow: spec(e), dur: every, delay: (nodes.get(e.from)!.rank / ranks.length) * every }))
+/**
+ * A dot on every edge, all the time; those of a later rank are behind, so that it looks like one stream, and those
+ * that leave one rank side by side are spread over a round, so that they do not move as one.
+ */
+function flowMotion(ranks: DiagramNode[][], { nodes, edges }: Diagram, every: number): Obj[] {
+  const rankOf = (e: DiagramEdge) => nodes.get(e.from)!.rank
+  const moving = [...edges.values()].filter((e) => e.from !== e.to)
+  const beside = (e: DiagramEdge) => moving.filter((other) => rankOf(other) === rankOf(e))
+  return moving.map((e) => {
+    const lane = beside(e)
+    return { flow: spec(e), dur: every, delay: (rankOf(e) / ranks.length + lane.indexOf(e) / lane.length) * every }
+  })
+}
 
 /** A dot runs from node to node; the node it leaves is marked while it is on its way. */
 function walkSteps(path: string, { edges }: Diagram, every: number, ctx: Context): Obj[] {

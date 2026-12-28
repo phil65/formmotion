@@ -38,9 +38,11 @@ groups:                             # dashed frame with its name around nodes
 
 - An id that only `edges` names is a node with the id as its label (ids may have spaces): `- Lint > Types > Tests` is a
   whole diagram. `nodes` is only for those that need another label, a second line or a colour.
+- `color` on a node colours its border and tints its fill. A node is at least 104 px wide, whatever its label.
 - Two nodes have one edge in each direction (`a > b` and `b > a`, drawn side by side); two texts for the same one go into
   one label. `a > a` is a small loop at the node.
-- `size: [width, height]` is optional here: the diagram spreads out to fill it. When it needs more, a warning says how much.
+- `size: [width, height]` is optional here: the nodes move apart towards it (up to nearly twice as far, they do not
+  grow) and the rest stays empty around them. When the diagram needs more, a warning says how much.
 - Placement follows the edges, left to right (`dir: down` for top to bottom), beginning at the node that nothing points
   at, else at the first one of the first edge; an edge back to an earlier node (`ready > idle`) does not move it. An edge with nodes
   between its ends goes around them in an arc. To place by hand, `ranks` lists the columns (rows with `dir: down`) in
@@ -52,8 +54,11 @@ groups:                             # dashed frame with its name around nodes
 ### animate: the usual motion of a diagram, in one line
 
 ```yaml
-animate: build                      # it builds up in reading order: edges draw themselves, the newest nodes are marked
-animate: flow                       # a dot runs along every edge, all the time (goes with motion, and with steps)
+animate: build                      # it builds up in reading order: edges draw themselves, the newest nodes have the
+                                    # accent border, the ones before turn green; at the end all are green, then it
+                                    # fades out and starts again
+animate: flow                       # a dot runs along every edge, all the time, edges side by side out of step
+                                    # (goes with motion, and with steps)
 animate: {walk: "idle > loading > ready > idle", every: 1}   # a dot from node to node along the edges, each marked in turn
 ```
 
@@ -80,18 +85,20 @@ shapes:
 
 Common keys: `id`, `fill`, `stroke`, `width` (1.5), `opacity`, `dash`, `cap`, `rotate` (degrees, around its centre), `under: true` (behind the diagram),
 `origin` (the pivot for turning and scaling: `[x, y]` in the shape's own coordinates, or `bottom`, `top left`, …; default: its centre).
-Text defaults to the text colour, other shapes to muted, lines and paths to a thin line. Ids inside groups can be animated too.
+Text defaults to the text colour, other shapes to muted, lines and paths to a thin line in `line`, the colour of edges and
+node borders. Ids inside groups can be animated too.
 
 ## Motion: all the time
 
-Each entry is one verb on ids. Ids may be a list (`a, b`), a pattern (`dot*`, only `*`) or edges (`a > b`).
-`dur` is seconds per round. `stagger: 0.2` puts each one 0.2 s behind the one before; the rounds are already under way at
-t = 0. Several verbs on one id combine. Defaults are in the comments.
+Each entry is one verb on ids. Ids may be a list (`a, b`), a pattern (`dot*`, only `*`, not inside an edge) or edges
+(`a > b`). `dur` is seconds per round. `stagger: 0.2` puts each one 0.2 s behind the one before (not for `flow`: its
+dots are out of step by themselves), `delay: 0.5` the whole entry (not `glow`, `dash`); the rounds are already under way at t = 0. Several
+verbs on one id combine. Defaults are in the comments.
 
 ```yaml
 motion:
   - {flow: "web, cli > hub > db"}          # dots along edges (also "--" ones) or a path / line id, spread out by
-                                           # themselves; dur: 1.6 per edge, dots: 1, r: 3.5, color, reverse
+                                           # themselves; dur: 1.6 per edge, dots: 1, r: 3.5, color, reverse, delay
   - {glow: hub}                            # soft pulsing halo behind it; dur: 3, color
   - {pulse: hub}                           # grows and shrinks; scale: 1.06, dur: 2
   - {blink: led}                           # opacity to 0.3 and back; to, dur: 2

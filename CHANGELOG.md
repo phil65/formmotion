@@ -23,3 +23,5 @@
 - Errors instead of silence for `times` that are none and for `fill` and its like on a group or on raw SVG.
 - `animate: build`, `animate: flow` and `animate: {walk: "a > b > c"}` write the usual steps or motion of a diagram.
 - A frame holds the arcs of the edges between its nodes.
+- `size` keeps nodes of different heights in line when it spreads them, and `animate: flow` moves the dots of edges
+  side by side out of step.

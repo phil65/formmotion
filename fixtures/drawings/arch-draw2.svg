@@ -3,24 +3,24 @@
 <defs><radialGradient id="d-glow0"><stop offset="0" stop-color="#58a6ff" stop-opacity=".45"/><stop offset="1" stop-color="#58a6ff" stop-opacity="0"/></radialGradient></defs>
 <rect x=".5" y=".5" width="959" height="359" rx="14" style="fill:#0d1117;stroke:#30363d"/>
 <text class="t" x="32" y="52">One pool, many agents</text>
-<ellipse id="d-halo0" cx="499.76" cy="196.28" rx="94.5" ry="63" fill="url(#d-glow0)"/>
-<g id="d-e-web-ui-hub"><path id="d-e-web-ui-hubp" class="w" d="M165 102C298.13 102 298.13 196.28 431.26 196.28"/><g id="d-e-web-ui-hubh"><path class="a" d="M439.26 196.28L430.26 200.78L430.26 191.78Z"/></g></g>
-<g id="d-e-cli-hub"><path id="d-e-cli-hubp" class="w" d="M165 200C298.13 200 298.13 196.28 431.26 196.28"/><g id="d-e-cli-hubh"><path class="a" d="M439.26 196.28L430.26 200.78L430.26 191.78Z"/></g></g>
-<g id="d-e-ide-plugin-hub"><path id="d-e-ide-plugin-hubp" class="w" d="M165 298C298.13 298 298.13 196.28 431.26 196.28"/><g id="d-e-ide-plugin-hubh"><path class="a" d="M439.26 196.28L430.26 200.78L430.26 191.78Z"/></g></g>
-<g id="d-e-hub-claude"><path id="d-e-hub-claudep" class="w" d="M560.26 196.28C688.13 196.28 688.13 102 816 102"/><g id="d-e-hub-claudeh"><path class="a" d="M824 102L815 106.5L815 97.5Z"/></g></g>
-<g id="d-e-hub-codex"><path id="d-e-hub-codexp" class="w" d="M560.26 196.28C688.13 196.28 688.13 200 816 200"/><g id="d-e-hub-codexh"><path class="a" d="M824 200L815 204.5L815 195.5Z"/></g></g>
-<g id="d-e-hub-gemini"><path id="d-e-hub-geminip" class="w" d="M560.26 196.28C688.13 196.28 688.13 298 816 298"/><g id="d-e-hub-geminih"><path class="a" d="M824 298L815 302.5L815 293.5Z"/></g></g>
+<ellipse id="d-halo0" cx="501.03" cy="200" rx="94.5" ry="63" fill="url(#d-glow0)"/>
+<g id="d-e-web-ui-hub"><path id="d-e-web-ui-hubp" class="w" d="M166.63 102C299.58 102 299.58 200 432.53 200"/><g id="d-e-web-ui-hubh"><path class="a" d="M440.53 200L431.53 204.5L431.53 195.5Z"/></g></g>
+<g id="d-e-cli-hub"><path id="d-e-cli-hubp" class="w" d="M166.63 200C299.58 200 299.58 200 432.53 200"/><g id="d-e-cli-hubh"><path class="a" d="M440.53 200L431.53 204.5L431.53 195.5Z"/></g></g>
+<g id="d-e-ide-plugin-hub"><path id="d-e-ide-plugin-hubp" class="w" d="M166.63 298C299.58 298 299.58 200 432.53 200"/><g id="d-e-ide-plugin-hubh"><path class="a" d="M440.53 200L431.53 204.5L431.53 195.5Z"/></g></g>
+<g id="d-e-hub-claude"><path id="d-e-hub-claudep" class="w" d="M561.53 200C687.95 200 687.95 102 814.38 102"/><g id="d-e-hub-claudeh"><path class="a" d="M822.38 102L813.38 106.5L813.38 97.5Z"/></g></g>
+<g id="d-e-hub-codex"><path id="d-e-hub-codexp" class="w" d="M561.53 200C687.95 200 687.95 200 814.38 200"/><g id="d-e-hub-codexh"><path class="a" d="M822.38 200L813.38 204.5L813.38 195.5Z"/></g></g>
+<g id="d-e-hub-gemini"><path id="d-e-hub-geminip" class="w" d="M561.53 200C687.95 200 687.95 298 814.38 298"/><g id="d-e-hub-geminih"><path class="a" d="M822.38 298L813.38 302.5L813.38 293.5Z"/></g></g>
 <circle class="dot" r="3.5"><animateMotion dur="1.6s" begin="-1.6s" repeatCount="indefinite"><mpath href="#d-e-web-ui-hubp"/></animateMotion></circle>
 <circle class="dot" r="3.5"><animateMotion dur="1.6s" begin="-1.07s" repeatCount="indefinite"><mpath href="#d-e-cli-hubp"/></animateMotion></circle>
 <circle class="dot" r="3.5"><animateMotion dur="1.6s" begin="-0.53s" repeatCount="indefinite"><mpath href="#d-e-ide-plugin-hubp"/></animateMotion></circle>
 <circle class="dot" r="3.5"><animateMotion dur="1.6s" begin="-1.6s" repeatCount="indefinite"><mpath href="#d-e-hub-claudep"/></animateMotion></circle>
 <circle class="dot" r="3.5"><animateMotion dur="1.6s" begin="-1.07s" repeatCount="indefinite"><mpath href="#d-e-hub-codexp"/></animateMotion></circle>
 <circle class="dot" r="3.5"><animateMotion dur="1.6s" begin="-0.53s" repeatCount="indefinite"><mpath href="#d-e-hub-geminip"/></animateMotion></circle>
-<g id="d-hub" class="n"><rect id="d-hubr" x="439.26" y="167.28" width="121" height="58" rx="10"/><text x="499.76" y="193.28">agentpool</text><text class="s" x="499.76" y="211.28">router</text></g>
-<g id="d-web-ui" class="n"><rect id="d-web-uir" x="32" y="80" width="133" height="44" rx="10"/><text x="98.5" y="107">Web UI</text></g>
-<g id="d-cli" class="n"><rect id="d-clir" x="32" y="178" width="133" height="44" rx="10"/><text x="98.5" y="205">CLI</text></g>
-<g id="d-ide-plugin" class="n"><rect id="d-ide-pluginr" x="32" y="276" width="133" height="44" rx="10"/><text x="98.5" y="303">IDE plugin</text></g>
-<g id="d-claude" class="n"><rect id="d-clauder" x="824" y="80" width="104" height="44" rx="10"/><text x="876" y="107">Claude</text></g>
-<g id="d-codex" class="n"><rect id="d-codexr" x="824" y="178" width="104" height="44" rx="10"/><text x="876" y="205">Codex</text></g>
-<g id="d-gemini" class="n"><rect id="d-geminir" x="824" y="276" width="104" height="44" rx="10"/><text x="876" y="303">Gemini</text></g>
+<g id="d-hub" class="n"><rect id="d-hubr" x="440.53" y="171" width="121" height="58" rx="10"/><text x="501.03" y="197">agentpool</text><text class="s" x="501.03" y="215">router</text></g>
+<g id="d-web-ui" class="n"><rect id="d-web-uir" x="33.63" y="80" width="133" height="44" rx="10"/><text x="100.13" y="107">Web UI</text></g>
+<g id="d-cli" class="n"><rect id="d-clir" x="33.63" y="178" width="133" height="44" rx="10"/><text x="100.13" y="205">CLI</text></g>
+<g id="d-ide-plugin" class="n"><rect id="d-ide-pluginr" x="33.63" y="276" width="133" height="44" rx="10"/><text x="100.13" y="303">IDE plugin</text></g>
+<g id="d-claude" class="n"><rect id="d-clauder" x="822.38" y="80" width="104" height="44" rx="10"/><text x="874.38" y="107">Claude</text></g>
+<g id="d-codex" class="n"><rect id="d-codexr" x="822.38" y="178" width="104" height="44" rx="10"/><text x="874.38" y="205">Codex</text></g>
+<g id="d-gemini" class="n"><rect id="d-geminir" x="822.38" y="276" width="104" height="44" rx="10"/><text x="874.38" y="303">Gemini</text></g>
 </svg>

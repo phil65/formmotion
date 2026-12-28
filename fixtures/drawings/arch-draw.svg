@@ -3,24 +3,24 @@
 <defs><radialGradient id="d-glow0"><stop offset="0" stop-color="#58a6ff" stop-opacity=".45"/><stop offset="1" stop-color="#58a6ff" stop-opacity="0"/></radialGradient></defs>
 <rect x=".5" y=".5" width="959" height="319" rx="14" style="fill:#0d1117;stroke:#30363d"/>
 <text class="t" x="32" y="52">One pool, many agents</text>
-<ellipse id="d-halo0" cx="499.76" cy="178.47" rx="94.5" ry="63" fill="url(#d-glow0)"/>
-<g id="d-e-web-hub"><path id="d-e-web-hubp" class="w" d="M165 102C302.13 102 302.13 178.47 439.26 178.47"/><g id="d-e-web-hubh"></g></g>
-<g id="d-e-cli-hub"><path id="d-e-cli-hubp" class="w" d="M165 180C302.13 180 302.13 178.47 439.26 178.47"/><g id="d-e-cli-hubh"></g></g>
-<g id="d-e-ide-hub"><path id="d-e-ide-hubp" class="w" d="M165 258C302.13 258 302.13 178.47 439.26 178.47"/><g id="d-e-ide-hubh"></g></g>
-<g id="d-e-hub-claude"><path id="d-e-hub-claudep" class="w" d="M560.26 178.47C692.13 178.47 692.13 102 824 102"/><g id="d-e-hub-claudeh"></g></g>
-<g id="d-e-hub-codex"><path id="d-e-hub-codexp" class="w" d="M560.26 178.47C692.13 178.47 692.13 180 824 180"/><g id="d-e-hub-codexh"></g></g>
-<g id="d-e-hub-gemini"><path id="d-e-hub-geminip" class="w" d="M560.26 178.47C692.13 178.47 692.13 258 824 258"/><g id="d-e-hub-geminih"></g></g>
+<ellipse id="d-halo0" cx="501.03" cy="180" rx="94.5" ry="63" fill="url(#d-glow0)"/>
+<g id="d-e-web-hub"><path id="d-e-web-hubp" class="w" d="M166.63 102C303.58 102 303.58 180 440.53 180"/><g id="d-e-web-hubh"></g></g>
+<g id="d-e-cli-hub"><path id="d-e-cli-hubp" class="w" d="M166.63 180C303.58 180 303.58 180 440.53 180"/><g id="d-e-cli-hubh"></g></g>
+<g id="d-e-ide-hub"><path id="d-e-ide-hubp" class="w" d="M166.63 258C303.58 258 303.58 180 440.53 180"/><g id="d-e-ide-hubh"></g></g>
+<g id="d-e-hub-claude"><path id="d-e-hub-claudep" class="w" d="M561.53 180C691.95 180 691.95 102 822.38 102"/><g id="d-e-hub-claudeh"></g></g>
+<g id="d-e-hub-codex"><path id="d-e-hub-codexp" class="w" d="M561.53 180C691.95 180 691.95 180 822.38 180"/><g id="d-e-hub-codexh"></g></g>
+<g id="d-e-hub-gemini"><path id="d-e-hub-geminip" class="w" d="M561.53 180C691.95 180 691.95 258 822.38 258"/><g id="d-e-hub-geminih"></g></g>
 <circle class="dot" r="3.5"><animateMotion dur="1.6s" begin="-1.6s" repeatCount="indefinite"><mpath href="#d-e-web-hubp"/></animateMotion></circle>
 <circle class="dot" r="3.5"><animateMotion dur="1.6s" begin="-1.07s" repeatCount="indefinite"><mpath href="#d-e-cli-hubp"/></animateMotion></circle>
 <circle class="dot" r="3.5"><animateMotion dur="1.6s" begin="-0.53s" repeatCount="indefinite"><mpath href="#d-e-ide-hubp"/></animateMotion></circle>
 <circle class="dot" r="3.5"><animateMotion dur="1.6s" begin="-1.6s" repeatCount="indefinite"><mpath href="#d-e-hub-claudep"/></animateMotion></circle>
 <circle class="dot" r="3.5"><animateMotion dur="1.6s" begin="-1.07s" repeatCount="indefinite"><mpath href="#d-e-hub-codexp"/></animateMotion></circle>
 <circle class="dot" r="3.5"><animateMotion dur="1.6s" begin="-0.53s" repeatCount="indefinite"><mpath href="#d-e-hub-geminip"/></animateMotion></circle>
-<g id="d-web" class="n"><rect id="d-webr" x="32" y="80" width="133" height="44" rx="10"/><text x="98.5" y="107">Web UI</text></g>
-<g id="d-cli" class="n"><rect id="d-clir" x="32" y="158" width="133" height="44" rx="10"/><text x="98.5" y="185">CLI</text></g>
-<g id="d-ide" class="n"><rect id="d-ider" x="32" y="236" width="133" height="44" rx="10"/><text x="98.5" y="263">IDE plugin</text></g>
-<g id="d-hub" class="n"><rect id="d-hubr" x="439.26" y="149.47" width="121" height="58" rx="10"/><text x="499.76" y="175.47">agentpool</text><text class="s" x="499.76" y="193.47">router</text></g>
-<g id="d-claude" class="n"><rect id="d-clauder" x="824" y="80" width="104" height="44" rx="10"/><text x="876" y="107">Claude</text></g>
-<g id="d-codex" class="n"><rect id="d-codexr" x="824" y="158" width="104" height="44" rx="10"/><text x="876" y="185">Codex</text></g>
-<g id="d-gemini" class="n"><rect id="d-geminir" x="824" y="236" width="104" height="44" rx="10"/><text x="876" y="263">Gemini</text></g>
+<g id="d-web" class="n"><rect id="d-webr" x="33.63" y="80" width="133" height="44" rx="10"/><text x="100.13" y="107">Web UI</text></g>
+<g id="d-cli" class="n"><rect id="d-clir" x="33.63" y="158" width="133" height="44" rx="10"/><text x="100.13" y="185">CLI</text></g>
+<g id="d-ide" class="n"><rect id="d-ider" x="33.63" y="236" width="133" height="44" rx="10"/><text x="100.13" y="263">IDE plugin</text></g>
+<g id="d-hub" class="n"><rect id="d-hubr" x="440.53" y="151" width="121" height="58" rx="10"/><text x="501.03" y="177">agentpool</text><text class="s" x="501.03" y="195">router</text></g>
+<g id="d-claude" class="n"><rect id="d-clauder" x="822.38" y="80" width="104" height="44" rx="10"/><text x="874.38" y="107">Claude</text></g>
+<g id="d-codex" class="n"><rect id="d-codexr" x="822.38" y="158" width="104" height="44" rx="10"/><text x="874.38" y="185">Codex</text></g>
+<g id="d-gemini" class="n"><rect id="d-geminir" x="822.38" y="236" width="104" height="44" rx="10"/><text x="874.38" y="263">Gemini</text></g>
 </svg>

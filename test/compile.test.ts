@@ -238,6 +238,21 @@ describe('size with nodes', () => {
   })
 })
 
+describe('size with nodes of different heights', () => {
+  test('keeps the middles in line when it spreads them', () => {
+    const { svg, errors } = compile({
+      version: 0,
+      size: [960, 340],
+      nodes: { hub: 'hub | with a second line' },
+      edges: ['a, b, c > hub'],
+    })
+    expect(errors).toEqual([])
+    const middle = (id: string) => boxOf(svg, id).y + boxOf(svg, id).h / 2
+    expect(middle('hub')).toBeCloseTo(middle('b'), 5)
+    expect(boxOf(svg, 'c').y - boxOf(svg, 'a').y).toBeGreaterThan(2 * 64)
+  })
+})
+
 describe('how long a drawing has to be watched', () => {
   const plays = (more: object) => {
     const { seconds, plays } = compile({ ...diagram, ...more })
@@ -931,6 +946,15 @@ describe('animate', () => {
     expect(svg?.match(/class="dot"/g)?.length).toBe(3)
     expect(svg).toContain('scale:1.06')
     expect(plays).toBe('rounds')
+  })
+
+  test('flow spreads the dots of edges that leave one rank over a round', () => {
+    const fan = { version: 0, edges: ['a, b, c > hub'] }
+    const written = [0, 1, 2].map((k) => ({ flow: `${'abc'[k]} > hub`, dur: 1.5, delay: (k / 3) * 1.5 }))
+    const { svg, errors } = compile({ ...fan, animate: { flow: true, every: 1.5 } })
+    expect(errors).toEqual([])
+    expect(svg).toBe(compile({ ...fan, motion: written }).svg!)
+    expect(new Set(svg?.match(/begin="[^"]+"/g)).size).toBe(3)
   })
 
   test('walk is a dot from node to node, each marked while the dot leaves it', () => {
