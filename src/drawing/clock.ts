@@ -7,6 +7,8 @@ import { short } from './text.js'
 export const FADE = 0.6
 /** Colours go back at the very end, when what fades out can't be seen any more. */
 export const REPAINT = 0.1
+/** Seconds of the shortest round: what fades in at its start and out at its end needs them. */
+const SHORTEST = 1
 
 export interface Clock {
   /** Seconds of one round, fade-out included. */
@@ -24,12 +26,19 @@ export interface Change {
 
 /** `last` is when the last step is over. */
 export function clockFor(d: Obj, last: number, { num, err, warn }: Messages): Clock {
-  if (d.loop === false) return { loop: false, total: last }
-  const natural = last + num(d.end, 1.5, 'end') + FADE
+  // no round is shorter than this: the keyframes are parts of it
+  if (d.loop === false) return { loop: false, total: Math.max(last, 0.1) }
+  const end = num(d.end, 1.5, 'end')
+  if (end < 0) err(`end: ${end} is before the last step is over; write the seconds to wait after it, like end: 2`)
+  const natural = Math.max(SHORTEST, last + Math.max(0, end) + FADE)
   if (d.loop === undefined || d.loop === null || d.loop === true) return { loop: true, total: natural }
   const total = Number(d.loop)
   if (!(Number.isFinite(total) && total > 0)) {
     err(`loop: "${d.loop}" is no time; write the seconds of a whole round, like loop: 8, or loop: false to play once`)
+    return { loop: true, total: natural }
+  }
+  if (total < SHORTEST) {
+    err(`loop: ${total} s is too short: a round takes at least ${SHORTEST} s, like loop: 4`)
     return { loop: true, total: natural }
   }
   if (total < last + FADE)

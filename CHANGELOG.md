@@ -13,5 +13,6 @@
 - `rotate` works on lines, paths and circles, `draw` on dashed lines, any CSS colour on nodes (`tomato`, `rgb(…)/50`).
 - Loops: colours and drawn lines hold until the end, what `hide` took away is there again when the next round starts, and a
   shape's own `opacity` is kept by `show`, `hide`, `move` and `set`.
-- Errors instead of silence for a `size` or `loop` that is none, a second edge between two nodes, an unknown verb.
+- Errors instead of silence for a `size` or `loop` that is none, a `loop` under 1 s, a line without a width, a second
+  edge between two nodes, an unknown verb.
 - The `ok` line of a drawing with only `motion` says how long its longest round is.

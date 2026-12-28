@@ -558,3 +558,100 @@ describe('ids of elements', () => {
     ])
   })
 })
+
+describe('show or hide together with set: {opacity} on one thing', () => {
+  const shape = { rect: [10, 10, 50, 50], id: 'box', opacity: 0 }
+  const { svg } = compile({
+    version: 0,
+    size: [200, 100],
+    shapes: [shape],
+    steps: [{ show: 'box' }, { set: { box: { opacity: 0.3 } } }],
+  })
+
+  test('are two rules on two elements, so that both count', () => {
+    const rules = [...(svg ?? '').matchAll(/#(d-box\w*)\{animation:([^;]*)/g)].map(([, el, rule]) => [el, rule])
+    expect(rules).toHaveLength(2)
+    for (const [, rule] of rules) expect(rule!.match(/\bk\d+ /g)).toHaveLength(1)
+  })
+
+  test('is unseen at the start and as pale as set says later', () => {
+    expect(framesOf(svg, 'd-box')[0]).toEqual([0, 'opacity:0'])
+    const around = /#(d-box\w+)\{animation/.exec(svg ?? '')![1]!
+    expect(valuesOf(svg, around)).toContain('opacity:0.3')
+  })
+})
+
+describe('a round', () => {
+  const steps = [{ move: { box: [50, 0] }, dur: 0.3 }]
+  const played = (more: object) =>
+    compile({ version: 0, size: [200, 100], shapes: [{ rect: [10, 10, 50, 50], id: 'box' }], steps, ...more })
+  const percents = (svg: string | undefined) =>
+    [...(svg ?? '').matchAll(/(-?[\d.]+|NaN|Infinity)%/g)].map((found) => Number(found[1]))
+
+  test('that is shorter than a second is an error that says how long it must be', () => {
+    expect(played({ loop: 0.5 }).errors).toEqual(['loop: 0.5 s is too short: a round takes at least 1 s, like loop: 4'])
+  })
+
+  test('cannot end before its last step', () => {
+    expect(played({ end: -3 }).errors[0]).toStartWith('end: -3 is before the last step is over; write the seconds')
+  })
+
+  test.each([[{ end: 0 }], [{ loop: 1 }], [{ loop: false, steps: [{ set: { box: { opacity: 0.5 } }, hold: 0 }] }]])(
+    'has only keyframes from 0 to 100 %%: %j',
+    (more) => {
+      const { svg, errors } = played(more)
+      expect(errors).toEqual([])
+      const all = percents(svg)
+      expect(all.length).toBeGreaterThan(1)
+      for (const percent of all) expect(percent >= 0 && percent <= 100).toBe(true)
+    },
+  )
+})
+
+describe('an edge that is drawn in next to no time', () => {
+  test('has its arrowhead when it is drawn', () => {
+    const { svg } = compile({ ...diagram, steps: [{ draw: 'a > b', dur: 0.05 }] })
+    const head = /<g id="(d-[\w-]+h)"/.exec(svg ?? '')![1]!
+    const values = valuesOf(svg, head)
+    expect(values[0]).toBe('opacity:0')
+    expect(values.at(-2)).toBe('opacity:1')
+  })
+})
+
+describe('the width of a line', () => {
+  test.each([['2px'], [-5], [0]])('that is no thickness is an error: %j', (width) => {
+    const { errors, svg } = shapes([{ line: [10, 10, 100, 10], width, arrow: 'end' }])
+    expect(errors).toHaveLength(1)
+    expect(errors[0]).toContain('shapes[0].width')
+    expect(svg).toBeUndefined()
+  })
+})
+
+describe('loops at nodes of two columns', () => {
+  const xOf = (svg: string | undefined, el: string) =>
+    Number(new RegExp(`id="${el}r" x="([\\d.]+)"`).exec(svg ?? '')![1])
+
+  test('stand side by side in the room between the columns', () => {
+    const loops = {
+      edges: ['a > b', 'b > c', 'a > a: retry on failure', 'b > b: retry on timeout'],
+      ranks: ['a', 'b, c'],
+    }
+    const { svg, errors } = compile({ version: 0, ...loops })
+    expect(errors).toEqual([])
+    const one = compile({ version: 0, edges: ['a > b', 'b > c', 'a > a: retry on failure'], ranks: ['a', 'b, c'] })
+    expect(xOf(svg, 'd-b')).toBeGreaterThanOrEqual(xOf(one.svg, 'd-b'))
+  })
+})
+
+describe('what was hidden and shown again, and also moved', () => {
+  test('goes home unseen at the end of a round', () => {
+    const steps = [{ move: { box: [100, 0] } }, { hide: 'box' }, { show: 'box' }]
+    const { svg } = compile({ version: 0, size: [400, 100], shapes: [{ rect: [10, 10, 50, 50], id: 'box' }], steps })
+    const [opacity, translate] = [framesOf(svg, 'd-box', 0), framesOf(svg, 'd-box', 1)]
+    const away = translate.findLast(([, value]) => value === 'translate:100px 0px')![0]
+    const unseen = opacity.findLast(([, value]) => value === 'opacity:0')![0]
+    expect(unseen).toBeGreaterThan(90)
+    expect(away).toBeLessThanOrEqual(unseen)
+    expect(opacity.at(-1)).toEqual([100, 'opacity:1'])
+  })
+})

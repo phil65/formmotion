@@ -40,11 +40,10 @@ function gapAfter(n: DiagramNode, next: DiagramNode | undefined, { edges }: Diag
 
 /** The room behind column `r`: more when the label of an edge to the next one needs it, or that of a loop. */
 function gapBehind(r: number, { nodes, edges }: Diagram): number {
-  let gap = COLUMN_GAP
-  for (const { rank, past } of nodes.values()) {
-    const reach = rank === r ? past.right : rank === r + 1 ? past.left : 0
-    gap = Math.max(gap, reach + 24)
-  }
+  // a loop behind this column and one before the next stand side by side
+  const reach = (rank: number, side: 'left' | 'right') =>
+    Math.max(0, ...[...nodes.values()].filter((n) => n.rank === rank).map((n) => n.past[side]))
+  let gap = Math.max(COLUMN_GAP, reach(r, 'right') + reach(r + 1, 'left') + 24)
   for (const e of edges.values()) {
     const [a, b] = [nodes.get(e.from)!.rank, nodes.get(e.to)!.rank]
     if (e.label && Math.min(a, b) === r && Math.abs(a - b) === 1) gap = Math.max(gap, labelRoom(e.label))
@@ -91,7 +90,8 @@ function placeRows(rows: DiagramNode[][], diagram: Diagram): void {
       n.y = y + (height - n.h) / 2
       x += n.w + gapAfter(n, row[i + 1], diagram)
     }
-    y += height + ROW_GAP
+    // the loops above the next row stand between the two
+    y += height + ROW_GAP + Math.max(0, ...(rows[r + 1] ?? []).map((n) => n.past.top))
   })
 }
 

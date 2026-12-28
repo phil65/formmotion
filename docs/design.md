@@ -78,9 +78,10 @@ dashed line that draws itself has no standard recipe (four files, four workaroun
 ## What is built (2026-12-28)
 
 Steps 1 to 8 below and the writers' guides of step 9: the sandbox, the trial's compiler with every file agents wrote as
-a fixture (byte for byte), split into short modules (28 files, the longest 195 lines), kinds in the package and beside
-a drawing, `measure` and `wrap`, clips with their page and video, the command with `guide`. The compiler's known faults
-are fixed but for one, which needs a decision about the format (node positions for shapes). Next: step 10.
+a fixture (byte for byte), split into short modules (35 files, the longest about 200 lines), kinds in the package and beside
+a drawing, `measure` and `wrap`, clips with their page and video, the command with `guide`. The faults known from the trial
+are fixed but for one, which needs a decision about the format (node positions for shapes); the ones seen since are
+listed below. Next: those, then step 10.
 
 The split was held against the original on 5 624 hand-written drawings (every line of both reached) and 60 000 mutated
 ones: same SVG, same errors and warnings. Two things were dropped as dead code (an unused helper, an unused field).
@@ -114,7 +115,6 @@ Found in the trial and while the compiler was split. A fix may change snapshots:
 | Self-loops and opposite edge pairs overlapped | fixed: a small loop at the node with room for it and its label; the two edges of a pair run side by side with their labels outside |
 | Labels on vertical edges sat on the line | fixed: the edge's own direction counts: beside one that goes up or down, above one that goes sideways, with room for it between two nodes of a row |
 | No arrowheads on `line` / `path` shapes | fixed: `arrow: end`, `start` or `both`, in the colour of the stroke, also when `set` changes it |
-| Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas |
 | `draw` on dashed lines only faded them in | fixed: a mask draws itself, and the dashes show through it (Chromium and Firefox) |
 | `set` colours and drawn lines reset while the loop's fade-out still ran | fixed: drawn lines hold to the end, colours and borders go back in the last 0.1 s |
 | `hide` left things missing at the start of the next loop | fixed: they come back, in their place, in the last 0.1 s of the round |
@@ -134,6 +134,27 @@ Found in the trial and while the compiler was split. A fix may change snapshots:
 | `blink` or `flash` on something that `show` or `hide` also controls: the later one won | fixed: the second rule for the opacity goes on an element around the first, so both count |
 | `draw` twice on one thing: only the last counted; `draw` plus `dash` on one path: two dash rules that did not fit | fixed: it is drawn each time; a line with marching dashes is drawn through a mask, like a dashed one |
 | Two elements could get the same id (nodes `a` and `ar`; a shape `dot1` and the dot of a `flow`) | fixed: every id comes from the id maker, which also keeps the endings of inner elements and the ids in raw SVG free; without a collision they are as before |
+| A `loop` shorter than a fade, or a negative `end`, gave keyframes out of order | fixed: a round takes at least 1 s, a shorter `loop` and a negative `end` are errors |
+| `show` or `hide` on something whose opacity a `set` changed took it back to the shape's own | fixed: the opacity that was set counts as its full one |
+| What moved or grew, was hidden and shown again, jumped back in view at the end of a round | fixed: it fades out with the rest first |
+| A `draw` shorter than 0.12 s put the arrowhead before the line | fixed |
+| Loops at nodes of two neighbouring columns or rows could touch | fixed: both nodes' reach counts in the gap |
+| `width: 0` or a negative one on a line gave a broken arrowhead | fixed: an error |
+
+Still open, in the order they will be taken:
+
+| Fault | Where it lives |
+| --- | --- |
+| An edge back to an earlier node turns the reading order around: the start state ends at the bottom | `ranks.ts`: `ranksFromEdges` |
+| A long edge runs behind the nodes between its ends and hides their labels | `wires.ts` |
+| Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas. Needs a word in the format. Proposals: A `on: <node>, side: right` on a shape (recommended: one key, no arithmetic); B node names as points (`api.right`) wherever a point is written |
+| `{dash}` on a dashed edge hops | `motion-verbs.ts` |
+| `mark` / `done` on a coloured node turn it grey | `steps.ts`, `play-steps.ts` |
+| `hide` on a node leaves its edges | `steps.ts` |
+| `blink` / `flash` on a pale shape go to opacity 1 | `motion-verbs.ts` |
+| `anim` with `times` that are no numbers gives `NaN` | `motion-verbs.ts` |
+| Raw `svg` shapes ignore the style keys | `shape-kinds.ts` |
+| The kind `sequence` still fades out early by itself, which the compiler now does | `kinds/sequence.kind.ts` |
 
 ## Steps
 

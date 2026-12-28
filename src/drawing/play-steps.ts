@@ -9,7 +9,7 @@ import { dotSvg, type Sheet, type Stage } from './sheet.js'
 import { wireEl } from './targets.js'
 import { esc, short } from './text.js'
 import type { Paint } from './theme.js'
-import { appear, isHidden, isMove, settingKey, type Grow, type Say, type Timeline } from './timeline.js'
+import { appear, isHidden, isMove, settingKey, vanish, type Grow, type Say, type Timeline } from './timeline.js'
 
 /** An edge nobody named comes with its ends, a frame with what is inside. */
 function showWithNodes(timeline: Timeline, { nodes, edges }: Diagram, frames: Frame[]): void {
@@ -46,10 +46,23 @@ function playDraws(timeline: Timeline, clock: Clock, { sheet, lineOf, marching }
     if (!target.headEl) continue
     const heads = draws.flatMap(({ at, dur }) => [
       { at, value: '0', ramp: 0 },
-      { at: at + dur - 0.12, value: '1', ramp: 0.15 },
+      // not before the line begins, however short it takes
+      { at: at + Math.max(0, dur - 0.12), value: '1', ramp: 0.15 },
     ])
     const head = track('opacity', '0', heads, clock)
     sheet.play(target.headEl, head, timing(clock))
+  }
+}
+
+/**
+ * What was hidden and shown again is there at the end of a round. If it also moved or grew, it would jump back in full
+ * view: so it goes like something hidden at the end, and the next round starts as the first one did.
+ */
+function hideMovedAtEnd(timeline: Timeline, { loop, total }: Clock): void {
+  if (!loop) return
+  for (const el of new Set([...timeline.moved, ...timeline.grows.map((grow) => grow.fader)])) {
+    const changes = [...(timeline.seen.get(el) ?? [])].sort((a, b) => a.at - b.at)
+    if (changes[0]?.value === '0' && changes.at(-1)!.value === '1') vanish(timeline, el, total - FADE)
   }
 }
 
@@ -63,10 +76,12 @@ function playReturns({ moved, grows, seen, settings }: Timeline, clock: Clock, {
       sheet.fade(el, `0%{opacity:0}${here}%,${gone}%{opacity:${opacityOf(el)}}100%{opacity:0}`, timing(clock, 'linear'))
 }
 
-function playSeen({ seen }: Timeline, clock: Clock, { sheet, opacityOf }: Stage): void {
+function playSeen({ seen, settings }: Timeline, clock: Clock, { sheet, opacityOf }: Stage): void {
   for (const [el, changes] of seen) {
     // a shape that is written as unseen is one to be shown
-    const full = Number(opacityOf(el)) === 0 ? '1' : opacityOf(el)
+    // with `set: {opacity}` on it too, that one says how much and this one only whether
+    const own = settings.has(settingKey(el, 'opacity')) ? '1' : opacityOf(el)
+    const full = Number(own) === 0 ? '1' : own
     const sorted = changes
       .map((change) => (change.value === '1' ? { ...change, value: full } : change))
       .sort((a, b) => a.at - b.at)
@@ -176,14 +191,17 @@ export function playSteps(
   const clock = clockFor(d, timeline.last, stage)
   showWithNodes(timeline, diagram, frames)
   playDraws(timeline, clock, stage)
+  hideMovedAtEnd(timeline, clock)
   playReturns(timeline, clock, stage)
   playSeen(timeline, clock, stage)
   playBorders(timeline, clock, sheet, paint)
   for (const grow of timeline.grows) playGrow(grow, timeline, clock, sheet)
   for (const { el, of, prop, initial, changes } of timeline.settings.values()) {
     const home = isMove(prop) ? homeOf(timeline, of, initial, clock) : []
-    sheet.play(el, track(prop, initial, [...changes, ...home], clock, backIn(prop)), timing(clock))
-    if (prop === 'opacity') sheet.faded.add(el)
+    const keyframes = track(prop, initial, [...changes, ...home], clock, backIn(prop))
+    // a second rule for the opacity of one element goes around it: the two count together
+    if (prop === 'opacity') sheet.fade(el, keyframes, timing(clock))
+    else sheet.play(el, keyframes, timing(clock))
   }
   playFlows(timeline, clock, stage)
   playCaptions(timeline, clock, canvas, stage)

@@ -99,7 +99,7 @@ again. What a `show`, `draw` or `grow` names is hidden until then; everything el
 `hold` seconds (default 1, longer if it needs it), then the next begins.
 
 For things that overlap or have fixed times, give a step `at: seconds` (from the start of the loop): it begins then, whatever
-came before, and steps after it follow on from it. `loop: 8` makes the whole loop 8 s long (fade-out included).
+came before, and steps after it follow on from it. `loop: 8` makes the whole loop 8 s long (fade-out included; at least 1 s).
 
 ```yaml
 steps:

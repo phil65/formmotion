@@ -56,9 +56,17 @@ function shortened(segments: Segment[], atStart: boolean, long: number) {
   return { tip, back, kept }
 }
 
+/** How thick the line is, in px; what is no thickness is told once and counts as the usual one. */
+function widthOf(s: Obj, place: Place): number {
+  const width = place.num(s.width, 1.5, `${place.where}.width`)
+  if (width > 0) return width
+  place.err(`${place.where}.width: ${JSON.stringify(s.width)} is no thickness; write px above 0, like width: 2`)
+  return 1.5
+}
+
 /** A group with the line and its heads in it: the group has the id and the style, and all that happens to the shape. */
 function withHeads(s: Obj, given: Segment[], ends: { start?: boolean; end?: boolean }, place: Place): Drawn {
-  const width = Number(s.width ?? 1.5)
+  const width = widthOf(s, place)
   const long = 4.5 + 3 * width
   let segments = given
   const heads: { tip: Point; back: Point }[] = []
@@ -107,7 +115,7 @@ export function line(s: Obj, place: Place): Drawn {
   return {
     box: boxOfSegments(segments),
     pathEl: place.el,
-    line: { d, width: Number(s.width ?? 1.5) },
+    line: { d, width: widthOf(s, place) },
     svg: `<path${place.idAttr} d="${d}" ${styleOf({ stroke: 'line', ...s }, 'none', place.paint)}/>`,
   }
 }
@@ -124,7 +132,7 @@ export function path(s: Obj, place: Place): Drawn {
   return {
     box: own && boxOfSegments(own),
     pathEl: place.el,
-    line: { d, width: Number(s.width ?? 1.5), filled: place.paint(s.fill) !== 'none' },
+    line: { d, width: widthOf(s, place), filled: place.paint(s.fill) !== 'none' },
     svg: `<path${place.idAttr} d="${d}" ${styleOf(styled, 'none', place.paint)}/>`,
   }
 }
