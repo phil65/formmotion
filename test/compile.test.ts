@@ -895,3 +895,106 @@ describe('the look of something made of several shapes', () => {
     expect(said({ svg: '<circle r="3"/>' }).svg).not.toContain('<g><circle r="3"/></g>')
   })
 })
+
+describe('animate', () => {
+  const chain = { version: 0, edges: ['a > b', 'b > c', 'c > a: again'] }
+
+  test('build is the steps one would write: rank after rank, an edge back when its rank is done', () => {
+    const steps = [
+      { show: ['a'], mark: ['a'], hold: 1.4 },
+      { draw: ['a > b'], show: ['b'], mark: ['b'], done: ['a'], hold: 1.4 },
+      { draw: ['b > c'], show: ['c'], mark: ['c'], done: ['b'], hold: 1.4 },
+      { done: ['c'], draw: ['c > a'], hold: 1.4 },
+    ]
+    const built = compile({ ...chain, animate: 'build' })
+    expect(built.errors).toEqual([])
+    expect(built.svg).toBe(compile({ ...chain, steps }).svg!)
+    expect(compile({ ...chain, animate: true }).svg).toBe(built.svg!)
+  })
+
+  test('build shows an edge inside a rank, or at one node, with the nodes', () => {
+    const edges = ['a > b', 'a > c', 'b > c', 'b > b']
+    const steps = [
+      { show: ['a'], mark: ['a'], hold: 2 },
+      { draw: ['a > b', 'a > c'], show: ['b', 'c', 'b > c', 'b > b'], mark: ['b', 'c'], done: ['a'], hold: 2 },
+      { done: ['b', 'c'], hold: 0 },
+    ]
+    const ranks = ['a', 'b, c']
+    const built = compile({ version: 0, edges, ranks, animate: { build: true, every: 2 } })
+    expect(built.errors).toEqual([])
+    expect(built.svg).toBe(compile({ version: 0, edges, ranks, steps }).svg!)
+  })
+
+  test('flow puts a dot on every edge, beside the motion that is written', () => {
+    const { svg, errors, plays } = compile({ ...chain, animate: 'flow', motion: [{ pulse: 'a' }] })
+    expect(errors).toEqual([])
+    expect(svg?.match(/class="dot"/g)?.length).toBe(3)
+    expect(svg).toContain('scale:1.06')
+    expect(plays).toBe('rounds')
+  })
+
+  test('walk is a dot from node to node, each marked while the dot leaves it', () => {
+    const steps = [
+      { flow: 'a > b', mark: 'a', hold: 1 },
+      { flow: 'b > c', mark: 'b', hold: 1 },
+      { flow: 'c > a', mark: 'c', hold: 1 },
+      { mark: 'a', hold: 1 },
+    ]
+    const walked = compile({ ...chain, animate: { walk: 'a > b > c > a', every: 1 } })
+    expect(walked.errors).toEqual([])
+    expect(walked.svg).toBe(compile({ ...chain, steps }).svg!)
+  })
+
+  test.each([
+    [{ walk: 'a > c' }, []],
+    [
+      { walk: 'a > x' },
+      ['animate.walk: there is no edge between "a" and "x"; a walk follows the edges of the diagram'],
+    ],
+    [
+      { walk: 'a > b, c' },
+      ['animate.walk: "a > b, c" has a list in it; write one node after another, like walk: "a > b > c"'],
+    ],
+    [{ walk: 'a' }, ['animate.walk: "a" is no edge; write "a > b" (arrow), "a -- b" (line) or "a <> b" (both ways)']],
+    [{ walk: true }, ['animate.walk: write the nodes it visits, like walk: "a > b > c"']],
+    [{ build: true, every: 0 }, ['animate.every: 0 is no time; write seconds above 0, like every: 1.5']],
+  ])('animate: %j says %j', (animate, errors) => {
+    expect(compile({ ...chain, animate }).errors).toEqual(errors)
+  })
+
+  test.each(['fast', 3, { build: true, flow: true }, {}])('animate: %j is told what there is', (animate) => {
+    const [error, ...more] = compile({ ...chain, animate }).errors
+    expect(more).toEqual([])
+    expect(error).toStartWith('animate: write animate: build (the diagram builds up in reading order), animate: flow')
+  })
+
+  test('does not go together with steps, and needs a diagram', () => {
+    expect(compile({ ...chain, animate: 'build', steps: [{ show: 'a' }] }).errors).toEqual([
+      'animate: build writes the steps; leave out one of the two, animate or steps',
+    ])
+    expect(compile({ version: 0, size: [100, 100], animate: 'flow' }).errors).toEqual([
+      'animate works on a diagram: it needs nodes and edges; shapes move with motion and steps',
+    ])
+  })
+
+  test('false or nothing leaves the drawing still', () => {
+    const still = compile(chain).svg
+    expect(compile({ ...chain, animate: false }).svg).toBe(still!)
+    expect(compile({ ...chain, animate: null }).svg).toBe(still!)
+  })
+})
+
+describe('a frame', () => {
+  test('holds the arc of an edge between its nodes, and its label', () => {
+    const edges = ['a > b', 'b > c', 'c > a: again', 'c > d']
+    const { svg, errors } = compile({ version: 0, edges, groups: { loop: 'a, b, c' } })
+    expect(errors).toEqual([])
+    const frame = /id="d-g-loop" class="g"><rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/.exec(
+      svg!,
+    )!
+    const [, y, , h] = frame.slice(1).map(Number)
+    const ys = wayOf(svg, 'c-a').map(([, py]) => py)
+    expect(Math.min(...ys)).toBeGreaterThan(y! + 12)
+    expect(Math.max(...ys)).toBeLessThan(y! + h!)
+  })
+})

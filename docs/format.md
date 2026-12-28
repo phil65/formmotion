@@ -49,6 +49,18 @@ groups:                             # dashed frame with its name around nodes
 - Colour names: text, muted, line, panel, bg, accent, blue, green, red, yellow, purple, orange, pink, teal; `green/20` is 20 % opaque.
   Any CSS colour works too, also for a node (`tomato`, `"#ffb31f/50"` at 50 %).
 
+### animate: the usual motion of a diagram, in one line
+
+```yaml
+animate: build                      # it builds up in reading order: edges draw themselves, the newest nodes are marked
+animate: flow                       # a dot runs along every edge, all the time (goes with motion, and with steps)
+animate: {walk: "idle > loading > ready > idle", every: 1}   # a dot from node to node along the edges, each marked in turn
+```
+
+`every` is the seconds from one step to the next (`{build: true, every: 2}`; 1.4, for `walk` 1.2) or for a dot to
+cross an edge (`{flow: true, every: 1}`; 1.6). `build` and `walk` write the `steps`: for anything else (captions, other
+orders) write `steps` yourself, as below.
+
 ## Shapes: with coordinates
 
 For what is no box-and-arrow diagram. Needs `size: [width, height]` unless there are nodes. A `title` takes the top 64 px.

@@ -147,5 +147,8 @@ export function drawWires(diagram: Diagram): Wire[] {
   return ways.map((way) => ('inWay' in way ? arcWire(way.edge, arcs.get(way.edge)!) : way))
 }
 
-/** The room of the edges that go around nodes, as the nodes stand now. */
-export const roomOfWires = (diagram: Diagram): Box[] => drawWires(diagram).flatMap(({ room }) => (room ? [room] : []))
+/** An edge that goes around nodes, with the room it takes. */
+export type Arc = Wire & { room: Box }
+
+/** The edges that go around nodes, as the nodes stand now. */
+export const arcsOf = (diagram: Diagram): Arc[] => drawWires(diagram).filter((wire): wire is Arc => !!wire.room)

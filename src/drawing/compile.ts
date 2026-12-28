@@ -9,13 +9,14 @@ import { newMessages } from './messages.js'
 import { marchingPaths, playMotion, type Playing } from './motion.js'
 import { readNodes } from './nodes.js'
 import { playSteps } from './play-steps.js'
+import { withPreset } from './presets.js'
 import { rankNodes, readDirection, type Diagram } from './ranks.js'
 import { drawShapes } from './shapes.js'
 import { Sheet, type Stage } from './sheet.js'
 import { readSteps } from './steps.js'
 import { diagramTargets, finderOf, opacitiesOf } from './targets.js'
 import { readTheme } from './theme.js'
-import { drawWires, lineOfWire, roomOfWires } from './wires.js'
+import { arcsOf, drawWires, lineOfWire } from './wires.js'
 import { writeSvg } from './write.js'
 
 const KEYS = [
@@ -32,6 +33,7 @@ const KEYS = [
   'shapes',
   'motion',
   'steps',
+  'animate',
   'loop',
   'end',
 ]
@@ -65,19 +67,23 @@ export function compile(d: unknown): Result {
   const diagram: Diagram = { nodes, edges, across: readDirection(d, ctx) }
   const size = readSize(d, ctx)
   const ranks = rankNodes(d, diagram, ctx)
-  const frames = readGroups(d, nodes, ctx)
-  layOut(d, size, ranks, frames, diagram)
-  placeFrames(frames, nodes, ctx)
-  const canvas = placeOnCanvas(d, size, { nodes, frames, rooms: roomOfWires(diagram) }, ctx)
+  // what `animate` asks for is written out here: from now on it is steps and motion like any other
+  const full = withPreset(d, ranks, diagram, ctx)
+  const frames = readGroups(full, nodes, ctx)
+  layOut(full, size, ranks, frames, diagram)
+  // the arcs of long edges need room: frames and the drawing grow by it
+  const arcs = arcsOf(diagram)
+  placeFrames(frames, nodes, arcs, ctx)
+  const canvas = placeOnCanvas(full, size, { nodes, frames, rooms: arcs.map((arc) => arc.room) }, ctx)
   const wires = drawWires(diagram)
 
   const targets = diagramTargets(nodes, frames, ctx.paint)
-  const shapes = drawShapes(d, canvas, targets, ctx)
+  const shapes = drawShapes(full, canvas, targets, ctx)
 
   const sheet = new Sheet(ctx.elId)
   const lineOf = (pathEl: string) => shapes.lines.get(pathEl) ?? lineOfWire(wires, pathEl)
   const quiet = { ...ctx, err: () => {}, warn: () => {} }
-  const marching = marchingPaths(d, finderOf(targets, edges, quiet))
+  const marching = marchingPaths(full, finderOf(targets, edges, quiet))
   const stage: Stage = {
     ...ctx,
     find: finderOf(targets, edges, ctx),
@@ -86,11 +92,11 @@ export function compile(d: unknown): Result {
     marching,
     sheet,
   }
-  const timeline = readSteps(d, stage)
-  const steps = timeline && playSteps(d, timeline, diagram, frames, canvas, stage)
-  const motion = playMotion(d, stage)
+  const timeline = readSteps(full, stage)
+  const steps = timeline && playSteps(full, timeline, diagram, frames, canvas, stage)
+  const motion = playMotion(full, stage)
 
   if (errors.length) return { errors, warnings }
-  const svg = writeSvg(d, { theme, canvas, diagram, frames, wires, shapes, sheet })
+  const svg = writeSvg(full, { theme, canvas, diagram, frames, wires, shapes, sheet })
   return { svg, errors, warnings, ...canvas, ...(steps ?? motion) }
 }

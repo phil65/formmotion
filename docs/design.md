@@ -41,9 +41,9 @@ every kind costs what `sequence` cost to write (28 610). Both are borrowed from 
 | Kind | Tasks in the trial | Saves per use | Pays after | Against it |
 | --- | --- | --- | --- | --- |
 | `sequence` (there) | 2 | about 5 300 | 6 uses | |
-| `flow`: nodes, edges, groups; dots that flow, or steps | 3 to 4 | about 1 900 | about 15 | a script is already cheap here |
+| `flow`: nodes, edges, groups; dots that flow, or steps (there, as `animate` in the format) | 3 to 4 | about 1 900 | about 15 | a script is already cheap here |
 | waterfall / timeline | 1 | about 4 200 | about 7 | one example |
-| `states`, as an extension of `flow` | 1 | about 2 100 | about 14 | self-loops and opposite arrows are where the trial format failed |
+| `states`, as an extension of `flow` (there: `animate: {walk}`) | 1 | about 2 100 | about 14 | self-loops and opposite arrows are where the trial format failed |
 | `chart`: bars, lines | 2 | about 1 300 | about 21 | worth it for a consistent look, not for tokens |
 | `race`: a table over time, for clips | 1 | about 5 400 | about 5 | rare |
 | walkthrough: a UI mock with a cursor | 1 | | | wait for a second example |
@@ -81,7 +81,7 @@ Steps 1 to 8 below and the writers' guides of step 9: the sandbox, the trial's c
 a fixture (byte for byte), split into short modules (38 files, the longest about 200 lines), kinds in the package and beside
 a drawing, `measure` and `wrap`, clips with their page and video, the command with `guide`. The faults known from the trial
 are fixed but for one, which needs a decision about the format (node positions for shapes); the ones seen since are
-listed below. Next: those, then step 10.
+listed below. Of step 10, `animate` stands for the kinds `flow` and `states`. Next: the next kind (waterfall / timeline).
 
 The split was held against the original on 5 624 hand-written drawings (every line of both reached) and 60 000 mutated
 ones: same SVG, same errors and warnings. Two things were dropped as dead code (an unused helper, an unused field).
@@ -156,6 +156,7 @@ Still open, in the order they will be taken:
 | Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas. Needs a word in the format. Proposals: A `on: <node>, side: right` on a shape (recommended: one key, no arithmetic); B node names as points (`api.right`) wherever a point is written |
 | An arc whose both sides are blocked still runs behind a node; `size` does not count the room of arcs when it spreads the nodes (the drawing grows, with the warning) | `detours.ts`, `layout.ts` |
 | The labels of an edge pair to a node that stands higher or lower sit on the other edges of a fan | `wires.ts` |
+| A frame's name can stand on an arc that begins inside it and ends outside | `groups.ts` |
 | A frame nobody names comes with the first of its nodes that is shown, also when others are there from the start, and stays when all are hidden | `followers.ts`: `showWithNodes` |
 | A chain of thousands of nodes takes seconds (2 000: about 3 s): several stages look at every node for every node | `layout.ts`, `wires.ts` |
 | The kind `sequence` still fades out early by itself, which the compiler now does | `kinds/sequence.kind.ts` |
@@ -200,6 +201,12 @@ Done differently than written above (2026-12-28, while building):
   2e-7 in one clip), nothing to be seen. The command writes one page with every frame in it; `scripts/clip.py` makes
   the video from that page, so the browser never runs the program itself.
 - Step 8 has `formmotion guide [name]` too: the guides come with the package.
+- Step 10, the rows `flow` and `states`: not kinds but a key of the drawing format, `animate: build | flow |
+  {walk: "a > b > c"}` (`presets.ts`). The compiler knows the ranks and the edges; a kind in the sandbox would have to
+  parse the edges and rank the nodes once more. It writes steps and motion as a writer would (the tests hold the two
+  against each other), so everything after it is as before. What agents wrote by hand for it in the trial: the six
+  step lines of `pipeline-draw2`, the repeated edge list of `arch-draw2`. Since loops at a node, opposite pairs and
+  edges back are drawn as they should be, a state diagram is a diagram like any other. Not measured yet.
 
 Left out on purpose: a general SVG shorthand, a helper kit for frame functions, recoding in YAML or JSON, anything that
 needs Remotion.

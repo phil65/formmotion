@@ -21,3 +21,5 @@
 - An edge that no step names goes with a node that is hidden; `mark` and `done` give a coloured node its colour back;
   `dash` on a dashed line, `blink` and `flash` on a pale shape do what they say.
 - Errors instead of silence for `times` that are none and for `fill` and its like on a group or on raw SVG.
+- `animate: build`, `animate: flow` and `animate: {walk: "a > b > c"}` write the usual steps or motion of a diagram.
+- A frame holds the arcs of the edges between its nodes.

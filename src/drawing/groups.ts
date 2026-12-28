@@ -3,6 +3,7 @@ import { boxAround, grown, type Box, type Sides } from './box.js'
 import type { Context } from './context.js'
 import { isObj, list, type Obj } from './input.js'
 import { knownNodes, roomOf, type DiagramNode, type Nodes } from './nodes.js'
+import type { Arc } from './wires.js'
 
 export interface Frame {
   name: string
@@ -36,10 +37,12 @@ export function readGroups(d: Obj, nodes: Nodes, ctx: Context): Frame[] {
 
 const meet = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
 
-/** Puts each frame around its nodes. */
-export function placeFrames(frames: Frame[], nodes: Nodes, { warn }: Context): void {
+/** Puts each frame around its nodes, and around the arcs of the edges between them. */
+export function placeFrames(frames: Frame[], nodes: Nodes, arcs: Arc[], { warn }: Context): void {
   for (const { name, of, box } of frames) {
-    Object.assign(box, grown(boxAround(of.map(roomOf)), FRAME))
+    const inside = new Set(of.map((n) => n.id))
+    const own = arcs.filter(({ edge }) => inside.has(edge.from) && inside.has(edge.to)).map((arc) => arc.room)
+    Object.assign(box, grown(boxAround([...of.map(roomOf), ...own]), FRAME))
     for (const n of nodes.values())
       if (!of.includes(n) && meet(n, box))
         warn(
