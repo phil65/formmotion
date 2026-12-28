@@ -282,6 +282,33 @@ the writer still missed is built since: `_` as an empty place in `ranks` (the ma
 a dot that `ranks` leaves out, and labels beside slanted edges instead of on them. One run, so the size of the gain is
 a hint, not a number to quote.
 
+**Mermaid as the way, 2026-12-28** (the column the trial never had). The same three briefs, written as Mermaid and drawn
+by `mmd-viz` (the owner's tool: Mermaid text through pele's layouter to an animated SVG without script, 33 diagram
+types; at `e135472`). Two fresh agents: A with the command's help alone, B also with its `DIAGRAMS.md` (1 370 tokens).
+Material in `runs/_mermaid/`.
+
+| | formmotion, last run | Mermaid A (help) | Mermaid B (help and guide) |
+| --- | ---: | ---: | ---: |
+| output tokens: arch | 494 | 3 593 | 1 232 |
+| pipeline | 555 | 2 071 | 1 386 |
+| n-b | 2 289 | 2 702 | 4 480 |
+| all three, with guide and report | 4 807 | 10 442 | 9 292 |
+| source tokens: arch / pipeline / n-b | 66 / 32 / 171 | 101 / 75 / 163 | 57 / 70 / 146 |
+| rounds: arch / pipeline / n-b | 1 / 1 / 3 | 4 / 3 / 4 | 2 / 2 / 4 |
+
+- **The files are as small, the runs cost twice as much.** The rounds went into what a writer cannot say there: a width
+  (both bent `rankSpacing` until the picture was about 960 wide), a title at the top left, a glow, a double border, a
+  white background without tint. Styles the tool does not know vanish without a message, so each try needs a look.
+- **`pipeline` is not what the brief asks for** in either run: all five steps stand there from the start and a dot runs
+  along the arrows. Steps over time are not in Mermaid, and the tool's motion is fixed per diagram type.
+- **The layout is the strong part.** `n-b` placed by itself: no edge through a box, no label crossed, labels in small
+  plates on their lines. Its main path climbs instead of running in one row, and it is 1 064 and 1 122 px wide.
+- So for a brief that says how it should look and move, Mermaid is not the cheaper way; for "draw this state machine,
+  I don't care how" it probably is (not measured: these briefs were written with full control in mind).
+- What follows for this project: keep the format (size, node words, `animate`, steps), and take the placement from
+  pele's layouter instead of growing an own one. `layered(nodes, edges, options)` is in the package (nodes and edges
+  in, positions and edge points out, MIT) but not among its exports.
+
 After that:
 
 1. Blind judging of the 33 clips: `experiments/compact-drawings/tool/judge_sheets.py` writes two contact sheets per
