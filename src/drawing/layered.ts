@@ -11,6 +11,7 @@ import { PAD, sizeNodes } from './layout.js'
 import { isRound, roomOf, type DiagramNode } from './nodes.js'
 import { ranksFromEdges, readingOrder, type Diagram } from './ranks.js'
 import { pastOf } from './self-loops.js'
+import { insetAt } from './sides.js'
 import { textWidth } from './text.js'
 import { cnode, compoundLayout, type CEdge, type CNode } from '../vendor/pele/compound.js'
 
@@ -40,11 +41,26 @@ export interface Layered {
   loose: Frame[]
 }
 
-/** How much of a side the edges may share out: none of the round ends. */
+/** How much of a side the edges may share out: the middle half of a round end, where the outline is still near. */
 function spanOf(n: DiagramNode, across: boolean): number {
   const side = across ? n.h : n.w
-  if (isRound(n)) return 0
-  return Math.max(0, n.shape === 'pill' ? (across ? 0 : n.w - n.h) : side - 20)
+  if (n.shape === 'dot') return 0
+  if (n.shape === 'circle') return n.h / 2
+  return Math.max(0, n.shape === 'pill' ? (across ? n.h / 2 : n.w - n.h) : side - 20)
+}
+
+/** The end of a route stands on the box of its node: on a round end it goes on to the outline. */
+function reachOutline(route: number[], { x, y, w, h }: Box, n: DiagramNode, across: boolean, start: boolean): void {
+  if (!route.length || n.shape === 'box' || n.shape === 'dot') return
+  const at = start ? 0 : route.length - 3
+  const [along, aside] = across ? [0, 1] : [1, 0]
+  const [low, high] = across ? [x, x + w] : [y, y + h]
+  const from = route[at + along]!
+  const first = Math.abs(from - low) < 0.5
+  if (!first && Math.abs(from - high) > 0.5) return
+  const off = route[at + aside]! - (across ? y + h / 2 : x + w / 2)
+  const inset = insetAt(n, across ? 'left' : 'top', off)
+  route[at + along] = first ? low + inset : high - inset
 }
 
 /**
@@ -220,6 +236,8 @@ function place(
   cedges.forEach(({ src, dst, route }) => {
     reachNode(route, cnodes[src]!, ends.get(list[src]!) ?? [0, 0], across, true)
     reachNode(route, cnodes[dst]!, ends.get(list[dst]!) ?? [0, 0], across, false)
+    reachOutline(route, nodeIn(cnodes[src]!, list[src]!, ends, across), list[src]!, across, true)
+    reachOutline(route, nodeIn(cnodes[dst]!, list[dst]!, ends, across), list[dst]!, across, false)
   })
   const boxes = [
     ...list.map((n, i) => grown(nodeIn(cnodes[i]!, n, ends, across), n.past)),
@@ -313,7 +331,7 @@ export function layOutLayered(d: Obj, size: Canvas | undefined, diagram: Diagram
   const lanes = standingRanks(list, natural, across, true)
   for (const row of standingRanks(list, natural, across)) {
     const side = across ? 'w' : 'h'
-    const most = Math.max(...row.map((n) => n[side]))
+    const most = Math.max(0, ...row.filter((n) => !isRound(n)).map((n) => n[side]))
     for (const n of row) if (!isRound(n)) n[side] = most
   }
   for (const n of list) n.past = pastOf(n, diagram)

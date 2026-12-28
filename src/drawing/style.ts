@@ -31,9 +31,9 @@ function partRules(parts: Parts, dots: boolean, { auto, paint }: Theme): string[
       `.n text{text-anchor:middle;fill:${paint('text')};font-size:15px;font-weight:600}`,
       `.n .s{font-size:12px;font-weight:400;fill:${paint('muted')}}`,
     )
+  // with `auto` nobody knows what is behind a label
+  const outline = auto ? '' : `;paint-order:stroke;stroke:${paint('bg')};stroke-width:5px`
   if (parts.edges) {
-    // with `auto` nobody knows what is behind a label
-    const outline = auto ? '' : `;paint-order:stroke;stroke:${paint('bg')};stroke-width:5px`
     css.push(
       `.w{fill:none;stroke:${paint('line')};stroke-width:${WIRE_WIDTH}}`,
       `.a{fill:${paint('line')}}`,
@@ -43,7 +43,7 @@ function partRules(parts: Parts, dots: boolean, { auto, paint }: Theme): string[
   if (parts.frames)
     css.push(
       `.g rect{fill:none;stroke:${paint('line')};stroke-dasharray:5 5}`,
-      `.g text{font-size:12px;fill:${paint('muted')}}`,
+      `.g text{font-size:12px;fill:${paint('muted')}${parts.edges ? outline : ''}}`,
     )
   if (dots) css.push(`.dot{fill:${paint('accent')}}`)
   if (parts.captions) css.push(`.cap{font-size:14px;fill:${paint('muted')};text-anchor:middle}`)

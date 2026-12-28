@@ -4,12 +4,13 @@ import { widest, type Box, type Sides } from './box.js'
 import { overflow, placeOnCanvas, readSize, type Canvas, type Content } from './canvas.js'
 import { idMaker, type Context } from './context.js'
 import { readEdges } from './edges.js'
-import { placeFrames, readGroups } from './groups.js'
+import { placeFrames, placeNames, readGroups } from './groups.js'
 import { isObj } from './input.js'
 import { layOutLayered } from './layered.js'
 import { layOut } from './layout.js'
 import { newMessages, type Messages } from './messages.js'
 import { marchingPaths, playMotion, type Playing } from './motion.js'
+import { pointsAlong } from './path.js'
 import { readNodes, type DiagramNode, type Nodes } from './nodes.js'
 import { playSteps } from './play-steps.js'
 import { withPreset } from './presets.js'
@@ -126,7 +127,7 @@ export function compile(d: unknown): Result {
     const drawn = layered ? wiresOfRoutes(diagram, layered) : drawWires(diagram)
     const arcs = layered ? [] : drawn.filter((wire): wire is Arc => !!wire.room)
     meet(drawn)
-    placeFrames(layered?.loose ?? frames, nodes, arcs, !!layered, { ...ctx, ...say })
+    placeFrames(frames, layered?.loose, nodes, arcs, { ...ctx, ...say })
     const rooms = layered?.rooms ?? arcs.map((arc) => arc.room)
     // the shapes that hang on nodes too: they are drawn once here, only to see how far they reach
     const unseen = { ...newMessages(), paint: ctx.paint, elId: idMaker(d) }
@@ -162,6 +163,11 @@ export function compile(d: unknown): Result {
   const canvas = placeOnCanvas(full, size, content(), ctx)
   const wires = layered ? wiresOfRoutes(diagram, layered) : drawWires(diagram)
   meet(wires)
+  if (frames.length)
+    placeNames(
+      frames,
+      wires.map((wire) => pointsAlong(wire.d)),
+    )
 
   const targets = diagramTargets(nodes, frames, ctx.paint)
   const shapes = drawShapes(full, canvas, targets, anchors, ctx)

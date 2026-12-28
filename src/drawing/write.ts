@@ -1,7 +1,7 @@
 /** Writes the drawing: one SVG, back to front. */
 import { centreOf } from './box.js'
 import type { Canvas } from './canvas.js'
-import type { Frame } from './groups.js'
+import { NAME, type Frame } from './groups.js'
 import { hasCaptions, hasTitle, type Obj } from './input.js'
 import { PAD } from './layout.js'
 import { nodeColours, type DiagramNode } from './nodes.js'
@@ -38,8 +38,12 @@ function defsSvg({ gradients, reveals }: Sheet): string {
 const cardSvg = ({ width, height }: Canvas, paint: Paint) =>
   `<rect x=".5" y=".5" width="${width - 1}" height="${height - 1}" rx="14" style="fill:${paint('bg')};stroke:${paint('border')}"/>`
 
-const frameSvg = ({ el, label, box }: Frame) =>
-  `<g id="${el}" class="g"><rect x="${short(box.x)}" y="${short(box.y)}" width="${short(box.w)}" height="${short(box.h)}" rx="12"/><text x="${short(box.x + 12)}" y="${short(box.y + 18)}">${esc(label)}</text></g>`
+function frameSvg({ el, label, box, right }: Frame) {
+  const name = right
+    ? `<text x="${short(box.x + box.w - NAME.in)}" y="${short(box.y + NAME.down)}" style="text-anchor:end">`
+    : `<text x="${short(box.x + NAME.in)}" y="${short(box.y + NAME.down)}">`
+  return `<g id="${el}" class="g"><rect x="${short(box.x)}" y="${short(box.y)}" width="${short(box.w)}" height="${short(box.h)}" rx="12"/>${name}${esc(label)}</text></g>`
+}
 
 /** How a label stands on each side of its line: how far below its point, and what else its tag has. */
 const BESIDE: Record<Side, [number, string]> = {
@@ -124,8 +128,9 @@ export function writeSvg(d: Obj, { theme, canvas, diagram, frames, wires, shapes
     ...(title ? [`<text class="t" x="${PAD}" y="${PAD + 20}">${esc(d.title)}</text>`] : []),
     ...shapes.under.map(finished),
     ...sheet.halos,
-    ...frames.map((frame) => sheet.layered(frame.el, frameSvg(frame))),
     ...wires.map((wire) => sheet.layered(wire.edge.el, wireSvg(wire, sheet, paint))),
+    // after the edges: an edge that runs through the name of a frame stops at its letters
+    ...frames.map((frame) => sheet.layered(frame.el, frameSvg(frame))),
     ...sheet.dots,
     ...[...nodes.values()].map((n) => sheet.layered(n.el, nodeSvg(n, paint))),
     ...shapes.over.map(finished),

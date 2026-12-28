@@ -127,3 +127,24 @@ export function turnPoint([x, y]: Point, degrees: number, [cx, cy]: Point): Poin
 
 export const pathText = (segments: Segment[]): string =>
   segments.map(({ cmd, points }) => cmd + points.map(([x, y]) => `${short(x)} ${short(y)}`).join(' ')).join('')
+
+const at = (points: Point[], u: number): Point => {
+  if (points.length === 1) return points[0]!
+  const [a, b] = [at(points.slice(0, -1), u), at(points.slice(1), u)]
+  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]
+}
+
+/** Points along a path, at most about `step` apart. */
+export function pointsAlong(d: string, step = 6): Point[] {
+  const out: Point[] = []
+  let here: Point = [0, 0]
+  for (const { cmd, points } of segmentsOf(d) ?? []) {
+    if (cmd === 'Z') continue
+    const all = cmd === 'M' ? points : [here, ...points]
+    const far = all.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - all[i]![0], p[1] - all[i]![1]), 0)
+    const count = Math.max(1, Math.ceil(far / step))
+    for (let i = cmd === 'M' ? count : 1; i <= count; i++) out.push(at(all, i / count))
+    here = points.at(-1)!
+  }
+  return out
+}

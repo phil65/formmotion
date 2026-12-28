@@ -1,5 +1,5 @@
 /** Where the nodes go. Each function writes into the boxes of the nodes it is given. */
-import { NONE, type Sides } from './box.js'
+import type { Sides } from './box.js'
 import type { Canvas } from './canvas.js'
 import { edgeKey } from './edges.js'
 import { FRAME, type Frame } from './groups.js'
@@ -21,6 +21,46 @@ const ROW_NODE_GAP = 28
 const DOT_NODE_GAP = 36
 const DOT_GAP = 44
 const dots = (nodes: DiagramNode[]) => nodes.length > 0 && nodes.every((n) => n.shape === 'dot')
+/** Between two frames, or a frame and a node: in one rank, and from rank to rank. */
+const FRAME_GAP = 12
+const FRAME_RANK_GAP = 24
+
+/** What the frames around the nodes take of the room between them. */
+interface Framing {
+  /** Between two nodes that stand next to each other in a rank: the frames around only one of the two. */
+  between(first: DiagramNode, second: DiagramNode): number
+  /** Past a node towards the next rank on that side: the frames that end with its rank. */
+  ends(n: DiagramNode, side: keyof Sides): number
+  /** Past a node on each side, if every frame around it ended there. */
+  around(n: DiagramNode): Sides
+}
+
+function framingOf(frames: Frame[], across: boolean): Framing {
+  const [flow, aside] = across ? (['left', 'right'] as const) : (['top', 'bottom'] as const)
+  const [before, after] = across ? (['top', 'bottom'] as const) : (['left', 'right'] as const)
+  const ranks = new Map(frames.map((frame) => [frame, frame.of.map((n) => n.rank)]))
+  const total = (found: Frame[], side: keyof Sides) => found.length * FRAME[side]
+  const only = (n: DiagramNode, other: DiagramNode) => frames.filter(({ of }) => of.includes(n) && !of.includes(other))
+  return {
+    between: (first, second) => total(only(first, second), after) + total(only(second, first), before),
+    ends(n, side) {
+      const last = side === flow ? Math.min : side === aside ? Math.max : undefined
+      return total(
+        frames.filter((frame) => frame.of.includes(n) && last?.(...ranks.get(frame)!) === n.rank),
+        side,
+      )
+    },
+    around(n) {
+      const count = frames.filter(({ of }) => of.includes(n)).length
+      return {
+        left: count * FRAME.left,
+        right: count * FRAME.right,
+        top: count * FRAME.top,
+        bottom: count * FRAME.bottom,
+      }
+    },
+  }
+}
 
 export function sizeNodes(diagram: Diagram): void {
   for (const n of diagram.nodes.values()) {
@@ -35,81 +75,120 @@ export function sizeNodes(diagram: Diagram): void {
 /** The room that the label of an edge from side to side needs between two nodes. */
 const labelRoom = (label: string) => textWidth(label, 12) * 1.15 + 56
 
-/** Behind a node of a row, before the next one: more when an edge between the two has a label. */
-function gapAfter(n: DiagramNode, next: DiagramNode | undefined, { edges }: Diagram): number {
-  if (!next) return 0
-  const loops = n.past.right + next.past.left + 12
-  // a frame around one of the two holds its note and still ends before the other
-  const notes = n.hung.right + next.hung.left + FRAME.left + 8
+/** Before a node of a row, behind the one before it: more when an edge between the two has a label. */
+function gapBefore(next: DiagramNode, n: DiagramNode, { edges }: Diagram, framing: Framing): number {
+  // a frame around one of the two holds its loop and its note, and still ends before the other
+  const frames = framing.between(n, next)
+  const taken = n.past.right + next.past.left + frames + FRAME_GAP
   const between = [edges.get(edgeKey(n.id, next.id)), edges.get(edgeKey(next.id, n.id))]
   const least = dots([n]) || dots([next]) ? DOT_NODE_GAP : ROW_NODE_GAP
-  return Math.max(least, loops, notes, ...between.map((e) => (e?.label ? labelRoom(e.label) : 0)))
+  return Math.max(least, taken, ...between.map((e) => (e?.label ? labelRoom(e.label) + frames : 0)))
 }
 
 /** The room behind column `r`: more when the label of an edge to the next one needs it, or that of a loop. */
-function gapBehind(r: number, { nodes, edges }: Diagram): number {
-  // a loop behind this column and one before the next stand side by side
+function gapBehind(r: number, { nodes, edges }: Diagram, framing: Framing): number {
+  // a loop behind this column and one before the next stand side by side, and so do the frames that end there
   const of = (rank: number) => [...nodes.values()].filter((n) => n.rank === rank)
-  const reach = (rank: number, side: 'left' | 'right') => Math.max(0, ...of(rank).map((n) => n.past[side]))
+  const reach = (rank: number, side: 'left' | 'right') =>
+    Math.max(0, ...of(rank).map((n) => n.past[side] + framing.ends(n, side)))
   const least = dots(of(r)) || dots(of(r + 1)) ? DOT_GAP : COLUMN_GAP
-  let gap = Math.max(least, reach(r, 'right') + reach(r + 1, 'left') + 24)
+  let gap = Math.max(least, reach(r, 'right') + reach(r + 1, 'left') + FRAME_RANK_GAP)
   for (const e of edges.values()) {
-    const [a, b] = [nodes.get(e.from)!.rank, nodes.get(e.to)!.rank]
-    if (e.label && Math.min(a, b) === r && Math.abs(a - b) === 1) gap = Math.max(gap, labelRoom(e.label))
+    const [from, to] = [nodes.get(e.from)!, nodes.get(e.to)!]
+    if (!e.label || Math.min(from.rank, to.rank) !== r || Math.abs(from.rank - to.rank) !== 1) continue
+    const [first, second] = from.rank < to.rank ? [from, to] : [to, from]
+    gap = Math.max(gap, labelRoom(e.label) + framing.ends(first, 'right') + framing.ends(second, 'left'))
   }
   return gap
 }
 
-function placeColumns(columns: DiagramNode[][], diagram: Diagram): void {
+/**
+ * Where the nodes of each rank begin across it: one after the other with the gap before each, each rank in the middle
+ * of the longest. The ranks with the most places are a grid, when there are two of them or more: the places with the
+ * same number stand in line.
+ */
+function placesIn(
+  ranks: DiagramNode[][],
+  ext: 'w' | 'h',
+  gap: (n: DiagramNode, i: number, rank: DiagramNode[]) => number,
+): Map<DiagramNode, number> {
+  const places = new Map<DiagramNode, number>()
+  const length = Math.max(0, ...ranks.map((rank) => rank.length))
+  const full = ranks.filter((rank) => rank.length === length)
+  const grid = full.length > 1 && length > 1 ? full : []
+  let end = 0
+  for (let i = 0; grid.length && i < length; i++) {
+    end += Math.max(...grid.map((rank) => gap(rank[i]!, i, rank)))
+    const most = Math.max(...grid.map((rank) => rank[i]![ext]))
+    for (const rank of grid) places.set(rank[i]!, end + (most - rank[i]![ext]) / 2)
+    end += most
+  }
+  const rest = ranks.filter((rank) => !grid.includes(rank))
+  const totals = rest.map((rank) => rank.reduce((sum, n, i) => sum + gap(n, i, rank) + n[ext], 0))
+  const longest = Math.max(end, ...totals)
+  // the grid itself, when a shorter rank needs more than it
+  for (const rank of grid) for (const n of rank) places.set(n, places.get(n)! + (longest - end) / 2)
+  rest.forEach((rank, r) => {
+    let at = (longest - totals[r]!) / 2
+    for (const [i, n] of rank.entries()) {
+      at += gap(n, i, rank)
+      places.set(n, at)
+      at += n[ext]
+    }
+  })
+  return places
+}
+
+function placeColumns(columns: DiagramNode[][], diagram: Diagram, framing: Framing): void {
   for (const column of columns) {
-    const w = Math.max(...column.map((n) => n.w))
+    // a circle is as wide as it is high: the others do not grow with it
+    const w = Math.max(0, ...column.filter((n) => !isRound(n)).map((n) => n.w))
     for (const n of column) if (!isRound(n)) n.w = w
   }
   // the loop of the first one stands above all the others
   const above = (n: DiagramNode, i: number, column: DiagramNode[]) => {
     if (!i) return 0
     const before = column[i - 1]!
-    return (dots([n]) || dots([before]) ? DOT_NODE_GAP : COLUMN_NODE_GAP) + n.past.top + before.past.bottom
+    const [taken, frames] = [n.past.top + before.past.bottom, framing.between(before, n)]
+    const least = dots([n]) || dots([before]) ? DOT_NODE_GAP : COLUMN_NODE_GAP
+    return Math.max(least + taken, frames && taken + frames + FRAME_GAP)
   }
-  const totals = columns.map((column) => column.reduce((sum, n, i) => sum + above(n, i, column) + n.h, 0))
-  const tallest = Math.max(0, ...totals)
+  const places = placesIn(columns, 'h', above)
   let x = 0
   columns.forEach((column, r) => {
     const width = Math.max(...column.map((n) => n.w))
-    let y = (tallest - totals[r]!) / 2
-    for (const [i, n] of column.entries()) {
-      y += above(n, i, column)
+    for (const n of column) {
       n.x = x + (width - n.w) / 2
-      n.y = y
-      y += n.h
+      n.y = places.get(n)!
     }
-    x += width + gapBehind(r, diagram)
+    x += width + gapBehind(r, diagram, framing)
   })
 }
 
-function placeRows(rows: DiagramNode[][], diagram: Diagram): void {
+function placeRows(rows: DiagramNode[][], diagram: Diagram, framing: Framing): void {
   for (const row of rows) {
-    const h = Math.max(...row.map((n) => n.h))
+    const h = Math.max(0, ...row.filter((n) => !isRound(n)).map((n) => n.h))
     for (const n of row) if (!isRound(n)) n.h = h
   }
-  const totals = rows.map((row) => row.reduce((sum, n, i) => sum + n.w + gapAfter(n, row[i + 1], diagram), 0))
-  const widest = Math.max(0, ...totals)
+  const places = placesIn(rows, 'w', (n, i, row) => (i ? gapBefore(n, row[i - 1]!, diagram, framing) : 0))
+  const reach = (row: DiagramNode[], side: 'top' | 'bottom', frames: boolean) =>
+    Math.max(0, ...row.map((n) => n.past[side] + (frames ? framing.ends(n, side) : 0)))
   let y = 0
   rows.forEach((row, r) => {
     const height = Math.max(...row.map((n) => n.h))
-    let x = (widest - totals[r]!) / 2
-    for (const [i, n] of row.entries()) {
-      n.x = x
+    for (const n of row) {
+      n.x = places.get(n)!
       n.y = y + (height - n.h) / 2
-      x += n.w + gapAfter(n, row[i + 1], diagram)
     }
-    // the loops above the next row stand between the two
-    const gap = dots(row) || dots(rows[r + 1] ?? []) ? DOT_GAP : ROW_GAP
+    // the loops above the next row stand between the two, and the frames that end there
+    const next = rows[r + 1] ?? []
+    const gap = dots(row) || dots(next) ? DOT_GAP : ROW_GAP
     y +=
       height +
-      gap +
-      Math.max(0, ...(rows[r + 1] ?? []).map((n) => n.past.top)) +
-      Math.max(0, ...row.map((n) => n.past.bottom))
+      Math.max(
+        gap + reach(next, 'top', false) + reach(row, 'bottom', false),
+        reach(next, 'top', true) + reach(row, 'bottom', true) + FRAME_RANK_GAP,
+      )
   })
 }
 
@@ -130,12 +209,11 @@ function spreadOf(stops: Stop[], room: number, most: number): number {
 }
 
 /** Spreads the nodes over the room there is; they keep their size, and their middles stay in line. */
-function stretch(nodes: DiagramNode[], frames: Frame[], pos: 'x' | 'y', room: number, most: number): void {
+function stretch(nodes: DiagramNode[], framing: Framing, pos: 'x' | 'y', room: number, most: number): void {
   const [ext, before, after] = pos === 'x' ? (['w', 'left', 'right'] as const) : (['h', 'top', 'bottom'] as const)
-  const framed = new Set(frames.flatMap((frame) => frame.of))
   const middle = (n: DiagramNode) => n[pos] + n[ext] / 2
   const stops = nodes.map((n) => {
-    const past = framed.has(n) ? FRAME : NONE
+    const past = framing.around(n)
     const half = n[ext] / 2
     return { at: middle(n), before: half + past[before] + n.past[before], after: half + past[after] + n.past[after] }
   })
@@ -193,12 +271,13 @@ export function layOut(
 ): void {
   const { nodes, across } = diagram
   sizeNodes(diagram)
-  if (across) placeColumns(ranks, diagram)
-  else placeRows(ranks, diagram)
+  const framing = framingOf(frames, across)
+  if (across) placeColumns(ranks, diagram, framing)
+  else placeRows(ranks, diagram, framing)
   if (!size) return alignDots(diagram)
   const all = [...nodes.values()]
-  stretch(all, frames, 'x', size.width - 2 * PAD, across ? 1.9 : 1.6)
+  stretch(all, framing, 'x', size.width - 2 * PAD, across ? 1.9 : 1.6)
   const height = size.height - 2 * PAD - (hasTitle(d) ? 56 : 0) - (hasCaptions(d) ? 36 : 0)
-  stretch(all, frames, 'y', height, across ? 1.6 : 1.9)
+  stretch(all, framing, 'y', height, across ? 1.6 : 1.9)
   alignDots(diagram)
 }
