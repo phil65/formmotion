@@ -71,6 +71,16 @@ interface Order {
 }
 
 /**
+ * The nodes in the order a reader meets them: first those that nothing points at, then the others, each group as
+ * the edges name them (`nodes` lists only those with a look of their own, in any order).
+ */
+export function readingOrder(nodes: Nodes, edges: Edges): string[] {
+  const pointedAt = new Set([...edges.values()].filter(({ from, to }) => from !== to).map(({ to }) => to))
+  const ids = [...new Set([...[...edges.values()].flatMap(({ from, to }) => [from, to]), ...nodes.keys()])]
+  return [...new Set([...ids.filter((id) => !pointedAt.has(id)), ...ids])]
+}
+
+/**
  * An order in which each node comes behind those that point at it. The edges that close a circle do not count: the
  * ones that lead back to a node the walk came through. The walk begins where nothing points at, then goes on in the
  * order the edges name the nodes, so a circle is cut where its reader would say it ends. No call calls itself here: a
@@ -78,11 +88,7 @@ interface Order {
  */
 function orderOf(nodes: Nodes, edges: Edges): Order {
   const after = new Map<string, string[]>()
-  const pointedAt = new Set<string>()
-  for (const { from, to } of edges.values()) {
-    after.set(from, [...(after.get(from) ?? []), to])
-    if (from !== to) pointedAt.add(to)
-  }
+  for (const { from, to } of edges.values()) after.set(from, [...(after.get(from) ?? []), to])
   const before = new Map<string, string[]>()
   const state = new Map<string, 'open' | 'done'>()
   const left: string[] = []
@@ -108,9 +114,7 @@ function orderOf(nodes: Nodes, edges: Edges): Order {
       }
     }
   }
-  // as the edges name them: `nodes` lists only those with a look of their own, in any order
-  const ids = [...new Set([...[...edges.values()].flatMap(({ from, to }) => [from, to]), ...nodes.keys()])]
-  for (const id of [...ids.filter((id) => !pointedAt.has(id)), ...ids]) if (!state.has(id)) walk(id)
+  for (const id of readingOrder(nodes, edges)) if (!state.has(id)) walk(id)
   // a node is left only when all it points at are: backwards, each comes behind those that point at it
   return { ids: left.toReversed(), before }
 }

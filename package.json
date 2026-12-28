@@ -40,7 +40,7 @@
   "scripts": {
     "build": "rm -rf dist && bun build src/index.ts --outdir dist --root src --target browser --format esm --packages external --dts && bun build src/cli.ts --outdir dist --root src --target bun --format esm --packages external",
     "typecheck": "bun check --no-script",
-    "lint": "bun lint --no-script --max-warnings=0 src test scripts",
+    "lint": "bun lint --no-script --max-warnings=0 --ignore-pattern 'src/vendor/**' src test scripts",
     "fmt": "bun fmt --no-script src test scripts",
     "fmt:check": "bun fmt --no-script --check src test scripts",
     "test": "bun test",

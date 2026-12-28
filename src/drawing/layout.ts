@@ -22,7 +22,7 @@ const DOT_NODE_GAP = 36
 const DOT_GAP = 44
 const dots = (nodes: DiagramNode[]) => nodes.length > 0 && nodes.every((n) => n.shape === 'dot')
 
-function sizeNodes(diagram: Diagram): void {
+export function sizeNodes(diagram: Diagram): void {
   for (const n of diagram.nodes.values()) {
     n.h = n.sub ? 58 : 44
     n.w = Math.max(104, Math.ceil(Math.max(textWidth(n.label, 15, true), textWidth(n.sub, 12)) * 1.15) + 36)

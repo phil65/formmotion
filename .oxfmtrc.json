@@ -10,5 +10,5 @@
   "arrowParens": "always",
   "bracketSameLine": false,
   "bracketSpacing": true,
-  "ignorePatterns": ["**/node_modules/**", "**/dist/**", "**/*.d.ts", "**/*.md", "**/*.css", "**/*.yml", "**/*.yaml"]
+  "ignorePatterns": ["**/node_modules/**", "src/vendor/**", "**/dist/**", "**/*.d.ts", "**/*.md", "**/*.css", "**/*.yml", "**/*.yaml"]
 }

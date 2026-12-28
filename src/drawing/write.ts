@@ -55,13 +55,13 @@ const LEANING = {
   end: ' style="text-anchor:end" dx="-4"',
 }
 
-function wireSvg({ edge, d, head, side, anchor, label: [x, y] }: Wire, sheet: Sheet, paint: Paint): string {
+function wireSvg({ edge, d, head, side, anchor, on, label: [x, y] }: Wire, sheet: Sheet, paint: Paint): string {
   const { el, label } = edge
   const color = edge.color === undefined ? '' : paint(edge.color)
   const style = `${color ? `stroke:${color};` : ''}${edge.dashed ? 'stroke-dasharray:5 5' : ''}`
   const curve = `<path id="${wireEl(edge)}" class="w"${sheet.reveals.of(wireEl(edge))} d="${d}"${style ? ` style="${esc(style)}"` : ''}/>`
   const arrows = head ? `<path class="a" d="${head}"${color ? ` style="fill:${esc(color)}"` : ''}/>` : ''
-  const [dy, beside] = BESIDE[side]
+  const [dy, beside] = on ? [4, ''] : BESIDE[side]
   const tag = anchor ? LEANING[anchor] : beside
   const text = label ? `<text class="el" x="${short(x)}" y="${short(y + dy)}"${tag}>${esc(label)}</text>` : ''
   return `<g id="${el}">${curve}<g id="${el}h">${arrows}${text}</g></g>`

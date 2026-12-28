@@ -21,6 +21,8 @@ export interface Wire {
   label: Point
   /** Where the label stands, seen from the line. */
   side: Side
+  /** The label stands on the line, at its point: the layout kept the room for it. */
+  on?: boolean
   /** Above or below a slanted line the label begins or ends at its point, on the side the line leaves free. */
   anchor?: 'start' | 'end'
   /** The room an edge takes that goes around nodes: more than the nodes themselves. */
@@ -46,7 +48,7 @@ function sidesOf(a: DiagramNode, b: DiagramNode, across: boolean): [Side, Side] 
 const AWAY: Record<Side, Point> = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] }
 
 /** A triangle with its tip at `p`; `sign` -1 turns it around. */
-function arrowhead(p: Point, dir: Point, sign: number): string {
+export function arrowhead(p: Point, dir: Point, sign: number): string {
   const [x, y] = moved(p, dir, -9 * sign)
   const [px, py] = [-dir[1] * 4.5, dir[0] * 4.5]
   return `M${short(p[0])} ${short(p[1])}L${short(x + px)} ${short(y + py)}L${short(x - px)} ${short(y - py)}Z`
@@ -73,7 +75,7 @@ function endsOf(kind: string, { start, end, out, into }: Course): { s: Point; t:
   }
 }
 
-function loopWire(edge: DiagramEdge, n: DiagramNode, diagram: Diagram): Wire {
+export function loopWire(edge: DiagramEdge, n: DiagramNode, diagram: Diagram): Wire {
   const { start, end, c1, c2, label, side } = selfLoop(n, diagram)
   const { s, t, head } = endsOf(edge.kind, { start, end, out: wayTo(start, c1), into: wayTo(c2, end) })
   return { edge, d: curveText(s, c1, c2, t), head, label, side }

@@ -4,6 +4,7 @@ import { idMaker, type Context } from './context.js'
 import { readEdges } from './edges.js'
 import { placeFrames, readGroups } from './groups.js'
 import { isObj } from './input.js'
+import { layOutLayered } from './layered.js'
 import { layOut } from './layout.js'
 import { newMessages } from './messages.js'
 import { marchingPaths, playMotion, type Playing } from './motion.js'
@@ -16,6 +17,7 @@ import { Sheet, type Stage } from './sheet.js'
 import { readSteps } from './steps.js'
 import { diagramTargets, finderOf, opacitiesOf } from './targets.js'
 import { readTheme } from './theme.js'
+import { wiresOfRoutes } from './route-wires.js'
 import { arcsOf, drawWires, lineOfWire } from './wires.js'
 import { writeSvg } from './write.js'
 
@@ -27,6 +29,7 @@ const KEYS = [
   'accent',
   'dir',
   'ranks',
+  'layout',
   'nodes',
   'edges',
   'groups',
@@ -66,16 +69,21 @@ export function compile(d: unknown): Result {
   const edges = readEdges(d, nodes, ctx)
   const diagram: Diagram = { nodes, edges, across: readDirection(d, ctx) }
   const size = readSize(d, ctx)
-  const ranks = rankNodes(d, diagram, ctx)
+  // a trial: pele's layout places the diagram, unless the ranks are written out
+  if (d.layout !== undefined && d.layout !== 'layered') err('layout: the only one to ask for is "layered"')
+  const early = d.layout === 'layered' && d.ranks === undefined && nodes.size ? readGroups(d, nodes, ctx) : undefined
+  const layered = early && layOutLayered(d, size, diagram, early)
+  const ranks = layered?.ranks ?? rankNodes(d, diagram, ctx)
   // what `animate` asks for is written out here: from now on it is steps and motion like any other
   const full = withPreset(d, ranks, diagram, ctx)
-  const frames = readGroups(full, nodes, ctx)
-  layOut(full, size, ranks, frames, diagram)
+  const frames = early ?? readGroups(full, nodes, ctx)
+  if (!layered) layOut(full, size, ranks, frames, diagram)
   // the arcs of long edges need room: frames and the drawing grow by it
-  const arcs = arcsOf(diagram)
-  placeFrames(frames, nodes, arcs, ctx)
-  const canvas = placeOnCanvas(full, size, { nodes, frames, rooms: arcs.map((arc) => arc.room) }, ctx)
-  const wires = drawWires(diagram)
+  const arcs = layered ? [] : arcsOf(diagram)
+  placeFrames(layered?.loose ?? frames, nodes, arcs, ctx)
+  const rooms = layered ? [layered.room] : arcs.map((arc) => arc.room)
+  const canvas = placeOnCanvas(full, size, { nodes, frames, rooms }, ctx)
+  const wires = layered ? wiresOfRoutes(diagram, layered) : drawWires(diagram)
 
   const targets = diagramTargets(nodes, frames, ctx.paint)
   const shapes = drawShapes(full, canvas, targets, ctx)
