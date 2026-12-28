@@ -152,7 +152,31 @@ describe('frames around nodes whose ranks are written', () => {
   })
 })
 
+describe('a start dot before framed nodes', () => {
+  const d = { dir: 'down', nodes: { start: { shape: 'dot' } }, ranks: ['start', 'a, b'], edges: ['start > a'] }
+  const dotOf = (svg: string | undefined) => Number(/id="d-startr" cx="[\d.]+" cy="([\d.]+)"/.exec(svg ?? '')![1])
+
+  test('stands above the frames of its node, however many', () => {
+    const { svg, warnings } = drawn({ ...d, groups: { outer: 'a, b', inner: 'a, b' } })
+    expect(warnings).toEqual([])
+    expect(dotOf(svg) + 7).toBeLessThan(frameOf(svg, 'outer').y)
+  })
+
+  test('keeps its own frame off the frame of its node', () => {
+    const { svg } = drawn({ ...d, groups: { g1: 'start', g2: 'a, b' } })
+    const [g1, g2] = [frameOf(svg, 'g1'), frameOf(svg, 'g2')]
+    expect(g2.y - g1.y - g1.h).toBeGreaterThanOrEqual(12)
+  })
+})
+
 describe('nodes whose ranks are written', () => {
+  test('an empty place inside a group takes no room for a frame', () => {
+    const { svg } = drawn({ ranks: ['a, _, b', 'c, d, e'], groups: { all: 'a, b, c, d, e' } })
+    const top = (id: string) => boxOf(svg, id).y
+    expect(top('d') - top('c')).toBe(top('e') - top('d'))
+    expect(top('d') - top('c')).toBe(64)
+  })
+
   test('the longest ranks are a grid: a loop in one of them moves the place in all', () => {
     const { svg } = drawn({
       ranks: ['in', 'a, c', 'b, d', 'out'],
@@ -208,6 +232,14 @@ describe('edges between nodes whose ranks are written', () => {
     const [a, b, { at }] = [boxOf(svg, 'a'), boxOf(svg, 'b'), labelOf(svg, 'a-b')]
     // the line ends 8 px before the node, inside the arrowhead
     expect(at[0]).toBeCloseTo((a.x + a.w + b.x - 8) / 2, 0)
+  })
+})
+
+describe('two groups around the same nodes, placed by the layout', () => {
+  test('the one written first is the outer one', () => {
+    const { svg, warnings } = drawn({ edges: ['a > b', 'b > c'], groups: { outer: 'a, b', inner: 'a, b' } })
+    expect(warnings).toEqual([])
+    expect(holds(frameOf(svg, 'outer'), frameOf(svg, 'inner'))).toBe(true)
   })
 })
 

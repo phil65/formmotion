@@ -107,11 +107,15 @@ function timing(input: any, count: number) {
     if (every !== undefined && end !== undefined) throw new Error('give two of every, end and loop; the third follows');
     if (every !== undefined) end = loop - FADE - count * every;
     else every = (loop - FADE - (end ??= Math.min(2, loop / 4))) / count;
+    // 1.2 - 0.6 - 3 × 0.2 is a hair below 0
+    [every, end] = [Math.round(every * 1000) / 1000, Math.round(end! * 1000) / 1000];
     if (every < 0.2 || end! < 0)
       throw new Error(`loop: ${loop} s is too short for ${count} messages; loop = messages × every + end + ${FADE}`);
   }
   every ??= 1;
   end ??= 2;
+  // no round is shorter than a second: a short one holds that much longer at its end
+  if (loop === undefined && !once) end = Math.max(end, 1 - FADE - count * every);
   // one length for all that moves: steps and motion must not drift apart
   return { every, end, once, total: Math.round((count * every + end + FADE) * 1000) / 1000 };
 }

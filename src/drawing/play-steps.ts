@@ -69,8 +69,9 @@ function playReturns({ moved, grows, seen, settings }: Timeline, clock: Clock, {
   }
 }
 
-function playSeen({ seen, settings }: Timeline, clock: Clock, { sheet, opacityOf }: Stage): void {
+function playSeen({ seen, unseen, settings }: Timeline, clock: Clock, { sheet, opacityOf }: Stage): void {
   for (const [el, changes] of seen) {
+    if (!changes.length && !unseen.has(el)) continue
     // a shape that is written as unseen is one to be shown
     // with `set: {opacity}` on it too, that one says how much and this one only whether
     const own = settings.has(settingKey(el, 'opacity')) ? '1' : opacityOf(el)
@@ -80,7 +81,7 @@ function playSeen({ seen, settings }: Timeline, clock: Clock, { sheet, opacityOf
       .sort((a, b) => a.at - b.at)
     // there from the start: once hidden, it comes back when the rest has faded out
     const keyframes =
-      sorted[0]!.value === '0'
+      sorted[0]?.value === '0' && !unseen.has(el)
         ? track('opacity', full, sorted, clock, REPAINT)
         : track('opacity', '0', sorted, clock, FADE)
     sheet.fade(el, keyframes, timing(clock))
@@ -174,13 +175,18 @@ const backIn = (prop: string) => (prop === 'opacity' ? FADE : isMove(prop) ? 0 :
 
 /** Plays the steps, all in one round. */
 /** When the last thing a step began has come to rest: a step with a short `hold` is over before that. */
-function restsAt({ seen, settings, draws, grows }: Timeline): number {
+function restsAt({ seen, settings, draws, grows, marks, done, says, flows }: Timeline): number {
   const changes = [...seen.values(), ...[...settings.values()].map((setting) => setting.changes)].flat()
   return Math.max(
     0,
     ...changes.map((change) => change.at + change.ramp),
-    ...[...draws.values()].flat().map((draw) => draw.at + draw.dur),
+    // the head of a drawn line comes a moment after it
+    ...[...draws.values()].flat().map((draw) => draw.at + draw.dur + 0.03),
     ...grows.map((grow) => grow.at + grow.dur),
+    ...[...marks.values()].flat().map(([, until]) => until + 0.2),
+    ...[...done.values()].map((at) => at + 0.2),
+    ...says.map((say) => say.from + 0.25),
+    ...flows.map((flow) => flow.until),
   )
 }
 

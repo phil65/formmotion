@@ -247,6 +247,8 @@ export default function kind(input: any, _dice: unknown) {
     // a thin line sweeps across at constant speed, and each bar grows exactly behind it
     const sweep = { line: [left, head - 4, left, foot], stroke: 'text', width: 1.5, id: 'sweep' };
     drawing.shapes = [...grid, ...names, ...drawn, sweep];
+    // the line has done its work when it is across. Played once, a step says so: the drawing lasts until then
+    if (time.once) steps.push({ at: time.play, hide: 'sweep', hold: 0 });
     steps.sort((a, b) => a.at - b.at);
     drawing.steps = steps.map((s) => ({ ...s, at: millis(s.at), dur: s.dur && millis(s.dur) }));
     drawing.loop = time.once ? false : time.total;
@@ -254,9 +256,10 @@ export default function kind(input: any, _dice: unknown) {
     const [dur, once, done] = [time.total, time.once || undefined, time.play / time.total];
     drawing.motion = [
       { anim: 'sweep', prop: 'translate', dur, once, values: [[0, 0], [across, 0], [across, 0]], times: [0, done, 1] },
-      // the line has done its work when it is across, and is back only when the next round starts
-      { anim: 'sweep', prop: 'opacity', dur, once, values: [1, 1, 0, 0], times: [0, done, done + 0.3 / time.total, 1] },
     ];
+    // in a loop it is back only when the next round starts: a step would bring it back before, at the far end
+    if (!time.once)
+      drawing.motion.push({ anim: 'sweep', prop: 'opacity', dur, values: [1, 1, 0, 0], times: [0, done, done + 0.3 / dur, 1] });
   }
   return JSON.parse(JSON.stringify(drawing));
 }

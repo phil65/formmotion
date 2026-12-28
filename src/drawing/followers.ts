@@ -16,7 +16,7 @@ const growsAt = ({ grows }: Timeline, el: string): number[] => {
 /** Whether something is there at a time: from the start, unless the first thing said is that it is shown or grows. */
 function thereAt(timeline: Timeline, el: string): (time: number) => boolean {
   const changes = [...(timeline.seen.get(el) ?? [])].sort((a, b) => a.at - b.at)
-  const first = changes[0]?.value === '1' ? '0' : '1'
+  const first = timeline.unseen.has(el) || changes[0]?.value === '1' ? '0' : '1'
   const [grown = -Infinity] = growsAt(timeline, el)
   return (time) => time >= grown && (changes.findLast((change) => change.at <= time)?.value ?? first) === '1'
 }
@@ -34,11 +34,15 @@ function follow(timeline: Timeline, el: string, others: string[], { needs, after
   const there = (time: number) => (needs === 'all' ? each.every((at) => at(time)) : each.some((at) => at(time)))
   const changesOf = (other: string) => (timeline.seen.get(other) ?? []).map((change) => change.at)
   const times = new Set(others.flatMap((other) => [...changesOf(other), ...growsAt(timeline, other)]))
-  let was = there(-1)
+  let [was, came] = [there(-1), -Infinity]
   for (const time of [...times].sort((a, b) => a - b)) {
     const now = there(time)
-    if (now && !was) appear(timeline, el, time + after)
-    if (!now && was) vanish(timeline, el, time)
+    if (now && !was) appear(timeline, el, (came = time + after))
+    // it comes a moment after the others. When one of them goes in that moment, it does not come at all
+    if (!now && was && time < came) {
+      timeline.seen.get(el)!.pop()
+      timeline.unseen.add(el)
+    } else if (!now && was) vanish(timeline, el, time)
     was = now
   }
 }

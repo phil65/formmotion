@@ -25,15 +25,16 @@ export interface Change {
 }
 
 /**
- * `last` is when the last step is over, `rests` when all that the steps began has come to rest: what plays once
- * takes that long, so that a last step that holds nothing still ends what it began.
+ * `last` is when the last step is over, `rests` when all that the steps began has come to rest: a round is over after
+ * both, so that a last step that holds nothing still ends what it began. A `loop` that is written counts as written.
  */
 export function clockFor(d: Obj, last: number, rests: number, { num, err, warn }: Messages): Clock {
+  const over = Math.max(last, rests)
   // no round is shorter than this: the keyframes are parts of it
-  if (d.loop === false) return { loop: false, total: Math.max(last, rests, 0.1) }
+  if (d.loop === false) return { loop: false, total: Math.max(over, 0.1) }
   const end = num(d.end, 1.5, 'end')
   if (end < 0) err(`end: ${end} is before the last step is over; write the seconds to wait after it, like end: 2`)
-  const natural = Math.max(SHORTEST, last + Math.max(0, end) + FADE)
+  const natural = Math.max(SHORTEST, over + Math.max(0, end) + FADE)
   if (d.loop === undefined || d.loop === null || d.loop === true) return { loop: true, total: natural }
   const total = Number(d.loop)
   if (!(Number.isFinite(total) && total > 0)) {

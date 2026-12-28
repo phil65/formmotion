@@ -53,4 +53,5 @@
 - The name of a frame stands at the right when an edge runs through it at the left, and an edge through it stops at
   the letters.
 - Edges at a circle end at points of their own, on its outline: two edges between two circles run side by side.
-- A drawing that plays once (`loop: false`) lasts until its last step has done what it began, also with `hold: 0`.
+- A round lasts until its last step has done what it began, also with `hold: 0`: played once (`loop: false`), and in a
+  loop whose length is not written.

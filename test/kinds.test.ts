@@ -127,6 +127,19 @@ describe('kind: sequence', () => {
     const { message } = await wrong('kind: sequence\nloop: 2\nend: 2\nmessages: [a > b]')
     expect(message).toContain('loop = messages × every + end + 0.6')
   })
+
+  test('holds a very short one until a round of a second is over', async () => {
+    const text = 'kind: sequence\nmessages: [a > b]\nevery: 0.2\nend: 0'
+    const data = (await drawingOf({ name: 'a.draw.yaml', text })) as { loop: number }
+    expect(data.loop).toBe(1)
+    expect(compile(data).errors).toEqual([])
+  })
+
+  test('takes a loop that is exactly as long as its messages', async () => {
+    // 1.2 - 0.6 - 3 × 0.2 is a hair below 0
+    const text = 'kind: sequence\nmessages: [a > b, b > a, a > b]\nevery: 0.2\nloop: 1.2'
+    expect(((await drawingOf({ name: 'a.draw.yaml', text })) as { loop: number }).loop).toBe(1.2)
+  })
 })
 
 describe('kind: waterfall', () => {
@@ -285,6 +298,11 @@ describe('kind: waterfall', () => {
   test('keeps a text in the drawing when another row makes the axis shorter', async () => {
     const data = await made('width: 450\nfrom: 0\nto: 1000', '  a: 839.877 160.123\n  b: 980 10')
     expect(compile(data).warnings).toEqual([])
+  })
+
+  test('played once, it lasts until the line is across, also when the last bar ends before', async () => {
+    const data = await made('to: 100\nplay: 4\nloop: false', '  req: 0 50')
+    expect(compile(data).seconds).toBeGreaterThanOrEqual(4)
   })
 
   test('plays without a pause at the end when it is told to', async () => {

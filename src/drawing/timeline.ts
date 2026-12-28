@@ -44,6 +44,8 @@ export interface Say {
 export interface Timeline {
   /** Opacity 1 and 0. */
   seen: Map<string, Change[]>
+  /** Not there when a round starts, whatever is said first about it: what follows others that are not there. */
+  unseen: Set<string>
   draws: Map<string, Draw[]>
   grows: Grow[]
   /** The spans in which a border has the accent colour, and the moment from which it is green. */
@@ -62,6 +64,7 @@ export interface Timeline {
 
 export const newTimeline = (): Timeline => ({
   seen: new Map(),
+  unseen: new Set(),
   draws: new Map(),
   grows: [],
   marks: new Map(),
@@ -77,9 +80,10 @@ export const newTimeline = (): Timeline => ({
 export const settingKey = (el: string, prop: string) => `${el}|${prop}`
 
 /** There from the start, and hidden when the steps are over. */
-export function isHidden({ seen }: Timeline, el: string): boolean {
+export function isHidden({ seen, unseen }: Timeline, el: string): boolean {
   const changes = [...(seen.get(el) ?? [])].sort((a, b) => a.at - b.at)
-  return changes[0]?.value === '0' && changes.at(-1)!.value === '0'
+  if (!changes.length) return unseen.has(el)
+  return changes[0]!.value === '0' && changes.at(-1)!.value === '0'
 }
 
 /** `translate`, `scale` and `rotate` go back only when the next round starts, unseen. */

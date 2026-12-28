@@ -5,7 +5,7 @@ import { edgeKey } from './edges.js'
 import { FRAME, type Frame } from './groups.js'
 import { hasCaptions, hasTitle, type Obj } from './input.js'
 import { DOT, isRound, type DiagramNode } from './nodes.js'
-import type { Diagram } from './ranks.js'
+import { isGap, type Diagram } from './ranks.js'
 import { pastOf } from './self-loops.js'
 import { textWidth } from './text.js'
 
@@ -35,12 +35,22 @@ interface Framing {
   around(n: DiagramNode): Sides
 }
 
-function framingOf(frames: Frame[], across: boolean): Framing {
+function framingOf(frames: Frame[], placed: DiagramNode[][], across: boolean): Framing {
   const [flow, aside] = across ? (['left', 'right'] as const) : (['top', 'bottom'] as const)
   const [before, after] = across ? (['top', 'bottom'] as const) : (['left', 'right'] as const)
   const ranks = new Map(frames.map((frame) => [frame, frame.of.map((n) => n.rank)]))
   const total = (found: Frame[], side: keyof Sides) => found.length * FRAME[side]
-  const only = (n: DiagramNode, other: DiagramNode) => frames.filter(({ of }) => of.includes(n) && !of.includes(other))
+  // an empty place lies in a frame that has nodes on both sides of it in its rank
+  const around = new Map<DiagramNode, Frame[]>()
+  for (const rank of placed)
+    rank.forEach((n, i) => {
+      if (!isGap(n)) return
+      const [first, second] = [rank.slice(0, i), rank.slice(i + 1)]
+      const holds = ({ of }: Frame) => first.some((m) => of.includes(m)) && second.some((m) => of.includes(m))
+      around.set(n, frames.filter(holds))
+    })
+  const has = (frame: Frame, n: DiagramNode) => frame.of.includes(n) || !!around.get(n)?.includes(frame)
+  const only = (n: DiagramNode, other: DiagramNode) => frames.filter((frame) => has(frame, n) && !has(frame, other))
   return {
     between: (first, second) => total(only(first, second), after) + total(only(second, first), before),
     ends(n, side) {
@@ -230,7 +240,7 @@ function stretch(nodes: DiagramNode[], framing: Framing, pos: 'x' | 'y', room: n
  * when that one is in another rank and no node of its own rank is there. Alone in the rank next to it, it also
  * stays near, however far the ranks were spread.
  */
-function alignDots({ nodes, edges, across }: Diagram): void {
+function alignDots({ nodes, edges, across }: Diagram, framing: Framing): void {
   const [pos, ext, along, length] = across ? (['y', 'h', 'x', 'w'] as const) : (['x', 'w', 'y', 'h'] as const)
   const [upright, level] = [
     ['top', 'bottom'],
@@ -247,6 +257,11 @@ function alignDots({ nodes, edges, across }: Diagram): void {
     // what hangs on the dot or on the others keeps its room
     const gap = (first: DiagramNode, second: DiagramNode, [before, after]: readonly [keyof Sides, keyof Sides]) =>
       first.past[after] + second.past[before]
+    // the frames that end between the dot and its node
+    const far = (first: DiagramNode, second: DiagramNode) => {
+      const frames = framing.ends(first, flow[1]) + framing.ends(second, flow[0])
+      return Math.max(DOT_GAP, frames && frames + FRAME_GAP) + gap(first, second, flow)
+    }
     const free = mates.every(
       (n) =>
         at + dot[ext] + DOT_NODE_GAP + gap(dot, n, sides) <= n[pos] ||
@@ -256,8 +271,8 @@ function alignDots({ nodes, edges, across }: Diagram): void {
     if (mates.length || Math.abs(other.rank - dot.rank) !== 1) continue
     dot[along] =
       dot.rank < other.rank
-        ? other[along] - DOT_GAP - gap(dot, other, flow) - dot[length]
-        : other[along] + other[length] + DOT_GAP + gap(other, dot, flow)
+        ? other[along] - far(dot, other) - dot[length]
+        : other[along] + other[length] + far(other, dot)
   }
 }
 
@@ -271,13 +286,13 @@ export function layOut(
 ): void {
   const { nodes, across } = diagram
   sizeNodes(diagram)
-  const framing = framingOf(frames, across)
+  const framing = framingOf(frames, ranks, across)
   if (across) placeColumns(ranks, diagram, framing)
   else placeRows(ranks, diagram, framing)
-  if (!size) return alignDots(diagram)
+  if (!size) return alignDots(diagram, framing)
   const all = [...nodes.values()]
   stretch(all, framing, 'x', size.width - 2 * PAD, across ? 1.9 : 1.6)
   const height = size.height - 2 * PAD - (hasTitle(d) ? 56 : 0) - (hasCaptions(d) ? 36 : 0)
   stretch(all, framing, 'y', height, across ? 1.6 : 1.9)
-  alignDots(diagram)
+  alignDots(diagram, framing)
 }

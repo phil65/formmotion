@@ -272,6 +272,23 @@ describe('how long a drawing has to be watched', () => {
     expect(plays({})).toEqual([0, undefined])
   })
 
+  test.each([
+    [{ done: 'a' }, 2.2],
+    [{ say: 'now' }, 2.25],
+    [{ draw: 'a > b' }, 2.53],
+  ])('lasts until a last step that holds nothing is done: %j', (step, seconds) => {
+    const out = compile({ ...diagram, steps: [{ at: 2, ...step, hold: 0 }], loop: false })
+    expect(out.seconds).toBeCloseTo(seconds, 5)
+    // no two keyframes at one moment that say different things
+    expect(out.svg).not.toMatch(/([\d.]+%)\{([^}]*)\}\1\{(?!\2\})/)
+  })
+
+  test('a round waits for a long change of its last step, unless its length is written', () => {
+    const steps = [{ at: 2, set: { a: { opacity: 0.5 } }, dur: 2, hold: 0 }]
+    expect(compile({ ...diagram, steps, end: 0 }).seconds).toBe(4.6)
+    expect(compile({ ...diagram, steps, loop: 3 })).toMatchObject({ seconds: 3, warnings: [] })
+  })
+
   test('lasts until what the last step began is done, when that step holds nothing and it plays once', () => {
     const { svg, seconds } = compile({ ...diagram, steps: [{ at: 2, show: 'a', hold: 0 }], loop: false })
     // the node comes in its 0.4 s, not over the whole time; its edge 0.15 s after it
@@ -892,6 +909,14 @@ describe('a frame that no step names', () => {
 
   test('is there from the start when one of its nodes is', () => {
     expect(comings([{ hold: 2 }, { show: 'b' }])).toBe('always')
+  })
+
+  test('an edge does not come when one of its ends goes in the moment the other comes', () => {
+    // the edge comes 0.15 s after its ends: b is gone before that
+    for (const verb of ['show', 'grow']) {
+      const steps = [{ at: 1, [verb]: 'c', hold: 0.1 }, { hide: 'b' }]
+      expect(comings(steps, 'd-e-b-c')).toEqual({ start: 0, turns: [] })
+    }
   })
 
   test('comes with the first of its nodes, when none is there before', () => {

@@ -154,8 +154,8 @@ function nested(frames: Frame[]): Frame[] {
   for (const frame of frames) {
     const fits = kept.every((other) => {
       const shared = frame.of.filter((n) => other.of.includes(n)).length
-      const within = shared === frame.of.length || shared === other.of.length
-      return !shared || (within && frame.of.length !== other.of.length)
+      // of two around the same nodes the one written first is the outer one
+      return !shared || shared === frame.of.length || shared === other.of.length
     })
     if (fits) kept.push(frame)
   }
@@ -164,10 +164,12 @@ function nested(frames: Frame[]): Frame[] {
 
 /** The smallest of the frames that holds all of `of`, and more than that. */
 function frameAround(of: DiagramNode[], frames: Frame[]): number {
+  const own = frames.findIndex((frame) => frame.of === of)
   let best = -1
   frames.forEach((frame, i) => {
-    if (frame.of.length <= of.length || !of.every((n) => frame.of.includes(n))) return
-    if (best < 0 || frame.of.length < frames[best]!.of.length) best = i
+    const larger = frame.of.length > of.length || (frame.of.length === of.length && i < own)
+    if (!larger || !of.every((n) => frame.of.includes(n))) return
+    if (best < 0 || frame.of.length <= frames[best]!.of.length) best = i
   })
   return best
 }
@@ -218,7 +220,9 @@ function place(
     const [wide, high] = across
       ? [before + behind, 2 * Math.max(n.past.top, n.past.bottom)]
       : [2 * Math.max(n.past.left, n.past.right), before + behind]
-    const inside = frames.filter((frame) => frame.of.includes(n)).toSorted((a, b) => a.of.length - b.of.length)[0]
+    const inside = frames
+      .filter((frame) => frame.of.includes(n))
+      .toSorted((a, b) => a.of.length - b.of.length || frames.indexOf(b) - frames.indexOf(a))[0]
     return { ...cnode(n.w + wide, n.h + high, inside ? parent(inside.of, true) : -1), seq: i, span: spanOf(n, across) }
   })
   for (const frame of frames) {

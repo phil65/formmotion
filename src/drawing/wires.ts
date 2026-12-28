@@ -208,7 +208,20 @@ export function drawWires(diagram: Diagram): Wire[] {
       const moved = wireOf(edge, diagram, rooms, one)
       if (!('inWay' in moved)) return moved
     }
-    return 'inWay' in way ? (wireOf(edge, diagram, bare, port, true) as Wire) : way
+    if (!('inWay' in way)) return way
+    // the straight way behind nodes: no point of its own that leads it behind more of them
+    const behind = (one?: Port) => {
+      const found = wireOf(edge, diagram, bare, one)
+      return 'inWay' in found ? found.inWay.length : 0
+    }
+    const least = behind()
+    return wireOf(
+      edge,
+      diagram,
+      bare,
+      tried.find((one) => behind(one) <= least),
+      true,
+    ) as Wire
   })
   clearLabels(wires, diagram)
   return wires
