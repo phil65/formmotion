@@ -29,7 +29,7 @@ bun scripts/fixtures.ts       # the snapshots in fixtures/drawings and fixtures/
 - `src/drawing/`: `compile(data)` makes the SVG from the data of a drawing and says what is wrong with them. `compile.ts`
   calls the stages in order: reading (`theme`, `nodes`, `edges`, `specs`, `groups`), placing (`ranks`, `layout`,
   `canvas`, `wires`), shapes (`shapes`, `shape-kinds`, `path`, `origin`), what can be named (`targets`), motion (`motion`,
-  `motion-verbs`: all the time; `steps`, `timeline`, `play-steps`, `clock`: one after another), writing (`sheet`,
+  `motion-verbs`: all the time; `steps`, `timeline`, `play-steps`, `reveal`, `clock`: one after another), writing (`sheet`,
   `style`, `write`). The order counts: ids, keyframes and messages come out in the order in which they are made.
 - `src/source.ts`: from a file to those data (`drawingOf`): YAML as it stands, a `.draw.ts` program by running it, a
   `kind: name` file through its kind. `src/measure.ts`: `measure` and `wrap`, which every program may call (the host

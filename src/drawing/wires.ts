@@ -3,6 +3,8 @@ import { centreOf, type Point } from './box.js'
 import type { DiagramEdge } from './edges.js'
 import type { DiagramNode } from './nodes.js'
 import type { Diagram } from './ranks.js'
+import type { Line } from './reveal.js'
+import { wireEl } from './targets.js'
 import { short } from './text.js'
 
 export interface Wire {
@@ -63,6 +65,14 @@ function wireOf(edge: DiagramEdge, { nodes, across }: Diagram): Wire {
     head,
     label: [(s[0] + 3 * c1[0] + 3 * c2[0] + t[0]) / 8, (s[1] + 3 * c1[1] + 3 * c2[1] + t[1]) / 8],
   }
+}
+
+/** How wide an edge is drawn. */
+export const WIRE_WIDTH = 1.6
+
+export function lineOfWire(wires: Wire[], pathEl: string): Line | undefined {
+  const wire = wires.find(({ edge }) => wireEl(edge) === pathEl)
+  return wire && { d: wire.d, width: WIRE_WIDTH }
 }
 
 export const drawWires = (diagram: Diagram): Wire[] => [...diagram.edges.values()].map((e) => wireOf(e, diagram))

@@ -3,6 +3,7 @@ import type { Origins } from './origin.js'
 import type { Sheet } from './sheet.js'
 import { SANS } from './text.js'
 import type { Theme } from './theme.js'
+import { WIRE_WIDTH } from './wires.js'
 
 /** Which parts the drawing has: the others get no rules. */
 export interface Parts {
@@ -34,7 +35,7 @@ function partRules(parts: Parts, dots: boolean, { auto, paint }: Theme): string[
     // with `auto` nobody knows what is behind a label
     const outline = auto ? '' : `;paint-order:stroke;stroke:${paint('bg')};stroke-width:5px`
     css.push(
-      `.w{fill:none;stroke:${paint('line')};stroke-width:1.6}`,
+      `.w{fill:none;stroke:${paint('line')};stroke-width:${WIRE_WIDTH}}`,
       `.a{fill:${paint('line')}}`,
       `.el{font-size:12px;fill:${paint('muted')};text-anchor:middle${outline}}`,
     )

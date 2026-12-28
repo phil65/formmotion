@@ -3,6 +3,7 @@ import { boxAround, boxOfPoints, centreOf, type Box } from './box.js'
 import type { Context } from './context.js'
 import type { Obj } from './input.js'
 import { boxOfSegments, hullOfSegments, pathText, segmentsOf, turnPoint, type Segment } from './path.js'
+import type { Line } from './reveal.js'
 import { esc, MONO, short, textWidth } from './text.js'
 import type { Paint } from './theme.js'
 
@@ -13,6 +14,8 @@ export interface Drawn {
   /** The box in the shape's own coordinates, where that is another one: in a group with `at`. */
   own?: Box
   pathEl?: string
+  /** The line along `pathEl`. */
+  line?: Line
   /** A transform that belongs around the element, because its own is for the motion. */
   outer?: string
 }
@@ -120,10 +123,12 @@ function line(s: Obj, place: Place): Drawn {
     { cmd: 'L', points: [[x2, y2]] },
   ]
   const segments = turnedSegments(s, straight, place)
+  const d = pathText(segments)
   return {
     box: boxOfSegments(segments),
     pathEl: place.el,
-    svg: `<path${place.idAttr} d="${pathText(segments)}" ${styleOf({ stroke: 'line', ...s }, 'none', place.paint)}/>`,
+    line: { d, width: Number(s.width ?? 1.5) },
+    svg: `<path${place.idAttr} d="${d}" ${styleOf({ stroke: 'line', ...s }, 'none', place.paint)}/>`,
   }
 }
 
@@ -133,10 +138,12 @@ function path(s: Obj, place: Place): Drawn {
   if (!segments && s.rotate !== undefined)
     place.err(`${place.where}: path "${s.path}" can't be read; write path data like "M10 10C20 0 40 0 50 10"`)
   const own = segments && turnedSegments(s, segments, place)
+  const d = own && s.rotate !== undefined ? pathText(own) : esc(s.path)
   return {
     box: own && boxOfSegments(own),
     pathEl: place.el,
-    svg: `<path${place.idAttr} d="${own && s.rotate !== undefined ? pathText(own) : esc(s.path)}" ${styleOf(styled, 'none', place.paint)}/>`,
+    line: { d, width: Number(s.width ?? 1.5), filled: place.paint(s.fill) !== 'none' },
+    svg: `<path${place.idAttr} d="${d}" ${styleOf(styled, 'none', place.paint)}/>`,
   }
 }
 

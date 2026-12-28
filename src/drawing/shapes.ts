@@ -5,6 +5,7 @@ import type { Context } from './context.js'
 import { isObj, type Obj } from './input.js'
 import { withOrigin, type Origins } from './origin.js'
 import { KINDS, type Drawn, type ShapeKind } from './shape-kinds.js'
+import type { Line } from './reveal.js'
 import type { Target, Targets } from './targets.js'
 import { short } from './text.js'
 import type { Paint } from './theme.js'
@@ -16,6 +17,8 @@ export interface Shapes {
   origins: Origins
   /** The elements with an id as they are written, by that id: inner ones before the group they are in. */
   elements: Map<string, string>
+  /** By the same id: the lines and paths. */
+  lines: Map<string, Line>
 }
 
 const NAMES = Object.keys(KINDS)
@@ -77,6 +80,7 @@ function drawShape(s: unknown, where: string, targets: Targets, shapes: Shapes, 
   const { svg, tfEl } = withOrigin(s, kind, drawn, place, shapes.origins)
   if (el) {
     shapes.elements.set(el, drawn.svg)
+    if (drawn.pathEl && drawn.line) shapes.lines.set(drawn.pathEl, drawn.line)
     const id = String(s.id)
     if (targets.has(id)) err(`${where}: the id "${id}" is taken already`)
     else targets.set(id, targetOf(s, kind, el, drawn, tfEl, paint))
@@ -88,7 +92,7 @@ const isOutside = (b: Box, { width, height }: Canvas) =>
   b.x < -1 || b.y < -1 || b.x + b.w > width + 1 || b.y + b.h > height + 1
 
 export function drawShapes(d: Obj, canvas: Canvas, targets: Targets, ctx: Context): Shapes {
-  const shapes: Shapes = { under: [], over: [], origins: new Map(), elements: new Map() }
+  const shapes: Shapes = { under: [], over: [], origins: new Map(), elements: new Map(), lines: new Map() }
   if (d.shapes !== undefined && !Array.isArray(d.shapes)) ctx.err('shapes: write a list of shapes')
   for (const [i, s] of (Array.isArray(d.shapes) ? d.shapes : []).entries()) {
     const where = `shapes[${i}]`

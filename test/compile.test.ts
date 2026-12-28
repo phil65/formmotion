@@ -342,3 +342,30 @@ describe('blink and flash on what steps show and hide', () => {
     expect(compile({ ...nested, steps: [{ mark: 'a' }], motion: [{ blink: 'a, out' }] }).svg).not.toContain('d-aw')
   })
 })
+
+describe('draw on a dashed line', () => {
+  const steps = [{ draw: ['a > b', 'wave'] }]
+  const { svg } = compile({
+    version: 0,
+    size: [400, 300],
+    edges: [{ 'a > b': { dashed: true, label: 'x' } }],
+    shapes: [{ path: 'M10 10C50 90 90 0 150 10', stroke: 'accent', width: 4, dash: [9, 3], id: 'wave' }],
+    steps,
+  })
+
+  test('draws a mask, through which its dashes show', () => {
+    for (const el of ['d-e-a-bp', 'd-wave']) {
+      const path = new RegExp(`<path id="${el}"[^>]*>`).exec(svg!)![0]
+      expect(path).toContain(`mask="url(#${el}m)"`)
+      expect(path).toContain('stroke-dasharray')
+      expect(path).not.toContain('pathLength')
+      const mask = new RegExp(`<mask id="${el}m"[^>]*><path id="${el}q" pathLength="1" d="([^"]*)"`).exec(svg!)!
+      expect(path).toContain(` d="${mask[1]}"`)
+      expect(valuesOf(svg, `${el}q`).at(-1)).toBe('stroke-dashoffset:0')
+    }
+  })
+
+  test('lets its arrowhead and label come at the end, as on a solid one', () => {
+    expect(valuesOf(svg, 'd-e-a-bh')).toContain('opacity:0')
+  })
+})

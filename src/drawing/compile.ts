@@ -15,7 +15,7 @@ import { Sheet, type Stage } from './sheet.js'
 import { readSteps } from './steps.js'
 import { diagramTargets, finderOf, opacitiesOf } from './targets.js'
 import { readTheme } from './theme.js'
-import { drawWires } from './wires.js'
+import { drawWires, lineOfWire } from './wires.js'
 import { writeSvg } from './write.js'
 
 const KEYS = [
@@ -75,7 +75,8 @@ export function compile(d: unknown): Result {
   const shapes = drawShapes(d, canvas, targets, ctx)
 
   const sheet = new Sheet()
-  const stage: Stage = { ...ctx, find: finderOf(targets, edges, ctx), opacityOf: opacitiesOf(targets), sheet }
+  const lineOf = (pathEl: string) => shapes.lines.get(pathEl) ?? lineOfWire(wires, pathEl)
+  const stage: Stage = { ...ctx, find: finderOf(targets, edges, ctx), opacityOf: opacitiesOf(targets), lineOf, sheet }
   const timeline = readSteps(d, stage)
   const steps = timeline && playSteps(d, timeline, diagram, frames, canvas, stage)
   const motion = playMotion(d, stage)

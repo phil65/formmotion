@@ -110,7 +110,7 @@ steps:
   - {hide: job}
 ```
 
-- In one step, `draw` (an edge, path or line draws itself in `dur`, 0.5 s; dashed ones fade in) comes first, then the
+- In one step, `draw` (an edge, path or line draws itself in `dur`, 0.5 s, dashed ones too) comes first, then the
   rest of that step.
 - `mark`: accent border on a node for this step. `done`: green border from the start of this step on. Nodes only; for
   shapes use `set`.

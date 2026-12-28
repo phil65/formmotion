@@ -27,16 +27,11 @@ function showWithNodes(timeline: Timeline, { nodes, edges }: Diagram, frames: Fr
   }
 }
 
-/** A line draws itself as one dash that slides in; a dashed one can only fade in. */
-function playDraws(timeline: Timeline, clock: Clock, sheet: Sheet): void {
+/** A line draws itself as one dash that slides in. */
+function playDraws(timeline: Timeline, clock: Clock, { sheet, lineOf }: Stage): void {
   for (const [el, { target, at, dur, ease }] of timeline.draws) {
-    if (target.dashed) {
-      appear(timeline, el, at, dur)
-      continue
-    }
-    const path = target.pathEl!
+    const path = sheet.reveals.add(target.pathEl!, !!target.dashed, lineOf(target.pathEl!))
     appear(timeline, el, at, 0.02)
-    sheet.unitPaths.add(path)
     const slide = track('stroke-dashoffset', '1', [{ at, value: '0', ramp: dur, ease }], clock)
     sheet.play(path, slide, timing(clock), 'stroke-dasharray:1')
     if (target.kind !== 'edge') continue
@@ -167,7 +162,7 @@ export function playSteps(
   const { sheet, paint } = stage
   const clock = clockFor(d, timeline.last, stage)
   showWithNodes(timeline, diagram, frames)
-  playDraws(timeline, clock, sheet)
+  playDraws(timeline, clock, stage)
   playReturns(timeline, clock, stage)
   playSeen(timeline, clock, stage)
   playBorders(timeline, clock, sheet, paint)

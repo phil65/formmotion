@@ -25,15 +25,13 @@ export interface Drawing {
   sheet: Sheet
 }
 
-const UNIT = ' pathLength="1"'
-
-/** The gradients of the halos. */
-function defsSvg({ gradients }: Sheet): string {
+/** The gradients of the halos, and the masks of dashed lines that draw themselves. */
+function defsSvg({ gradients, reveals }: Sheet): string {
   const all = [...gradients].map(
     ([color, id]) =>
       `<radialGradient id="${id}"><stop offset="0" stop-color="${esc(color)}" stop-opacity=".45"/><stop offset="1" stop-color="${esc(color)}" stop-opacity="0"/></radialGradient>`,
   )
-  return `<defs>${all.join('')}</defs>`
+  return `<defs>${all.join('')}${reveals.masks.join('')}</defs>`
 }
 
 const cardSvg = ({ width, height }: Canvas, paint: Paint) =>
@@ -46,8 +44,7 @@ function wireSvg({ edge, d, head, label: [x, y] }: Wire, across: boolean, sheet:
   const { el, label } = edge
   const color = edge.color === undefined ? '' : paint(edge.color)
   const style = `${color ? `stroke:${color};` : ''}${edge.dashed ? 'stroke-dasharray:5 5' : ''}`
-  const unit = sheet.unitPaths.has(wireEl(edge)) ? UNIT : ''
-  const curve = `<path id="${wireEl(edge)}" class="w"${unit} d="${d}"${style ? ` style="${esc(style)}"` : ''}/>`
+  const curve = `<path id="${wireEl(edge)}" class="w"${sheet.reveals.of(wireEl(edge))} d="${d}"${style ? ` style="${esc(style)}"` : ''}/>`
   const arrows = head ? `<path class="a" d="${head}"${color ? ` style="fill:${esc(color)}"` : ''}/>` : ''
   // above the line, or beside it when the ranks go down
   const beside = across ? '' : ' style="text-anchor:start" dx="8"'
@@ -79,18 +76,18 @@ export function writeSvg(d: Obj, { theme, canvas, diagram, frames, wires, shapes
   }
   // outer elements first: what is inside them is still as it was written then
   const layered = [...shapes.elements].filter(([el]) => sheet.layers.has(el)).reverse()
-  /** Shapes learn only now what motion and steps need of them: an element around them, a path that counts as 1 long. */
+  /** Shapes learn only now what motion and steps need of them: an element around them, what a line needs to draw itself. */
   const finished = (svg: string) => {
     const wrapped = layered.reduce((text, [el, own]) => text.replace(own, () => sheet.layered(el, own)), svg)
-    return [...sheet.unitPaths].reduce(
-      (text, el) => text.replace(`<path id="${el}"`, `<path id="${el}"${UNIT}`),
+    return [...sheet.reveals.attributes].reduce(
+      (text, [el, own]) => text.replace(`<path id="${el}"`, `<path id="${el}"${own}`),
       wrapped,
     )
   }
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(d.title ?? 'drawing')}">`,
     `<style>${cssOf(parts, sheet, shapes.origins, theme)}</style>`,
-    ...(sheet.gradients.size ? [defsSvg(sheet)] : []),
+    ...(sheet.gradients.size || sheet.reveals.masks.length ? [defsSvg(sheet)] : []),
     ...(theme.auto ? [] : [cardSvg(canvas, paint)]),
     ...(title ? [`<text class="t" x="${PAD}" y="${PAD + 20}">${esc(d.title)}</text>`] : []),
     ...shapes.under.map(finished),

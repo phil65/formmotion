@@ -114,7 +114,7 @@ Each is to be fixed with a test, one at a time; a fix changes snapshots, so look
 | Labels on vertical edges sit on the line | `write.ts`: `wireSvg` picks the offset by `dir`, not by the edge's own direction |
 | No arrowheads on `line` / `path` shapes | `shape-kinds.ts`: `line`, `path` |
 | Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas |
-| `draw` on dashed lines only fades | `play-steps.ts`: `playDraws`, the `target.dashed` branch |
+| `draw` on dashed lines only faded them in | fixed: a mask draws itself, and the dashes show through it (Chromium and Firefox) |
 | `set` colours and drawn lines reset while the loop's fade-out still ran | fixed: drawn lines hold to the end, colours and borders go back in the last 0.1 s |
 | `hide` left things missing at the start of the next loop | fixed: they come back, in their place, in the last 0.1 s of the round |
 | The printed duration ignored `motion` (0 without steps) | fixed: without steps it is the longest round of the motion, and the `ok` line says so |

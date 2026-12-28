@@ -1,5 +1,6 @@
 /** All that moves, collected while motion and steps are read: animations by element, halos, dots, captions. */
 import type { Context } from './context.js'
+import { Reveals, type Line } from './reveal.js'
 import type { Finder, Target } from './targets.js'
 import { esc, short } from './text.js'
 import type { Paint } from './theme.js'
@@ -10,8 +11,7 @@ export class Sheet {
   /** By element: its animations, and what its rule needs besides them. */
   readonly animations = new Map<string, string[]>()
   readonly extras = new Map<string, string[]>()
-  /** Paths that count as 1 long, so that a dash can draw them. */
-  readonly unitPaths = new Set<string>()
+  readonly reveals = new Reveals()
   /** Elements whose opacity is animated, and by element the ids of those around it. */
   readonly faded = new Set<string>()
   readonly layers = new Map<string, string[]>()
@@ -50,6 +50,8 @@ export interface Stage extends Context {
   find: Finder
   /** An element's own opacity: 1 unless somebody wrote another one. */
   opacityOf: (el: string) => string
+  /** The line of an edge, or of a path or line with an id, by its element. */
+  lineOf: (pathEl: string) => Line | undefined
   sheet: Sheet
 }
 
