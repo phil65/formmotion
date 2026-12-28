@@ -223,7 +223,19 @@ non-trivial changes (skill `cross-review`).
 
 ## Evals, a little at a time
 
-One at a time, announced before it starts:
+One at a time, announced before it starts.
+
+**Next, the owner said yes (2026-12-28), not started:** `animate` from the guide alone. Two fresh agents (Claude Opus),
+each makes three graphics in a row: the trial's briefs `arch` (architecture with data flow), `pipeline` (builds up step
+by step) and `n-b` (state machine), in `experiments/compact-drawings/tasks/`. Each gets the brief, `formmotion guide
+format` and the check (`uvx framesheet inspect`), nothing else. Counted per graphic: rounds (writes or edits of the
+source), output tokens of the run, tokens of the final source, and whether `animate` was used at all. Held against the
+trial's second draft of the format on the same briefs (output 1 414 / 1 917 / 5 950, source 85 / 169 / 736 tokens,
+1.6 rounds on average); there every graphic had a fresh agent of its own, so the fixed cost of a run is not the same.
+Then look at the pictures: does `n-b` now come out as a diagram (loops, pairs, edges back) and not as shapes with
+coordinates in a program?
+
+After that:
 
 1. Blind judging of the 33 clips: `experiments/compact-drawings/tool/judge_sheets.py` writes two contact sheets per
    video under a letter into `judge/<task>/<letter>/` and the key into `judge/key.json` (run it again before use, it
@@ -233,4 +245,7 @@ One at a time, announced before it starts:
 4. One agent, many graphics in a row (the fixed cost is paid once).
 5. Another vendor's model as the writer.
 
-How a measurement is run is in the trial's folder: `tool/usage.py`, `split.py`, `notes.py`, `measure.py`.
+How a measurement is run is in the trial's folder: `tool/usage.py`, `split.py`, `notes.py`, `measure.py`. Also there, for
+the layout: `tool/fuzz_layout.ts <repo>` (4 000 random diagrams: errors, `NaN`, edges that leave the drawing or run
+behind a node) and `tool/chain.ts <repo> <n>` (the time for a chain of n nodes); `examples-2026-12-28/` has the five
+drawings the arcs and `animate` were looked at with.
