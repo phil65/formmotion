@@ -257,3 +257,27 @@ describe('how long a drawing has to be watched', () => {
     expect(plays({})).toEqual([0, undefined])
   })
 })
+
+describe('the end of a loop', () => {
+  test('finds colours, borders and drawn lines as the steps left them', () => {
+    const { svg, seconds = 0 } = compile({
+      version: 0,
+      size: [600, 300],
+      edges: ['a > b'],
+      shapes: [{ rect: [10, 10, 50, 50], id: 'box' }],
+      steps: [{ draw: 'a > b', done: 'a', show: 'box' }, { set: { box: { fill: 'green' } } }],
+    })
+    const last = (el: string, nth = 0) => framesOf(svg, el, nth).at(-1)
+    /** Its last value before it goes back, and how many seconds before the end that begins. */
+    const kept = (el: string, nth = 0) => {
+      const [at, value] = framesOf(svg, el, nth).at(-2)!
+      return [value, Math.round((1 - at / 100) * seconds * 100) / 100]
+    }
+    expect(last('d-e-a-bp')).toEqual([100, 'stroke-dashoffset:0'])
+    expect(last('d-e-a-bh')).toEqual([100, 'opacity:1'])
+    expect(kept('d-ar')).toEqual(['stroke:#3fb950', 0.1])
+    expect(kept('d-box', 1)).toEqual(['fill:#3fb950', 0.1])
+    // the box itself has long begun to fade out
+    expect(kept('d-box')).toEqual(['opacity:1', 0.6])
+  })
+})

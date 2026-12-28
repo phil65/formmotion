@@ -118,7 +118,7 @@ steps:
 - `move` is counted from where the shape is drawn and stays; `set` tweens opacity, translate, scale, rotate, fill, stroke.
   Both take `dur` (0.6); so does `grow` (which scales from one side, also groups). `ease: linear` on a step gives its
   `draw`, `grow`, `move` and `set` constant speed (they ease out otherwise). At the end of a loop what moved or grew
-  fades out with the rest and starts the next round in place.
+  fades out with the rest and starts the next round in place; colours stay until that is done.
 - `stagger` works on `show`, `hide`, `draw`, `grow`: `{at: 0.6, show: "value*", stagger: 0.15}` shows each value 0.6 s
   after the bar that a `{grow: "bar*", stagger: 0.15}` started.
 

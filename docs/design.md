@@ -115,7 +115,7 @@ Each is to be fixed with a test, one at a time; a fix changes snapshots, so look
 | No arrowheads on `line` / `path` shapes | `shape-kinds.ts`: `line`, `path` |
 | Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas |
 | `draw` on dashed lines only fades | `play-steps.ts`: `playDraws`, the `target.dashed` branch |
-| `set` colours and drawn lines reset while the loop's fade-out still runs | `clock.ts`: `track` without `jump` |
+| `set` colours and drawn lines reset while the loop's fade-out still ran | fixed: drawn lines hold to the end, colours and borders go back in the last 0.1 s |
 | `hide` leaves things missing at the start of the next loop | `play-steps.ts`: `playSeen` |
 | The printed duration ignored `motion` (0 without steps) | fixed: without steps it is the longest round of the motion, and the `ok` line says so |
 | `size` was only a minimum: with a frame around them, nodes were spread over more room than there was | fixed: frames count when the nodes are spread; when the content needs more, a warning says how much and what was taken |

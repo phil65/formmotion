@@ -1,6 +1,6 @@
 /** Turns the timeline of the steps into animations, all on one clock. */
 import type { Canvas } from './canvas.js'
-import { clockFor, FADE, timing, track, type Clock } from './clock.js'
+import { clockFor, FADE, REPAINT, timing, track, type Clock } from './clock.js'
 import type { Frame } from './groups.js'
 import type { Obj } from './input.js'
 import type { Playing } from './motion.js'
@@ -66,8 +66,8 @@ function playSeen({ seen }: Timeline, clock: Clock, { sheet, opacityOf }: Stage)
     // there from the start and hidden at the end: it comes back at the start of the next round, not before
     const keyframes =
       clock.loop && first === '0' && last === '0'
-        ? track('opacity', '0', [{ at: 0, value: full, ramp: 0.3 }, ...sorted], clock, true)
-        : track('opacity', first === '0' ? full : '0', sorted, clock)
+        ? track('opacity', '0', [{ at: 0, value: full, ramp: 0.3 }, ...sorted], clock)
+        : track('opacity', first === '0' ? full : '0', sorted, clock, FADE)
     sheet.play(el, keyframes, timing(clock))
   }
 }
@@ -81,7 +81,7 @@ function playBorders({ marks, done }: Timeline, clock: Clock, sheet: Sheet, pain
       paint(spans.some(([a, b]) => time >= a && time < b) ? 'accent' : time >= doneAt ? 'green' : 'line')
     const cuts = [...new Set([...spans.flat(), doneAt].filter(Number.isFinite))].sort((a, b) => a - b)
     const changes = cuts.map((at) => ({ at, value: colorAt(at + 1e-6), ramp: 0.2 }))
-    sheet.play(el, track('stroke', paint('line'), changes, clock), timing(clock))
+    sheet.play(el, track('stroke', paint('line'), changes, clock, REPAINT), timing(clock))
   }
 }
 
@@ -94,7 +94,7 @@ function growthFrom(side: string): { scale: string; origin: string } {
 
 function playGrow({ el, from, at, dur, ease }: Grow, clock: Clock, sheet: Sheet): void {
   const { scale, origin } = growthFrom(from)
-  const keyframes = track('scale', scale, [{ at, value: '1', ramp: dur, ease }], clock, true)
+  const keyframes = track('scale', scale, [{ at, value: '1', ramp: dur, ease }], clock)
   sheet.play(el, keyframes, timing(clock), `transform-origin:${origin}`)
 }
 
@@ -148,6 +148,9 @@ function playCaptions({ says }: Timeline, clock: Clock, { width, height }: Canva
   })
 }
 
+/** How long before the end of a round a property goes back; `move` and its like wait for the next one, unseen. */
+const backIn = (prop: string) => (prop === 'opacity' ? FADE : isMove(prop) ? 0 : REPAINT)
+
 /** Plays the steps, all in one round. */
 export function playSteps(
   d: Obj,
@@ -166,7 +169,7 @@ export function playSteps(
   playBorders(timeline, clock, sheet, paint)
   for (const grow of timeline.grows) playGrow(grow, clock, sheet)
   for (const { el, prop, initial, changes } of timeline.settings.values())
-    sheet.play(el, track(prop, initial, changes, clock, isMove(prop)), timing(clock))
+    sheet.play(el, track(prop, initial, changes, clock, backIn(prop)), timing(clock))
   playFlows(timeline, clock, stage)
   playCaptions(timeline, clock, canvas, sheet)
   return { seconds: clock.total, plays: clock.loop ? 'loop' : 'once' }

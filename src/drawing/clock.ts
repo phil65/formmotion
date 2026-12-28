@@ -5,6 +5,8 @@ import { short } from './text.js'
 
 /** Seconds that everything takes to fade out before the loop starts again. */
 export const FADE = 0.6
+/** Colours go back at the very end, when what fades out can't be seen any more. */
+export const REPAINT = 0.1
 
 export interface Clock {
   /** Seconds of one round, fade-out included. */
@@ -40,10 +42,10 @@ export const timing = ({ total, loop }: Clock, ease = 'cubic-bezier(.3,.6,.3,1)'
   `${short(total)}s ${ease} ${loop ? 'infinite' : '1 both'}`
 
 /**
- * The keyframes of one property over the round. In a loop it goes back to where it began during the fade-out, or with
- * `jump` only when the next round starts.
+ * The keyframes of one property over the round. In a loop it stays as it is to the end and starts the next round as it
+ * began; with `back` it goes back in the last seconds of the round, that many.
  */
-export function track(prop: string, initial: string, changes: Change[], clock: Clock, jump = false): string {
+export function track(prop: string, initial: string, changes: Change[], clock: Clock, back = 0): string {
   const { total, loop } = clock
   const points: [number, string][] = [[0, initial]]
   let now = initial
@@ -52,7 +54,7 @@ export function track(prop: string, initial: string, changes: Change[], clock: C
     points.push([at, ease ? `${now};animation-timing-function:${ease}` : now], [Math.min(at + ramp, total), value])
     now = value
   }
-  if (loop && now !== initial && !jump) points.push([total - FADE, now], [total, initial])
+  if (loop && now !== initial && back) points.push([total - back, now], [total, initial])
   else points.push([total, now])
   let last = -1
   return points
