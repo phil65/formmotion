@@ -63,7 +63,7 @@ shapes:
   - {svg: "<g>…</g>"}                           # raw SVG, when nothing else fits
 ```
 
-Common keys: `id`, `fill`, `stroke`, `width` (1.5), `opacity`, `dash`, `cap`, `rotate` (degrees), `under: true` (behind the diagram),
+Common keys: `id`, `fill`, `stroke`, `width` (1.5), `opacity`, `dash`, `cap`, `rotate` (degrees, around its centre), `under: true` (behind the diagram),
 `origin` (the pivot for turning and scaling: `[x, y]` in the shape's own coordinates, or `bottom`, `top left`, …; default: its centre).
 Text defaults to the text colour, other shapes to muted, lines and paths to a thin line. Ids inside groups can be animated too.
 

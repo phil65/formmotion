@@ -182,3 +182,30 @@ describe('a shape with an opacity of its own', () => {
     expect(valuesOf(played(0, [{ show: 'a' }]), 'd-a')).toContain('opacity:1')
   })
 })
+
+/** A drawing with one shape in it, or with these. */
+const shapes = (all: unknown[], more = {}) => compile({ version: 0, size: [200, 200], shapes: all, ...more })
+const dOf = (svg: string | undefined, nth = 0) => [...(svg ?? '').matchAll(/ d="([^"]*)"/g)][nth]?.[1]
+
+describe('rotate', () => {
+  test('turns a line and a path around their middle', () => {
+    expect(dOf(shapes([{ line: [50, 100, 150, 100], rotate: 90 }]).svg)).toBe('M100 50L100 150')
+    expect(dOf(shapes([{ path: 'M50 100h100', rotate: 90, id: 'p' }]).svg)).toBe('M100 50L100 150')
+    // half a circle: its middle is not that of its ends
+    expect(dOf(shapes([{ path: 'M50 100A50 50 0 0 1 150 100', rotate: 180 }]).svg)).toStartWith('M150 50C')
+  })
+
+  test('turns the dashes of a circle', () => {
+    const { svg } = shapes([{ circle: [100, 100, 50], rotate: -90, stroke: 'accent', dash: [80, 400] }])
+    expect(svg).toContain('transform="rotate(-90 100 100)"')
+  })
+
+  test('of what has no known middle is an error', () => {
+    const middle =
+      'its middle is not known, so it can\'t be turned; write the turn into it, as <g transform="rotate(30 50 50)">'
+    expect(shapes([{ svg: '<g/>', rotate: 30 }]).errors).toEqual([`shapes[0]: ${middle}`])
+    expect(shapes([{ path: 'M0 0 to 5 5', rotate: 30 }]).errors).toEqual([
+      'shapes[0]: path "M0 0 to 5 5" can\'t be read; write path data like "M10 10C20 0 40 0 50 10"',
+    ])
+  })
+})
