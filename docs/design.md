@@ -111,7 +111,7 @@ Each is to be fixed with a test, one at a time; a fix changes snapshots, so look
 | Fault | Where it lives |
 | --- | --- |
 | Self-loops and opposite edge pairs overlap | `wires.ts`: `endsOf`, `wireOf` |
-| Labels on vertical edges sit on the line | `write.ts`: `wireSvg` picks the offset by `dir`, not by the edge's own direction |
+| Labels on vertical edges sat on the line | fixed: the edge's own direction counts: beside one that goes up or down, above one that goes sideways, with room for it between two nodes of a row |
 | No arrowheads on `line` / `path` shapes | `shape-kinds.ts`: `line`, `path` |
 | Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas |
 | `draw` on dashed lines only faded them in | fixed: a mask draws itself, and the dashes show through it (Chromium and Firefox) |

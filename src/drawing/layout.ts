@@ -1,6 +1,7 @@
 /** Where the nodes go. Each function writes into the boxes of the nodes it is given. */
 import type { Sides } from './box.js'
 import type { Canvas } from './canvas.js'
+import { edgeKey } from './edges.js'
 import { FRAME, type Frame } from './groups.js'
 import { hasCaptions, hasTitle, type Obj } from './input.js'
 import type { DiagramNode, Nodes } from './nodes.js'
@@ -25,13 +26,22 @@ function sizeNodes(nodes: Nodes): void {
   }
 }
 
+/** The room that the label of an edge from side to side needs between two nodes. */
+const labelRoom = (label: string) => textWidth(label, 12) * 1.15 + 56
+
+/** Behind a node of a row, before the next one: more when an edge between the two has a label. */
+function gapAfter(n: DiagramNode, next: DiagramNode | undefined, { edges }: Diagram): number {
+  if (!next) return 0
+  const between = [edges.get(edgeKey(n.id, next.id)), edges.get(edgeKey(next.id, n.id))]
+  return Math.max(ROW_NODE_GAP, ...between.map((e) => (e?.label ? labelRoom(e.label) : 0)))
+}
+
 /** The room behind column `r`: more when the label of an edge to the next one needs it. */
 function gapBehind(r: number, { nodes, edges }: Diagram): number {
   let gap = COLUMN_GAP
   for (const e of edges.values()) {
     const [a, b] = [nodes.get(e.from)!.rank, nodes.get(e.to)!.rank]
-    if (e.label && Math.min(a, b) === r && Math.abs(a - b) === 1)
-      gap = Math.max(gap, textWidth(e.label, 12) * 1.15 + 56)
+    if (e.label && Math.min(a, b) === r && Math.abs(a - b) === 1) gap = Math.max(gap, labelRoom(e.label))
   }
   return gap
 }
@@ -58,21 +68,21 @@ function placeColumns(columns: DiagramNode[][], diagram: Diagram): void {
   })
 }
 
-function placeRows(rows: DiagramNode[][]): void {
+function placeRows(rows: DiagramNode[][], diagram: Diagram): void {
   for (const row of rows) {
     const h = Math.max(...row.map((n) => n.h))
     for (const n of row) if (n.shape !== 'circle') n.h = h
   }
-  const totals = rows.map((row) => row.reduce((sum, n) => sum + n.w, 0) + ROW_NODE_GAP * (row.length - 1))
+  const totals = rows.map((row) => row.reduce((sum, n, i) => sum + n.w + gapAfter(n, row[i + 1], diagram), 0))
   const widest = Math.max(0, ...totals)
   let y = 0
   rows.forEach((row, r) => {
     const height = Math.max(...row.map((n) => n.h))
     let x = (widest - totals[r]!) / 2
-    for (const n of row) {
+    for (const [i, n] of row.entries()) {
       n.x = x
       n.y = y + (height - n.h) / 2
-      x += n.w + ROW_NODE_GAP
+      x += n.w + gapAfter(n, row[i + 1], diagram)
     }
     y += height + ROW_GAP
   })
@@ -118,7 +128,7 @@ export function layOut(
   const { nodes, across } = diagram
   sizeNodes(nodes)
   if (across) placeColumns(ranks, diagram)
-  else placeRows(ranks)
+  else placeRows(ranks, diagram)
   if (!size) return
   const all = [...nodes.values()]
   stretch(all, frames, 'x', size.width - 2 * PAD, across ? 1.9 : 1.6)

@@ -397,3 +397,23 @@ describe('draw together with other rules for the same line', () => {
     expect(drawnAt(svg, 'd-lq')).toHaveLength(1)
   })
 })
+
+describe('the label of an edge', () => {
+  const labelOf = (more: object) =>
+    /<text class="el"[^>]*>/.exec(compile({ version: 0, edges: ['a > b: text'], ...more }).svg!)![0]
+
+  test('stands beside an edge that goes up or down, and above one that goes sideways', () => {
+    const [sideways, upright] = [{}, { dir: 'down' }].map(labelOf)
+    expect(sideways).not.toContain('dx=')
+    expect(upright).toContain('style="text-anchor:start" dx="8"')
+    // both nodes in one column, and both in one row
+    expect(labelOf({ ranks: ['a, b'] })).toContain('style="text-anchor:start" dx="8"')
+    expect(labelOf({ ranks: ['a, b'], dir: 'down' })).not.toContain('dx=')
+  })
+
+  test('has room between two nodes of one row', () => {
+    const width = (label: string) =>
+      compile({ version: 0, dir: 'down', ranks: ['a, b'], edges: [`a > b: ${label}`] }).width!
+    expect(width('a rather long label') - width('text')).toBeGreaterThan(60)
+  })
+})

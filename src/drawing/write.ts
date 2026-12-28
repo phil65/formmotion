@@ -40,16 +40,15 @@ const cardSvg = ({ width, height }: Canvas, paint: Paint) =>
 const frameSvg = ({ el, label, box }: Frame) =>
   `<g id="${el}" class="g"><rect x="${short(box.x)}" y="${short(box.y)}" width="${short(box.w)}" height="${short(box.h)}" rx="12"/><text x="${short(box.x + 12)}" y="${short(box.y + 18)}">${esc(label)}</text></g>`
 
-function wireSvg({ edge, d, head, label: [x, y] }: Wire, across: boolean, sheet: Sheet, paint: Paint): string {
+function wireSvg({ edge, d, head, upright, label: [x, y] }: Wire, sheet: Sheet, paint: Paint): string {
   const { el, label } = edge
   const color = edge.color === undefined ? '' : paint(edge.color)
   const style = `${color ? `stroke:${color};` : ''}${edge.dashed ? 'stroke-dasharray:5 5' : ''}`
   const curve = `<path id="${wireEl(edge)}" class="w"${sheet.reveals.of(wireEl(edge))} d="${d}"${style ? ` style="${esc(style)}"` : ''}/>`
   const arrows = head ? `<path class="a" d="${head}"${color ? ` style="fill:${esc(color)}"` : ''}/>` : ''
-  // above the line, or beside it when the ranks go down
-  const beside = across ? '' : ' style="text-anchor:start" dx="8"'
+  const beside = upright ? ' style="text-anchor:start" dx="8"' : ''
   const text = label
-    ? `<text class="el" x="${short(x)}" y="${short(y - (across ? 7 : -4))}"${beside}>${esc(label)}</text>`
+    ? `<text class="el" x="${short(x)}" y="${short(y + (upright ? 4 : -7))}"${beside}>${esc(label)}</text>`
     : ''
   return `<g id="${el}">${curve}<g id="${el}h">${arrows}${text}</g></g>`
 }
@@ -64,7 +63,7 @@ function nodeSvg(n: DiagramNode, paint: Paint): string {
 
 export function writeSvg(d: Obj, { theme, canvas, diagram, frames, wires, shapes, sheet }: Drawing): string {
   const { paint } = theme
-  const { nodes, edges, across } = diagram
+  const { nodes, edges } = diagram
   const { width, height } = canvas
   const title = hasTitle(d)
   const parts = {
@@ -93,7 +92,7 @@ export function writeSvg(d: Obj, { theme, canvas, diagram, frames, wires, shapes
     ...shapes.under.map(finished),
     ...sheet.halos,
     ...frames.map((frame) => sheet.layered(frame.el, frameSvg(frame))),
-    ...wires.map((wire) => sheet.layered(wire.edge.el, wireSvg(wire, across, sheet, paint))),
+    ...wires.map((wire) => sheet.layered(wire.edge.el, wireSvg(wire, sheet, paint))),
     ...sheet.dots,
     ...[...nodes.values()].map((n) => sheet.layered(n.el, nodeSvg(n, paint))),
     ...shapes.over.map(finished),

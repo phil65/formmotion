@@ -14,6 +14,8 @@ export interface Wire {
   /** Path data of the arrowheads; empty for a line. */
   head: string
   label: Point
+  /** It goes up or down: its label stands beside it, not above. */
+  upright: boolean
 }
 
 interface Ends {
@@ -51,6 +53,7 @@ function arrowhead(p: Point, dir: Point, sign: number): string {
 
 function wireOf(edge: DiagramEdge, { nodes, across }: Diagram): Wire {
   const { start, end, dir } = endsOf(nodes.get(edge.from)!, nodes.get(edge.to)!, across)
+  const upright = dir[1] !== 0
   // the curve stops inside the arrowhead, not at its tip
   const s: Point = edge.kind === '<>' ? [start[0] + dir[0] * 8, start[1] + dir[1] * 8] : start
   const t: Point = edge.kind !== '--' ? [end[0] - dir[0] * 8, end[1] - dir[1] * 8] : end
@@ -63,7 +66,10 @@ function wireOf(edge: DiagramEdge, { nodes, across }: Diagram): Wire {
     edge,
     d: `M${short(s[0])} ${short(s[1])}C${curve}`,
     head,
-    label: [(s[0] + 3 * c1[0] + 3 * c2[0] + t[0]) / 8, (s[1] + 3 * c1[1] + 3 * c2[1] + t[1]) / 8],
+    upright,
+    label: upright
+      ? [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2]
+      : [(s[0] + 3 * c1[0] + 3 * c2[0] + t[0]) / 8, (s[1] + 3 * c1[1] + 3 * c2[1] + t[1]) / 8],
   }
 }
 
