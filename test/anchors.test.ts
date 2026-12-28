@@ -27,11 +27,26 @@ describe('a shape on a node', () => {
   })
 
   test('is in the middle without a side, and a text there needs no at', () => {
-    const { svg, errors } = drawn([{ text: 'note', on: 'db' }])
+    const { svg, errors } = drawn([{ text: 'note', on: 'db', size: 10 }])
     expect(errors).toEqual([])
     const db = boxOf(svg, 'db')
-    expect(attrs(svg, 'text id', ['x', 'y'])).toEqual([db.x + db.w / 2, db.y + db.h / 2])
+    expect(attrs(svg, 'text id', ['x', 'y'])).toEqual([db.x + db.w / 2, db.y + db.h / 2 + 3.5])
     expect(svg).toMatch(/<text id="d-on"[^>]*text-anchor:middle/)
+  })
+
+  test('a text without at stands clear of the side it is on', () => {
+    const place = (side: string) => {
+      const { svg } = drawn([{ text: 'note', on: 'db', side, size: 10 }])
+      const db = boxOf(svg, 'db')
+      const [x, y] = attrs(svg, 'text id', ['x', 'y'])
+      return [x! - db.x, y! - db.y, db.w, db.h]
+    }
+    const [, , w, h] = place('center') as [number, number, number, number]
+    expect(place('right').slice(0, 2)).toEqual([w + 6, h / 2 + 3.5])
+    expect(place('left').slice(0, 2)).toEqual([-6, h / 2 + 3.5])
+    expect(place('bottom').slice(0, 2)).toEqual([w / 2, h + 14])
+    expect(place('top').slice(0, 2)).toEqual([w / 2, -6])
+    expect(place('bottom right').slice(0, 2)).toEqual([w + 6, h + 14])
   })
 
   test('a text begins at a right side and ends at a left one, unless it says otherwise', () => {

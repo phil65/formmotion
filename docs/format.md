@@ -111,15 +111,15 @@ shapes:
 ```
 
 `side`: `center` (default), `left`, `right`, `top`, `bottom`, `top left`, `top right`, `bottom left`, `bottom right`.
-`on` works for every kind of shape; a text on a node needs no `at` and begins at a right side, ends at a left one. The
-drawing keeps room for such shapes, and in `steps` and with `animate` each comes and goes with its node unless a step
+`on` works for every kind of shape; a text on a node needs no `at`: it stands a little off that side, begins at a right
+side and ends at a left one. The drawing keeps room for such shapes (a group's frame does not: move a note past it), and in `steps` and with `animate` each comes and goes with its node unless a step
 shows, hides, draws or grows it. One shape takes `on` or names as points, not both. Not inside a group that has `at` or
 `on` (write it on the group), and not inside path data.
 
 ## Motion: all the time
 
 Each entry is one verb on ids. Ids may be a list (`a, b`), a pattern (`dot*`, only `*`, not inside an edge) or edges
-(`a > b`). `dur` is seconds per round. `stagger: 0.2` puts each one 0.2 s behind the one before (not for `flow`: its
+(`a > b`; a comma in it fans out, `a > b, c`, so several edges are a YAML list: `[a > b, c > d]`). `dur` is seconds per round. `stagger: 0.2` puts each one 0.2 s behind the one before (not for `flow`: its
 dots are out of step by themselves), `delay: 0.5` the whole entry (not `glow`, `dash`); the rounds are already under way at t = 0. Several
 verbs on one id combine. Defaults are in the comments.
 
@@ -165,6 +165,7 @@ steps:
 - `mark`: accent border on a node for this step. `done`: green border from the start of this step on. Nodes only; for
   shapes use `set`.
 - An edge that no step names is there when both its nodes are: it comes after them and goes with one that is hidden.
+  A group's frame that no step names comes with the first of its nodes.
 - `move` is counted from where the shape is drawn and stays; `set` tweens opacity, translate, scale, rotate, fill, stroke.
   Both take `dur` (0.6); so does `grow` (which scales from one side, also groups). `ease: linear` on a step gives its
   `draw`, `grow`, `move` and `set` constant speed (they ease out otherwise). At the end of a loop what moved or grew

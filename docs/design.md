@@ -84,10 +84,9 @@ are fixed (the last, node positions for shapes, with `on` and names as points; G
 faults, all true and fixed: `on` together with a name moved a point twice, a pivot did not count from the node, a
 shape that a step grows was hidden by its node, shapes in one group shared their nodes, and a text on an unknown name
 got a second error); the ones seen since are
-listed below. Of step 10, `animate` stands for the kinds `flow` and `states`, and `waterfall` is there (not measured with a writer
-yet; Gemini reviewed it, ten findings, nine fixed: an example in the guide that did not run, numbers a hair off,
+listed below. Of step 10, `animate` stands for the kinds `flow` and `states`, and `waterfall` is there (measured: see "Evals"; Gemini reviewed it, ten findings, nine fixed: an example in the guide that did not run, numbers a hair off,
 endless numbers, tiny numbers, short bars drawn as moments, colours with spaces, a text that left the drawing, a
-warning without a pause at the end, the list form; the tenth is in the list below). Next: a run that shows whether writers take `on` and `waterfall` from the guides alone.
+warning without a pause at the end, the list form; the tenth is in the list below). Next: the rest of the fault list; further kinds after briefs from outside.
 
 The split was held against the original on 5 624 hand-written drawings (every line of both reached) and 60 000 mutated
 ones: same SVG, same errors and warnings. Two things were dropped as dead code (an unused helper, an unused field).
@@ -175,6 +174,7 @@ Still open, in the order they will be taken:
 | With `ranks`: a frame's name can stand on an arc that begins inside it and ends outside | `groups.ts` |
 | A frame nobody names comes with the first of its nodes that is shown, also when others are there from the start, and stays when all are hidden | `followers.ts`: `showWithNodes` |
 | The kind `sequence` still fades out early by itself, which the compiler now does | `kinds/sequence.kind.ts` |
+| The frame of a group does not grow for a shape that hangs on one of its nodes: a note beside a node at the frame's edge crosses the line | `groups.ts`: `placeFrames`, `anchors.ts` |
 | In a loop, what a step grows without showing it fades in during the first 0.3 s of a round: bars of a `waterfall` that start then are pale while they grow. `show` has no `dur`, so a kind cannot show it at once | `play-steps.ts`: `playReturns` |
 | With `ranks` and a `size`, the nodes of one rank move at most 1.6 times as far apart: two rows in a high drawing leave room above and below (a writer filled it with `_` places) | `layout.ts`: `layOut` |
 
@@ -358,6 +358,27 @@ once without looking at the picture, and was done but for a colour. So the layou
 what it saves is every diagram that fits (crossings, edges behind nodes, frames). Changed from the run: the warning
 now names `ranks` as a way out, the guide says when a diagram will be too wide and that a label keeps its colour on
 a fill. The extra round in `arch` was the writer's slip (`*` inside an edge), the message was enough.
+
+### `on` and `waterfall`, from the guides alone (2026-12-28)
+
+One agent, three graphics in a row at `5a0b2b6` (material in `runs/_animate4/`): the trace waterfall `h-c`, a new
+brief `arch-notes` (a diagram with a badge, a dot and two notes on nodes, all appearing with their nodes) and the
+sequence diagram `n-d`. It got the format guide and what `formmotion guide` prints, and read the list, then the
+guides of `waterfall` and `sequence`.
+
+| Graphic | Output tokens | Rounds | Source, tokens | In the trial |
+| --- | ---: | ---: | ---: | --- |
+| `h-c` (kind `waterfall`) | 657 | 1 | 138 | 5 384 to 7 950 output, sources of 707 to 1 862 |
+| `arch-notes` (`on`, `ranks`, steps) | 2 740 | 3 | 306 | new brief |
+| `n-d` (kind `sequence`) | 862 | 1 | 101 | 1 099 with the kind, 6 797 to 7 109 without |
+
+All 5 559 with the start and the report. Both kinds were found through the list and right at the first try. Every
+note in `arch-notes` is written with `on`: no coordinate was read out of a result, and the notes come with their
+nodes without a step naming them. Its three rounds: a comma between two edges in one `draw` (a list was needed, the
+message did not say so), and a note that ran into its node. Changed from the run: a text on a node without `at`
+stands 6 px off the side it is on (it sat on the border), the guide says how several edges are named in one step,
+when a frame comes, and that a frame does not grow for a note. Left open: the frame of a group does not make room
+for what hangs on its nodes (the note right of the last node crosses the frame line).
 
 
 After that:

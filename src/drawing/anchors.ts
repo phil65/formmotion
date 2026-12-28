@@ -91,6 +91,14 @@ export interface Hanging {
   used: Set<Anchor>
 }
 
+/** Where a text of this size stands by itself, counted from a side: clear of the border, in line with the middle. */
+function besideFor(side: string, size: number): Point {
+  const GAP = 6
+  const dx = side.includes('left') ? -GAP : side.includes('right') ? GAP : 0
+  const dy = side.includes('top') ? -GAP : side.includes('bottom') ? GAP + size * 0.8 : size * 0.35
+  return [dx, Math.round(dy * 10) / 10]
+}
+
 const finite = (v: unknown[]) => v.every((x) => Number.isFinite(Number(x)))
 
 /** The first `points` points of a flat list, moved. What is no such list stays: its kind says what is wrong. */
@@ -138,8 +146,9 @@ export function hung(s: Obj, kind: string, where: string, { anchors, moved, used
   if (s.on === undefined) return out
   delete out.on
   delete out.side
-  // a text or a group that is on something needs no place of its own
-  if (kind === 'text' || kind === 'group') out.at ??= [0, 0]
+  // a group that is on something needs no place of its own, and a text stands a little off the side it is on
+  if (kind === 'group') out.at ??= [0, 0]
+  if (kind === 'text') out.at ??= besideFor(String(s.side ?? 'center'), Number(s.size) || 14)
   if (names)
     err(
       `${where}: with on the numbers count from "${s.on}", and a name like "api.right" is a place in the drawing; write one of the two in a shape`,
