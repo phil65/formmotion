@@ -1,6 +1,7 @@
 /** The way of each edge: a curve from box to box, the arrowheads, the place of the label. */
 import { moved, wayTo, type Box, type Point } from './box.js'
-import { arcCurve, arcsAround, nodesOn, roomsOf, type Blocked, type PlacedArc, type Rooms } from './detours.js'
+import { nodesOn, roomsOf, type Rooms } from './curves.js'
+import { arcCurve, arcsAround, type Blocked, type PlacedArc } from './detours.js'
 import { edgeKey, type DiagramEdge } from './edges.js'
 import type { DiagramNode } from './nodes.js'
 import type { Diagram } from './ranks.js'

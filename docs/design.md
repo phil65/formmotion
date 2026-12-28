@@ -78,7 +78,7 @@ dashed line that draws itself has no standard recipe (four files, four workaroun
 ## What is built (2026-12-28)
 
 Steps 1 to 8 below and the writers' guides of step 9: the sandbox, the trial's compiler with every file agents wrote as
-a fixture (byte for byte), split into short modules (36 files, the longest about 200 lines), kinds in the package and beside
+a fixture (byte for byte), split into short modules (38 files, the longest about 200 lines), kinds in the package and beside
 a drawing, `measure` and `wrap`, clips with their page and video, the command with `guide`. The faults known from the trial
 are fixed but for one, which needs a decision about the format (node positions for shapes); the ones seen since are
 listed below. Next: those, then step 10.
@@ -141,7 +141,7 @@ Found in the trial and while the compiler was split. A fix may change snapshots:
 | Loops at nodes of two neighbouring columns or rows could touch | fixed: both nodes' reach counts in the gap |
 | `width: 0` or a negative one on a line gave a broken arrowhead | fixed: an error |
 | An edge back to an earlier node turned the reading order around: the start state ended at the bottom | fixed: the walk begins at a node nothing points at, else at the first one written, and the edge that leads back into it closes the circle |
-| A long edge ran behind the nodes between its ends and hid their labels | fixed: it goes around them in an arc (`detours.ts`), back above and forward below (beside, in a column), the longer ones around the shorter ones and their labels. Of 12 839 edges in 4 000 random diagrams 1 238 ran behind a node, now 219: those with a node right beyond the foot on both sides. Arcs that would cross take different sides, and the arcs at one side of a node have feet of their own |
+| A long edge ran behind the nodes between its ends and hid their labels | fixed: it goes around them in an arc (`detours.ts`, `curves.ts`), back above and forward below (beside, in a column), the longer ones around the shorter ones and their labels. Of 12 839 edges in 4 000 random diagrams 1 238 ran behind a node, now 219: those with a node right beyond the foot on both sides. Arcs that would cross take different sides, and the arcs at one side of a node have feet of their own |
 | `{dash}` on a dashed edge hopped | fixed: dashes of its own keep their pattern and move on by one round of it |
 | `mark` / `done` on a coloured node turned it grey | fixed: the border goes back to the node's own colour |
 | `hide` on a node left its edges; an edge of a node that was hidden and shown again was missing until then | fixed: an edge nobody names is there when both its nodes are |
@@ -156,7 +156,7 @@ Still open, in the order they will be taken:
 | Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas. Needs a word in the format. Proposals: A `on: <node>, side: right` on a shape (recommended: one key, no arithmetic); B node names as points (`api.right`) wherever a point is written |
 | An arc whose both sides are blocked still runs behind a node; `size` does not count the room of arcs when it spreads the nodes (the drawing grows, with the warning) | `detours.ts`, `layout.ts` |
 | The labels of an edge pair to a node that stands higher or lower sit on the other edges of a fan | `wires.ts` |
-| A frame nobody names comes with the first of its nodes that is shown, also when others are there from the start, and stays when all are hidden | `play-steps.ts`: `showWithNodes` |
+| A frame nobody names comes with the first of its nodes that is shown, also when others are there from the start, and stays when all are hidden | `followers.ts`: `showWithNodes` |
 | A chain of thousands of nodes takes seconds (2 000: about 3 s): several stages look at every node for every node | `layout.ts`, `wires.ts` |
 | The kind `sequence` still fades out early by itself, which the compiler now does | `kinds/sequence.kind.ts` |
 
