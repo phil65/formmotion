@@ -4,6 +4,7 @@ import { nodesOn, roomsOf, type Rooms } from './curves.js'
 import { arcCurve, arcsAround, type Blocked, type PlacedArc } from './detours.js'
 import { edgeKey, type DiagramEdge } from './edges.js'
 import type { DiagramNode } from './nodes.js'
+import { portsOf, type End } from './ports.js'
 import type { Diagram } from './ranks.js'
 import type { Line } from './reveal.js'
 import { selfLoop } from './self-loops.js'
@@ -100,8 +101,14 @@ function arcWire(edge: DiagramEdge, { side, start, end, apex, label, room }: Pla
   return { edge, d: curveText(s, c1, c2, t), head, side, label, room }
 }
 
-/** The straight way of an edge, or what is in it. */
-function wireOf(edge: DiagramEdge, diagram: Diagram, rooms: Rooms): Wire | Blocked {
+/** How far from the middle of the sides an edge begins and ends. */
+interface Port {
+  from: number
+  to: number
+}
+
+/** The straight way of an edge, or what is in it. `port` moves the ends of one that has no opposite edge. */
+function wireOf(edge: DiagramEdge, diagram: Diagram, rooms: Rooms, port?: Port): Wire | Blocked {
   const { nodes, edges, across } = diagram
   const [a, b] = [nodes.get(edge.from)!, nodes.get(edge.to)!]
   if (a === b) return loopWire(edge, a, diagram)
@@ -109,7 +116,7 @@ function wireOf(edge: DiagramEdge, diagram: Diagram, rooms: Rooms): Wire | Block
   const [leaves, reaches] = sidesOf(a, b, across)
   const beside = labelSide(leaves, paired)
   const off = paired ? OFF[beside] : 0
-  const [start, end] = [onSide(a, leaves, off), onSide(b, reaches, off)]
+  const [start, end] = [onSide(a, leaves, off || (port?.from ?? 0)), onSide(b, reaches, off || (port?.to ?? 0))]
   const dir = AWAY[leaves]
   const { s, t, head } = endsOf(edge.kind, { start, end, out: dir, into: dir })
   const [along, aside] = dir[0] ? [end[0] - start[0], end[1] - start[1]] : [end[1] - start[1], end[0] - start[0]]
@@ -137,9 +144,30 @@ export function lineOfWire(wires: Wire[], pathEl: string): Line | undefined {
   return wire && { d: wire.d, width: WIRE_WIDTH }
 }
 
+/** Both ends of the edges that go straight and alone between two nodes. */
+function endsAtSides(ways: (Wire | Blocked)[], { nodes, edges, across }: Diagram): End[] {
+  return ways.flatMap((way) => {
+    const { edge } = way
+    if ('inWay' in way || edge.from === edge.to || edges.has(edgeKey(edge.to, edge.from))) return []
+    const [a, b] = [nodes.get(edge.from)!, nodes.get(edge.to)!]
+    const [leaves, reaches] = sidesOf(a, b, across)
+    return [
+      { edge, node: a, side: leaves, other: b, leaves: true },
+      { edge, node: b, side: reaches, other: a, leaves: false },
+    ]
+  })
+}
+
 export function drawWires(diagram: Diagram): Wire[] {
   const rooms = roomsOf(diagram)
-  const ways = [...diagram.edges.values()].map((e) => wireOf(e, diagram, rooms))
+  const alone = [...diagram.edges.values()].map((e) => wireOf(e, diagram, rooms))
+  const ports = portsOf(endsAtSides(alone, diagram))
+  const ways = alone.map((way) => {
+    const port = ports.get(way.edge)
+    const moved = port && wireOf(way.edge, diagram, rooms, port)
+    // not when the new way would run behind a node
+    return moved && !('inWay' in moved) ? moved : way
+  })
   const arcs = arcsAround(
     ways.filter((way) => 'inWay' in way),
     rooms,

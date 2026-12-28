@@ -1022,3 +1022,134 @@ describe('a frame', () => {
     expect(Math.max(...ys)).toBeLessThan(y! + h!)
   })
 })
+
+describe('a dot', () => {
+  const start = { version: 0, nodes: { start: { shape: 'dot' } } }
+  const dotOf = (svg: string | undefined) => {
+    const [cx, cy, r] = /id="d-startr" cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/
+      .exec(svg ?? '')!
+      .slice(1)
+      .map(Number)
+    return { cx: cx!, cy: cy!, r: r! }
+  }
+
+  test('is a small filled circle without its name, near the node it points at', () => {
+    const { svg, errors } = compile({ ...start, edges: ['start > idle > busy'] })
+    expect(errors).toEqual([])
+    expect(svg).not.toContain('>start<')
+    const [dot, idle, busy] = [dotOf(svg), boxOf(svg, 'idle'), boxOf(svg, 'busy')]
+    expect(dot.r).toBe(7)
+    expect(dot.cy).toBeCloseTo(idle.y + idle.h / 2, 5)
+    expect(idle.x - (dot.cx + dot.r)).toBeLessThan(busy.x - (idle.x + idle.w))
+  })
+
+  test('in a rank of its own stands in line with its node, also when a size spreads the ranks', () => {
+    const { svg, errors } = compile({
+      ...start,
+      dir: 'down',
+      size: [700, 420],
+      edges: ['start > idle', 'idle > busy', 'busy > failed', 'failed > idle'],
+      ranks: ['start', 'idle, busy', 'failed'],
+    })
+    expect(errors).toEqual([])
+    const [dot, idle] = [dotOf(svg), boxOf(svg, 'idle')]
+    expect(dot.cx).toBeCloseTo(idle.x + idle.w / 2, 5)
+    expect(idle.y - (dot.cy + dot.r)).toBeCloseTo(44, 5)
+  })
+
+  test('has no label and no second outline', () => {
+    const { errors } = compile({ version: 0, nodes: { start: { shape: 'dot', label: 'Start' } }, edges: ['start > a'] })
+    expect(errors).toEqual([
+      'nodes.start: a dot is a small filled circle and has no label; write an edge to it with a label, or another shape',
+    ])
+  })
+
+  test('comes with its node when the diagram builds up', () => {
+    const edges = ['start > idle', 'idle > busy']
+    const steps = [
+      { show: ['start', 'idle', 'start > idle'], mark: ['idle'], hold: 1.4 },
+      { draw: ['idle > busy'], show: ['busy'], mark: ['busy'], done: ['idle'], hold: 1.4 },
+      { done: ['busy'], hold: 0 },
+    ]
+    const built = compile({ ...start, edges, animate: 'build' })
+    expect(built.errors).toEqual([])
+    expect(built.svg).toBe(compile({ ...start, edges, steps }).svg!)
+  })
+})
+
+describe('the outline and the fill of a node', () => {
+  test('border: double is a second outline inside, and steps colour both', () => {
+    const { svg, errors } = compile({
+      version: 0,
+      nodes: { end: { border: 'double', color: 'red' } },
+      edges: ['a > end'],
+      steps: [{ show: 'a' }, { show: 'end', mark: 'end' }],
+    })
+    expect(errors).toEqual([])
+    const group = /<g id="d-endr" style="stroke:([^"]+)">(.*?)<\/g>/.exec(svg ?? '')!
+    expect(group[2]!.match(/<rect /g)?.length).toBe(2)
+    expect(group[2]!.match(/stroke:inherit/g)?.length).toBe(2)
+    expect(svg).toContain('#d-endr{animation:')
+  })
+
+  test('fill is a fill of its own: a border in a colour without its tint', () => {
+    const plain = compile({ version: 0, nodes: { a: { color: 'red' } }, edges: ['a > b'] }).svg!
+    const { svg, errors } = compile({ version: 0, nodes: { a: { color: 'red', fill: 'panel' } }, edges: ['a > b'] })
+    expect(errors).toEqual([])
+    const styleOf = (text: string) => /id="d-ar"[^>]* style="([^"]+)"/.exec(text)![1]!
+    expect(styleOf(plain)).toMatch(/^stroke:(#\w+);fill:\1\w\w$/)
+    expect(styleOf(svg!)).toMatch(/^stroke:#\w{6};fill:#\w{6}$/)
+  })
+
+  test('a border that is not known is told', () => {
+    const { errors } = compile({ version: 0, nodes: { a: { border: 'dotted' } }, edges: ['a > b'] })
+    expect(errors).toEqual([
+      'nodes.a: border "dotted" is not known; there is border: double, a second outline inside the first',
+    ])
+  })
+})
+
+describe('edges that come and go at one side of a node', () => {
+  test('have a point each there', () => {
+    const { svg, errors } = compile({
+      version: 0,
+      dir: 'down',
+      edges: ['idle > busy', 'busy > failed', 'failed > idle'],
+      ranks: ['idle, busy', 'failed'],
+    })
+    expect(errors).toEqual([])
+    const [arrives, leaves] = [wayOf(svg, 'busy-failed').at(-1)!, wayOf(svg, 'failed-idle')[0]!]
+    expect(arrives[0] - leaves[0]).toBeCloseTo(18, 5)
+  })
+
+  test('share its middle when all of them arrive', () => {
+    const { svg, errors } = compile({ version: 0, edges: ['a, b, c > hub'] })
+    expect(errors).toEqual([])
+    const ends = ['a', 'b', 'c'].map((id) => wayOf(svg, `${id}-hub`).at(-1)!)
+    expect(new Set(ends.map(([x, y]) => `${x} ${y}`)).size).toBe(1)
+  })
+
+  test('are on their own halves when none of them runs straight', () => {
+    const { svg, errors } = compile({
+      version: 0,
+      edges: ['idle > busy', 'failed > idle'],
+      ranks: ['idle', 'busy, failed'],
+    })
+    expect(errors).toEqual([])
+    const middle = boxOf(svg, 'idle').y + boxOf(svg, 'idle').h / 2
+    expect(wayOf(svg, 'idle-busy')[0]![1]).toBeCloseTo(middle - 9, 5)
+    expect(wayOf(svg, 'failed-idle').at(-1)![1]).toBeCloseTo(middle + 9, 5)
+  })
+
+  test('leave the middle to the one that runs straight', () => {
+    const { svg, errors } = compile({
+      version: 0,
+      edges: ['idle > busy', 'failed > idle', 'other > failed'],
+      ranks: ['idle, other', 'busy, failed'],
+    })
+    expect(errors).toEqual([])
+    const middle = boxOf(svg, 'idle').y + boxOf(svg, 'idle').h / 2
+    expect(wayOf(svg, 'idle-busy')[0]![1]).toBeCloseTo(middle, 5)
+    expect(wayOf(svg, 'failed-idle').at(-1)![1]).toBeCloseTo(middle + 12, 5)
+  })
+})

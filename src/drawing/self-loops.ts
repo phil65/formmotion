@@ -1,6 +1,6 @@
 /** An edge from a node to itself: a small loop on a side that the other edges leave free. */
 import { NONE, type Point, type Sides } from './box.js'
-import type { DiagramNode } from './nodes.js'
+import { isRound, type DiagramNode } from './nodes.js'
 import type { Diagram } from './ranks.js'
 import { insetAt, type Side } from './sides.js'
 import { textWidth } from './text.js'
@@ -27,7 +27,7 @@ function placeOf(n: DiagramNode, diagram: Diagram): { on: 'top' | 'right'; label
 }
 
 /** On the top of a node: from its left side to the middle of the loop. */
-const footOf = (n: DiagramNode) => (n.shape === 'circle' ? n.w * 0.35 : 26)
+const footOf = (n: DiagramNode) => (isRound(n) ? n.w * 0.35 : 26)
 
 /** How far the loop of a node and its label reach past it. */
 export function pastOf(n: DiagramNode, diagram: Diagram): Sides {

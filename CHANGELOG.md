@@ -25,3 +25,5 @@
 - A frame holds the arcs of the edges between its nodes.
 - `size` keeps nodes of different heights in line when it spreads them, and `animate: flow` moves the dots of edges
   side by side out of step.
+- Nodes: `shape: dot` (a start marker), `border: double` (an end state), `fill` (a fill of its own). Edges that come
+  and go at one side of a node no longer meet in one point.

@@ -39,31 +39,49 @@ function readAsked(given: unknown, { err, num, checkKeys }: Context): Asked | un
 const spec = ({ from, to }: DiagramEdge) => `${from} > ${to}`
 const ids = (row: DiagramNode[]) => row.map((n) => n.id)
 
+/** The ranks as `build` shows them: one of dots alone (a start marker) comes with the rank after it. */
+function stagesOf(ranks: DiagramNode[][]): DiagramNode[][] {
+  const stages: DiagramNode[][] = []
+  let waiting: DiagramNode[] = []
+  for (const row of ranks) {
+    if (row.every((n) => n.shape === 'dot')) waiting = [...waiting, ...row]
+    else {
+      stages.push([...waiting, ...row])
+      waiting = []
+    }
+  }
+  if (waiting.length) stages.push([...(stages.pop() ?? []), ...waiting])
+  return stages
+}
+
 /**
  * Rank after rank: the edges that lead there draw themselves, the nodes come and are marked, those before are done.
  * An edge inside a rank, or at one node, comes with the nodes; one that leads back is drawn when its rank is done.
  */
-function buildSteps(ranks: DiagramNode[][], { nodes, edges }: Diagram, every: number): Obj[] {
-  const rankOf = (id: string) => nodes.get(id)!.rank
+function buildSteps(ranks: DiagramNode[][], { edges }: Diagram, every: number): Obj[] {
+  const stages = stagesOf(ranks)
+  const stage = new Map(stages.flatMap((row, r) => row.map((n) => [n.id, r] as const)))
+  const rankOf = (id: string) => stage.get(id)!
+  const marked = (row: DiagramNode[]) => ids(row.filter((n) => n.shape !== 'dot'))
   const all = [...edges.values()]
   /** The edges to draw before rank `r` comes: those that lead there, and those back from the rank before. */
   const drawnAt = (r: number) => {
     const there = all.filter((e) => rankOf(e.to) === r && rankOf(e.from) < r)
     return [...there, ...all.filter((e) => rankOf(e.from) === r - 1 && rankOf(e.to) < r - 1)].map(spec)
   }
-  const steps: Obj[] = ranks.map((row, r) => {
+  const steps: Obj[] = stages.map((row, r) => {
     const inside = all.filter((e) => rankOf(e.from) === r && rankOf(e.to) === r)
     return {
       ...(drawnAt(r).length && { draw: drawnAt(r) }),
       show: [...ids(row), ...inside.map(spec)],
-      mark: ids(row),
-      ...(r > 0 && { done: ids(ranks[r - 1]!) }),
+      mark: marked(row),
+      ...(r > 0 && { done: marked(stages[r - 1]!) }),
       hold: every,
     }
   })
-  if (!ranks.length) return []
-  const back = drawnAt(ranks.length)
-  return [...steps, { done: ids(ranks.at(-1)!), ...(back.length ? { draw: back, hold: every } : { hold: 0 }) }]
+  if (!stages.length) return []
+  const back = drawnAt(stages.length)
+  return [...steps, { done: marked(stages.at(-1)!), ...(back.length ? { draw: back, hold: every } : { hold: 0 }) }]
 }
 
 /**

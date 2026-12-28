@@ -23,7 +23,7 @@ It prints `ok …` with the size and how long to look at it, or errors that say 
 ```yaml
 version: 0
 title: Orders                       # optional heading, top left
-nodes:                              # id: label, or "label | second line", or {label, sub, color, shape: box|pill|circle}
+nodes:                              # id: label, or "label | second line", or {label, sub, color, fill, border, shape}
   shop: Shop
   api: Orders API | v2
   db: {label: Orders DB, color: green}
@@ -38,7 +38,11 @@ groups:                             # dashed frame with its name around nodes
 
 - An id that only `edges` names is a node with the id as its label (ids may have spaces): `- Lint > Types > Tests` is a
   whole diagram. `nodes` is only for those that need another label, a second line or a colour.
-- `color` on a node colours its border and tints its fill. A node is at least 104 px wide, whatever its label.
+- `shape: box` (default), `pill`, `circle`, or `dot`: a small filled circle without a label, for the start of a state
+  machine (`start: {shape: dot}` and `- start > Idle`); it stands right before the node it points at.
+- `color` on a node colours its border and tints its fill; `fill` is a fill of its own (`{color: red, fill: panel}` is a
+  red border and nothing else). `border: double` is a second outline inside the first, for an end state. A node is at
+  least 104 px wide, whatever its label.
 - Two nodes have one edge in each direction (`a > b` and `b > a`, drawn side by side); two texts for the same one go into
   one label. `a > a` is a small loop at the node.
 - `size: [width, height]` is optional here: the nodes move apart towards it (up to nearly twice as far, they do not

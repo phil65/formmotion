@@ -5,9 +5,9 @@ import { edgeKey, type DiagramEdge, type Edges } from './edges.js'
 import type { Frame } from './groups.js'
 import { list } from './input.js'
 import { didYouMean } from './nearest.js'
-import type { Nodes } from './nodes.js'
+import { nodeColours, type Nodes } from './nodes.js'
 import { isSpec, parseSpec, type Hop } from './specs.js'
-import { tinted, type Paint } from './theme.js'
+import type { Paint } from './theme.js'
 
 export interface Target {
   kind: 'node' | 'edge' | 'shape' | 'frame'
@@ -35,14 +35,11 @@ export type Targets = Map<string, Target>
 /** The nodes and frames; shapes add themselves when they are drawn, edges are found by their ends. */
 export function diagramTargets(nodes: Nodes, frames: Frame[], paint: Paint): Targets {
   const targets: Targets = new Map()
-  for (const n of nodes.values())
-    targets.set(n.id, {
-      kind: 'node',
-      el: n.el,
-      box: n,
-      strokeEl: `${n.el}r`,
-      base: { fill: paint(n.color === undefined ? 'panel' : tinted(n.color)), stroke: paint(n.color ?? 'line') },
-    })
+  for (const n of nodes.values()) {
+    const { fill, stroke } = nodeColours(n)
+    const base = { fill: paint(fill ?? 'panel'), stroke: paint(stroke ?? 'line') }
+    targets.set(n.id, { kind: 'node', el: n.el, box: n, strokeEl: `${n.el}r`, base })
+  }
   for (const frame of frames)
     if (!targets.has(frame.name)) targets.set(frame.name, { kind: 'frame', el: frame.el, box: frame.box })
   return targets

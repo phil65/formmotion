@@ -4,7 +4,7 @@ import type { Canvas } from './canvas.js'
 import type { Frame } from './groups.js'
 import { hasCaptions, hasTitle, type Obj } from './input.js'
 import { PAD } from './layout.js'
-import type { DiagramNode } from './nodes.js'
+import { nodeColours, type DiagramNode } from './nodes.js'
 import type { Diagram } from './ranks.js'
 import type { Shapes } from './shapes.js'
 import type { Sheet } from './sheet.js'
@@ -12,7 +12,7 @@ import type { Side } from './sides.js'
 import { cssOf } from './style.js'
 import { wireEl } from './targets.js'
 import { esc, short } from './text.js'
-import { tinted, type Paint, type Theme } from './theme.js'
+import type { Paint, Theme } from './theme.js'
 import type { Wire } from './wires.js'
 
 /** All that the stages before have made. */
@@ -60,12 +60,31 @@ function wireSvg({ edge, d, head, side, label: [x, y] }: Wire, sheet: Sheet, pai
   return `<g id="${el}">${curve}<g id="${el}h">${arrows}${text}</g></g>`
 }
 
-function nodeSvg(n: DiagramNode, paint: Paint): string {
+/** How far the second outline of a node is inside the first. */
+const INNER = 4
+
+/** The outline of a node: one rect, or two in a group that carries their colour, so that steps colour both. */
+function outlineSvg(n: DiagramNode, paint: Paint): string {
   const rx = n.shape === 'box' ? 10 : n.h / 2
-  const own = n.color === undefined ? '' : ` style="stroke:${esc(paint(n.color))};fill:${esc(paint(tinted(n.color)))}"`
+  const { fill, stroke } = nodeColours(n)
+  const rect = (inset: number, style: string) =>
+    `x="${short(n.x + inset)}" y="${short(n.y + inset)}" width="${short(n.w - 2 * inset)}" height="${short(n.h - 2 * inset)}" rx="${short(Math.max(2, rx - inset))}"${style}`
+  if (!n.double) {
+    const own = [stroke && `stroke:${esc(paint(stroke))}`, fill && `fill:${esc(paint(fill))}`].filter(Boolean)
+    return `<rect id="${n.el}r" ${rect(0, own.length ? ` style="${own.join(';')}"` : '')}/>`
+  }
+  const filled = fill ? `;fill:${esc(paint(fill))}` : ''
+  return `<g id="${n.el}r" style="stroke:${esc(paint(stroke ?? 'line'))}"><rect ${rect(0, ` style="stroke:inherit${filled}"`)}/><rect ${rect(INNER, ' style="stroke:inherit;fill:none"')}/></g>`
+}
+
+function nodeSvg(n: DiagramNode, paint: Paint): string {
   const [cx, cy] = centreOf(n)
+  if (n.shape === 'dot') {
+    const colour = esc(paint(nodeColours(n).fill))
+    return `<g id="${n.el}" class="n"><circle id="${n.el}r" cx="${short(cx)}" cy="${short(cy)}" r="${short(n.w / 2)}" style="fill:${colour};stroke:${colour}"/></g>`
+  }
   const sub = n.sub ? `<text class="s" x="${short(cx)}" y="${short(cy + 15)}">${esc(n.sub)}</text>` : ''
-  return `<g id="${n.el}" class="n"><rect id="${n.el}r" x="${short(n.x)}" y="${short(n.y)}" width="${short(n.w)}" height="${short(n.h)}" rx="${short(rx)}"${own}/><text x="${short(cx)}" y="${short(cy + (n.sub ? -3 : 5))}">${esc(n.label)}</text>${sub}</g>`
+  return `<g id="${n.el}" class="n">${outlineSvg(n, paint)}<text x="${short(cx)}" y="${short(cy + (n.sub ? -3 : 5))}">${esc(n.label)}</text>${sub}</g>`
 }
 
 export function writeSvg(d: Obj, { theme, canvas, diagram, frames, wires, shapes, sheet }: Drawing): string {

@@ -150,15 +150,16 @@ Found in the trial and while the compiler was split. A fix may change snapshots:
 | Raw `svg` shapes and groups ignored the style keys | fixed: `opacity` counts on both; `fill`, `stroke`, `width`, `dash`, `cap` are an error that says where to write them |
 | `size` moved a node of another height out of line with its neighbours (a hub with a second line stood 2.6 px above the middle row, its wires bent) | fixed: the middles are spread, not the corners |
 | `animate: flow` moved the dots of edges that leave one rank as one | fixed: they are spread over a round |
+| A state machine needed shapes with coordinates for the start dot, the double border of an end state and a border in a colour without its tint; both writers of the measurement below read the coordinates out of the SVG | fixed: `shape: dot` (stands right before its node, comes with it in `build`), `border: double`, `fill` on a node |
+| Two edges at one side of a node met in one point (`timeout` arrived where `reset()` left), so both writers drew one of them by hand | fixed (`ports.ts`): where edges come and go at one side, the two groups have a point each; one that runs straight keeps the middle. A fan still shares the middle |
 
 Still open, in the order they will be taken:
 
 | Fault | Where it lives |
 | --- | --- |
 | Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas. Needs a word in the format. Proposals: A `on: <node>, side: right` on a shape (recommended: one key, no arithmetic); B node names as points (`api.right`) wherever a point is written |
-| A state machine needs shapes with coordinates for three things: the start dot (a `circle` node is at least 104 px wide), the double border of an end state, a border in a colour without the tint. Both writers of the measurement below read the coordinates out of the SVG | `nodes.ts`, `layout.ts`. Proposal: `shape: dot` (small, no label), `border: double`, and a word for "border only" |
-| Two edges at one side of a node meet in one point (`timeout` arrives where `reset()` leaves), so both writers drew one of them as a path by hand | `wires.ts`: `sides.ts` gives every edge the middle of the side |
-| Placed by itself, the state machine `n-b` is 1 230 px wide and edges cross two labels; with two rows given by `ranks` it is right | `ranks.ts`, `wires.ts` |
+| Placed by itself, the state machine `n-b` is 1 288 px wide and edges cross two labels; with two rows given by `ranks` it is right, all of it as data (25 lines) | `ranks.ts`, `wires.ts` |
+| A dot that is lined up with its node can come to stand on an edge that passes there (random diagrams: 46 more edges behind a node of 13 223) | `layout.ts`: `alignDots` looks at the nodes of its rank only |
 | An arc whose both sides are blocked still runs behind a node; `size` does not count the room of arcs when it spreads the nodes (the drawing grows, with the warning) | `detours.ts`, `layout.ts` |
 | The labels of an edge pair to a node that stands higher or lower sit on the other edges of a fan | `wires.ts` |
 | A frame's name can stand on an arc that begins inside it and ends outside | `groups.ts` |
