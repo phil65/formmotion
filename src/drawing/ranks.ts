@@ -75,6 +75,64 @@ export function readingOrder(nodes: Nodes, edges: Edges): string[] {
   return [...new Set([...ids.filter((id) => !pointedAt.has(id)), ...ids])]
 }
 
+/** The nodes from first to last, and for each those that point at it. */
+interface Order {
+  ids: string[]
+  before: Map<string, string[]>
+}
+
+/**
+ * An order in which each node comes behind those that point at it. The edges that close a circle do not count: the
+ * ones that lead back to a node the walk came through. The walk begins where nothing points at, then goes on in the
+ * order the edges name the nodes, so a circle is cut where its reader would say it ends. No call calls itself here: a
+ * chain can be as long as it likes.
+ */
+function orderOf(nodes: Nodes, edges: Edges): Order {
+  const after = new Map<string, string[]>()
+  for (const { from, to } of edges.values()) after.set(from, [...(after.get(from) ?? []), to])
+  const before = new Map<string, string[]>()
+  const state = new Map<string, 'open' | 'done'>()
+  const left: string[] = []
+  const walk = (first: string): void => {
+    // each node on the way with the number of its edges that are looked at
+    const way: [string, number][] = [[first, 0]]
+    state.set(first, 'open')
+    while (way.length) {
+      const here = way.at(-1)!
+      const [id, looked] = here
+      const to = after.get(id)?.[looked]
+      here[1]++
+      if (to === undefined) {
+        state.set(id, 'done')
+        left.push(id)
+        way.pop()
+      } else if (state.get(to) !== 'open') {
+        before.set(to, [...(before.get(to) ?? []), id])
+        if (!state.has(to)) {
+          state.set(to, 'open')
+          way.push([to, 0])
+        }
+      }
+    }
+  }
+  for (const id of readingOrder(nodes, edges)) if (!state.has(id)) walk(id)
+  // a node is left only when all it points at are: backwards, each comes behind those that point at it
+  return { ids: left.toReversed(), before }
+}
+
+/**
+ * Each node one rank behind the last of those that point at it: the ranks a reader counts. Where the layered layout
+ * puts a node is its own matter.
+ */
+export function ranksFromEdges(nodes: Nodes, edges: Edges): DiagramNode[][] {
+  const { ids, before } = orderOf(nodes, edges)
+  const rankOf = new Map<string, number>()
+  for (const id of ids) rankOf.set(id, Math.max(-1, ...(before.get(id) ?? []).map((from) => rankOf.get(from)!)) + 1)
+  const ranks: DiagramNode[][] = []
+  for (const n of nodes.values()) (ranks[rankOf.get(n.id)!] ??= []).push(n)
+  return ranks.filter(Boolean)
+}
+
 /** The nodes by rank, as `ranks` writes them; each node is told its own. */
 export function rankNodes(d: Obj, diagram: Diagram, ctx: Context): DiagramNode[][] {
   let ranks: DiagramNode[][] = []

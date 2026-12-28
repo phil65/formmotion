@@ -129,6 +129,41 @@ describe('the layered layout', () => {
     }
   })
 
+  test('fills a size and no more, also where a wider gap moves the other side too', () => {
+    const edges = ['a > b, c, d, e', 'b > f', 'c > g', 'd > h', 'e > i', 'a > i', 'b > i', 'c > i']
+    const plain = drawn({ edges })
+    for (const width of [plain.width!, plain.width! + 200]) {
+      const { warnings, ...size } = drawn({ edges, size: [width, plain.height! + 100] })
+      expect([size.width, size.height, warnings]).toEqual([width, plain.height! + 100, []])
+    }
+  })
+
+  test('has the label of a loop inside the drawing, on the side the edges leave free', () => {
+    for (const d of [
+      { dir: 'down', edges: ['a > b', 'b > b: retry', 'b > c'] },
+      { edges: ['a > b', 'b > b: retry with exponential backoff'] },
+    ]) {
+      const { svg, width, errors } = drawn(d)
+      expect(errors).toEqual([])
+      const [tag, x] = /<text class="el" x="([\d.]+)"[^>]*>retry/.exec(svg ?? '')!
+      expect(tag).toContain('text-anchor:start')
+      const text = d.edges[1]!.split(': ')[1]!
+      // about 6 px a letter at this size
+      expect(Number(x) + 8 + text.length * 6).toBeLessThan(width!)
+    }
+  })
+
+  test('counts the ranks for animate as a reader does, whatever stands beside them', () => {
+    const nodes = { wide: 'Customer Notification Service' }
+    const edges = ['start > wide', 'start > a', 'a > b']
+    const { svg, errors } = drawn({ nodes, edges, groups: { sub: 'a, b' }, animate: 'build' })
+    expect(errors).toEqual([])
+    // the wide node beside the frame does not make its neighbours wide
+    expect(boxOf(svg, 'a').w).toBe(104)
+    expect(boxOf(svg, 'b').w).toBe(104)
+    expect(boxOf(svg, 'a').x).toBeLessThan(boxOf(svg, 'b').x)
+  })
+
   test('is not asked when the ranks are written out: the nodes stand as written', () => {
     const { svg } = drawn({ edges: ['top > a, b', 'b > x', 'a > y'], ranks: ['top', 'a, b', 'x, y'] })
     expect(boxOf(svg, 'x').y).toBeLessThan(boxOf(svg, 'y').y)
@@ -159,6 +194,14 @@ describe('groups in the layered layout', () => {
     // the name of the outer one stays free
     expect(async.y - backend.y).toBeGreaterThanOrEqual(34)
     for (const id of ['users', 'gateway', 'index']) expect(apart(boxOf(svg, id), backend)).toBe(true)
+  })
+
+  test('a node named twice in a group is in it once, and a size counts the frames that come afterwards', () => {
+    const twice = drawn({ edges: ['a > b > c'], groups: { one: 'a, b', two: 'a, a, b' } })
+    const once = drawn({ edges: ['a > b > c'], groups: { one: 'a, b', two: 'a, b' } })
+    expect(twice.svg).toBe(once.svg!)
+    const { width, warnings } = drawn({ edges: ['a > b > c'], groups: { one: 'a, b', two: 'b, c' }, size: [600, 300] })
+    expect([width, warnings]).toEqual([600, []])
   })
 
   test('a group that shares only some nodes with another gets its frame around them afterwards', () => {

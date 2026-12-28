@@ -24,7 +24,8 @@ export function readGroups(d: Obj, nodes: Nodes, ctx: Context): Frame[] {
     const where = `groups.${name}`
     const o: Obj = isObj(v) ? v : { of: v }
     ctx.checkKeys(o, ['of', 'label'], where)
-    const of = knownNodes(list(o.of), nodes, where, ctx)
+    // a node named twice is in it once
+    const of = [...new Set(knownNodes(list(o.of), nodes, where, ctx))]
     if (!of.length) {
       ctx.err(`${where}: say which nodes are inside, as "${name}: a, b"`)
       continue

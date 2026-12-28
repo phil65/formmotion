@@ -160,7 +160,8 @@ Still open, in the order they will be taken:
 | --- | --- |
 | Node positions are not available to shapes laid over a diagram | `shapes.ts`: `drawShapes` only gets the canvas. Needs a word in the format. Proposals: A `on: <node>, side: right` on a shape (recommended: one key, no arithmetic); B node names as points (`api.right`) wherever a point is written |
 | Placed by itself, the state machine `n-b` is 1 236 px wide where 960 is asked: six ranks with the labels on their lines do not fit at the smallest gaps. The warning says so; `ranks` (two rows by hand) is the way out | `layered.ts`: `LEAST`, `labelBox` |
-| A diagram with groups is larger than it was (random diagrams: mean area 204 000 px² instead of 179 000): the edges into a group need room at its border. A group that shares only some of its nodes with another is not kept together: its frame comes afterwards, with the warning when it covers others. With `ranks`, no group is kept together | `layered.ts`: `nested`; pele's `compound.ts` |
+| A diagram with groups is larger than it was (random diagrams: mean area 203 000 px² instead of 179 000): the edges into a group need room at its border. A group that shares only some of its nodes with another is not kept together: its frame comes afterwards, with the warning when it covers others. With `ranks`, no group is kept together | `layered.ts`: `nested`; pele's `compound.ts` |
+| The label of a loop that is longer than its node reaches towards the next rank when the diagram runs left to right: the layout keeps room for a loop across the flow only | `layered.ts`: `place` |
 | With `ranks`: an edge keeps the middle of a side, on the start of another one, when its own point there would lead it behind a node; on a dot there is no room for two points | `wires.ts`: `drawWires`, `ports.ts` |
 | With `ranks`: a dot that is lined up with its node can come to stand on an edge that passes there | `layout.ts`: `alignDots` looks at the nodes of its rank only |
 | With `ranks`: an arc whose both sides are blocked still runs behind a node; `size` does not count the room of arcs when it spreads the nodes (the drawing grows, with the warning) | `detours.ts`, `layout.ts` |
@@ -316,7 +317,14 @@ them and reads the result, `route-wires.ts` makes the edges. A diagram that writ
 `ranks` the own layout stays, with its arcs and ports. What the glue adds: the nodes go in in reading order (so a
 circle is cut where the own layout cut it), the nodes of a rank get one width, a loop gets its room, groups go in as
 groups when they lie inside each other or apart, and with a `size` the gaps are set so that the diagram fills it (read
-off a second layout with doubled gaps, between 0.6 and 4 times the usual gap between ranks).
+off a second layout with doubled gaps, between 0.6 and 4 times the usual gap between ranks, then checked: of 1 500
+random diagrams with a size larger than they need, none says "too small"). The ranks that `animate` counts are the
+reader's (one behind the last node that points at it), not the columns of the layout.
+
+Gemini reviewed the glue (`d7c279f..5edf194`, own code only) and found four faults, all true and fixed: the room of
+a loop was taken before the ranks were known (its label could leave the drawing), the fit to a `size` could overshoot
+and then say "too small", a wide node beside a frame joined the ranks inside it, and a node named twice in a group
+counted twice.
 
 4 000 random diagrams (`tool/fuzz_layout.ts`), own layout at `d7c279f` against this one:
 
@@ -326,8 +334,8 @@ off a second layout with doubled gaps, between 0.6 and 4 times the usual gap bet
 | Edges behind a node, of 10 536 in diagrams without `ranks` | 297 | 0 |
 | Pairs of edges that cross, same diagrams | 887 | 13 |
 | Frames over a node that is not theirs, 904 diagrams with groups | 2 041 | 0 |
-| Mean width and area of a drawing without `size` | 548 px, 173 000 px² | 552 px, 186 000 px² |
-| The same with groups in three of ten | 553 px, 179 000 px² | 570 px, 204 000 px² |
+| Mean width and area of a drawing without `size` | 548 px, 173 000 px² | 553 px, 185 000 px² |
+| The same with groups in three of ten | 553 px, 179 000 px² | 570 px, 203 000 px² |
 | A chain of 2 000 nodes | about 3.5 s | 0.65 s |
 
 The six fixture diagrams that changed (`arch`, `pipeline`, `static`, each twice) were looked at before and after: the
