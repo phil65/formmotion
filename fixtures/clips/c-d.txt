@@ -1,0 +1,70 @@
+1280 x 720, 8 s at 30 fps, 241 frames
+--- frame 0
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+<rect width="1280" height="720" fill="#FFF8EC"/>
+<g fill="#2B2D42" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<text x="640" y="70" font-size="40" font-weight="700">Same drop, different bounce</text>
+<rect x="140" y="540" width="1000" height="3"/>
+<ellipse cx="320" cy="549" rx="14" ry="2.5" fill="#2B2D42" opacity="0.08"/>
+<path d="M248 288H392" stroke="#EF476F" stroke-width="4" stroke-dasharray="12 10" opacity="0"/>
+<ellipse cx="320" cy="144" rx="36" ry="36" fill="#EF476F"/>
+<text x="320" y="596" font-size="26" font-weight="600">Lively 60 %</text>
+<text x="320" y="626" font-size="20" opacity="0">at rest</text>
+<ellipse cx="640" cy="549" rx="14" ry="2.5" fill="#2B2D42" opacity="0.08"/>
+<path d="M568 360H712" stroke="#FFB703" stroke-width="4" stroke-dasharray="12 10" opacity="0"/>
+<ellipse cx="640" cy="144" rx="36" ry="36" fill="#FFB703"/>
+<text x="640" y="596" font-size="26" font-weight="600">Calm 40 %</text>
+<text x="640" y="626" font-size="20" opacity="0">at rest</text>
+<ellipse cx="960" cy="549" rx="14" ry="2.5" fill="#2B2D42" opacity="0.08"/>
+<path d="M888 432H1032" stroke="#118AB2" stroke-width="4" stroke-dasharray="12 10" opacity="0"/>
+<ellipse cx="960" cy="144" rx="36" ry="36" fill="#118AB2"/>
+<text x="960" y="596" font-size="26" font-weight="600">Heavy 20 %</text>
+<text x="960" y="626" font-size="20" opacity="0">at rest</text>
+<text x="640" y="690" font-size="32" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">0.0 s</text>
+</g></svg>
+--- frame 120
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+<rect width="1280" height="720" fill="#FFF8EC"/>
+<g fill="#2B2D42" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<text x="640" y="70" font-size="40" font-weight="700">Same drop, different bounce</text>
+<rect x="140" y="540" width="1000" height="3"/>
+<ellipse cx="320" cy="549" rx="35.95242967252773" ry="5.636061381789675" fill="#2B2D42" opacity="0.31520460363422564"/>
+<path d="M248 288H392" stroke="#EF476F" stroke-width="4" stroke-dasharray="12 10" opacity="1"/>
+<ellipse cx="320" cy="426.24552436107075" rx="36" ry="36" fill="#EF476F"/>
+<text x="320" y="596" font-size="26" font-weight="600">Lively 60 %</text>
+<text x="320" y="626" font-size="20" opacity="0">at rest</text>
+<ellipse cx="640" cy="549" rx="42.01928655208452" ry="6.4960224625659055" fill="#2B2D42" opacity="0.379701684692443"/>
+<path d="M568 360H712" stroke="#FFB703" stroke-width="4" stroke-dasharray="12 10" opacity="1"/>
+<ellipse cx="640" cy="503.70310122203523" rx="36.04750634863617" ry="35.93892040889635" fill="#FFB703"/>
+<text x="640" y="596" font-size="26" font-weight="600">Calm 40 %</text>
+<text x="640" y="626" font-size="20" opacity="0">at rest</text>
+<ellipse cx="960" cy="549" rx="42" ry="6.5" fill="#2B2D42" opacity="0.38"/>
+<path d="M888 432H1032" stroke="#118AB2" stroke-width="4" stroke-dasharray="12 10" opacity="1"/>
+<ellipse cx="960" cy="504" rx="36" ry="36" fill="#118AB2"/>
+<text x="960" y="596" font-size="26" font-weight="600">Heavy 20 %</text>
+<text x="960" y="626" font-size="20" opacity="0.7">at rest</text>
+<text x="640" y="690" font-size="32" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">3.0 s</text>
+</g></svg>
+--- frame 240
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+<rect width="1280" height="720" fill="#FFF8EC"/>
+<g fill="#2B2D42" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<text x="640" y="70" font-size="40" font-weight="700">Same drop, different bounce</text>
+<rect x="140" y="540" width="1000" height="3"/>
+<ellipse cx="320" cy="549" rx="42" ry="6.5" fill="#2B2D42" opacity="0.38"/>
+<path d="M248 288H392" stroke="#EF476F" stroke-width="4" stroke-dasharray="12 10" opacity="1"/>
+<ellipse cx="320" cy="504" rx="36" ry="36" fill="#EF476F"/>
+<text x="320" y="596" font-size="26" font-weight="600">Lively 60 %</text>
+<text x="320" y="626" font-size="20" opacity="0.7">at rest</text>
+<ellipse cx="640" cy="549" rx="42" ry="6.5" fill="#2B2D42" opacity="0.38"/>
+<path d="M568 360H712" stroke="#FFB703" stroke-width="4" stroke-dasharray="12 10" opacity="1"/>
+<ellipse cx="640" cy="504" rx="36" ry="36" fill="#FFB703"/>
+<text x="640" y="596" font-size="26" font-weight="600">Calm 40 %</text>
+<text x="640" y="626" font-size="20" opacity="0.7">at rest</text>
+<ellipse cx="960" cy="549" rx="42" ry="6.5" fill="#2B2D42" opacity="0.38"/>
+<path d="M888 432H1032" stroke="#118AB2" stroke-width="4" stroke-dasharray="12 10" opacity="1"/>
+<ellipse cx="960" cy="504" rx="36" ry="36" fill="#118AB2"/>
+<text x="960" y="596" font-size="26" font-weight="600">Heavy 20 %</text>
+<text x="960" y="626" font-size="20" opacity="0.7">at rest</text>
+<text x="640" y="690" font-size="32" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">5.6 s</text>
+</g></svg>

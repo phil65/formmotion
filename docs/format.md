@@ -1,0 +1,124 @@
+# Drawings as data (trial, version 0)
+
+One file says what is to be seen and how it moves; a tool turns it into one animated SVG (CSS + SMIL, no script).
+Layout, look, arrowheads, text sizes, loop timing and the usual SVG traps are the tool's job.
+
+```bash
+formmotion file.draw.yaml -o out.svg   # or file.draw.ts; --check writes nothing
+```
+
+It prints `ok …` with the size, or errors that say what to write. Two kinds of file, same data:
+
+- `name.draw.yaml`: the data itself.
+- `name.draw.ts`: a program, `export default function draw(input, dice) { return { version: 0, … } }`. Use it when loops or
+  maths save writing (many similar shapes, positions from numbers). It runs in a sandbox: no imports, no clock, no
+  `Math.random` (`dice.between('name', 0, 1)`, `dice.pick('name', list)` instead). It can call
+  `measure(text, size, {bold, font: 'mono'})` for the width of a text in px (an estimate, rather too wide) and
+  `wrap(text, max, size)` for its lines.
+- A file that begins with `kind: name` holds only the data of one type of graphic, and the kind makes the drawing:
+  `formmotion guide` lists the kinds. Take one whenever it fits: it is far less to write.
+
+## Diagrams: nodes and edges, no coordinates
+
+```yaml
+version: 0
+title: Orders                       # optional heading, top left
+nodes:                              # id: label, or "label | second line", or {label, sub, color, shape: box|pill|circle}
+  shop: Shop
+  api: Orders API | v2
+  db: {label: Orders DB, color: green}
+edges:                              # one per line; lists on either side, chains allowed
+  - shop > api: POST /orders        # ": text" is a label
+  - api > pay, mail                 # api to both
+  - api -- db                       # ">" arrow, "--" line, "<>" both ways
+  - cache > api: {label: hit, dashed: true, color: yellow}
+groups:                             # dashed frame with its name around nodes
+  backend: api, pay, mail, db
+```
+
+- An id that only `edges` names is a node with the id as its label (ids may have spaces): `- Lint > Types > Tests` is a
+  whole diagram. `nodes` is only for those that need another label, a second line or a colour.
+- `size: [width, height]` is optional here: the diagram spreads out to fill it.
+- Placement follows the edges, left to right (`dir: down` for top to bottom). To place by hand, `ranks` lists the columns
+  (rows with `dir: down`) in order, each as `- a, b, c` (stacked in that order).
+- `theme: dark` (default, own dark card), `light`, or `auto` (no background, follows the page). `accent: purple` or a CSS colour.
+- Colour names: text, muted, line, panel, bg, accent, blue, green, red, yellow, purple, orange, pink, teal; `green/20` is 20 % opaque.
+  Any CSS colour works too (`"#ffb31f/50"` for a hex colour at 50 %).
+
+## Shapes: with coordinates
+
+For what is no box-and-arrow diagram. Needs `size: [width, height]` unless there are nodes. A `title` takes the top 64 px.
+
+```yaml
+shapes:
+  - {rect: [x, y, w, h], r: 8, fill: panel, stroke: line, id: card}
+  - {circle: [cx, cy, r], fill: accent}
+  - {ellipse: [cx, cy, rx, ry]}
+  - {line: [x1, y1, x2, y2], stroke: muted, width: 2, dash: true, cap: round}
+  - {path: "M0 0C…", stroke: accent}            # any SVG path data
+  - {poly: [[x, y], [x, y], [x, y]], fill: green}
+  - {text: Hello, at: [x, y], size: 14, weight: 600, anchor: middle, font: mono, fill: muted}   # y is the baseline
+  - {group: [ …shapes… ], at: [x, y], id: robot}   # moves and animates as one
+  - {svg: "<g>…</g>"}                           # raw SVG, when nothing else fits
+```
+
+Common keys: `id`, `fill`, `stroke`, `width` (1.5), `opacity`, `dash`, `cap`, `rotate` (degrees), `under: true` (behind the diagram),
+`origin` (the pivot for turning and scaling: `[x, y]` in the shape's own coordinates, or `bottom`, `top left`, …; default: its centre).
+Text defaults to the text colour, other shapes to muted, lines and paths to a thin line. Ids inside groups can be animated too.
+
+## Motion: all the time
+
+Each entry is one verb on ids. Ids may be a list (`a, b`), a pattern (`dot*`, only `*`) or edges (`a > b`).
+`dur` is seconds per round. `stagger: 0.2` puts each one 0.2 s behind the one before; the rounds are already under way at
+t = 0. Several verbs on one id combine. Defaults are in the comments.
+
+```yaml
+motion:
+  - {flow: "web, cli > hub > db"}          # dots along edges (also "--" ones) or a path / line id, spread out by
+                                           # themselves; dur: 1.6 per edge, dots: 1, r: 3.5, color, reverse
+  - {glow: hub}                            # soft pulsing halo behind it; dur: 3, color
+  - {pulse: hub}                           # grows and shrinks; scale: 1.06, dur: 2
+  - {blink: led}                           # opacity to 0.3 and back; to, dur: 2
+  - {flash: "dot*", stagger: 0.1}          # full opacity at once, then down to low: 0.25 within decay: dur / 2 seconds; dur: 1.2
+  - {spin: gear}                           # dur: 6, reverse: true
+  - {move: ball, by: [0, -40], yoyo: true} # there and back in dur: 4; without yoyo it sweeps at constant speed and restarts
+  - {dash: "a > b"}                        # marching dashes
+  - {anim: arm, prop: rotate, values: [0, 25, 0], times: [0, 0.3, 1], dur: 4}
+```
+
+`anim` is the escape hatch: any CSS property, `values` at `times` (fractions of `dur`, from 0 to 1; evenly spread without),
+constant speed unless `ease: ease-in-out`. Numbers for `rotate` are degrees, `[x, y]` for `translate` is pixels, `scale` is
+`1.2` or `"1 0.5"`. `once: true` plays one round and keeps the last value; `alternate: true` goes back and forth.
+
+## Steps: one after another
+
+A list of steps, played in order, then (unless `loop: false`) held for `end` seconds (1.5), faded out in 0.6 s and started
+again. What a `show`, `draw` or `grow` names is hidden until then; everything else is there from the start. Each step lasts
+`hold` seconds (default 1, longer if it needs it), then the next begins.
+
+For things that overlap or have fixed times, give a step `at: seconds` (from the start of the loop): it begins then, whatever
+came before, and steps after it follow on from it. `loop: 8` makes the whole loop 8 s long (fade-out included).
+
+```yaml
+steps:
+  - {show: Plan, mark: Plan, say: First a plan}       # say: caption below; stays until the next say ("" ends it)
+  - {draw: Plan > Code, show: Code, mark: Code, done: Plan}
+  - {flow: Plan > Code, hold: 2}                      # one dot runs over the edge during this step
+  - {grow: "bar*", from: left, stagger: 0.15}         # from: left | right | top | bottom | center
+  - {move: {job: [120, 0]}, set: {lamp: {fill: green}, note: {opacity: 0.3}}, dur: 0.8}
+  - {hide: job}
+```
+
+- In one step, `draw` (an edge, path or line draws itself in `dur`, 0.5 s; dashed ones fade in) comes first, then the
+  rest of that step.
+- `mark`: accent border on a node for this step. `done`: green border from the start of this step on. Nodes only; for
+  shapes use `set`.
+- An edge that no step names appears when its nodes are there.
+- `move` is counted from where the shape is drawn and stays; `set` tweens opacity, translate, scale, rotate, fill, stroke.
+  Both take `dur` (0.6); so does `grow` (which scales from one side, also groups). `ease: linear` on a step gives its
+  `draw`, `grow`, `move` and `set` constant speed (they ease out otherwise). At the end of a loop what moved or grew
+  fades out with the rest and starts the next round in place.
+- `stagger` works on `show`, `hide`, `draw`, `grow`: `{at: 0.6, show: "value*", stagger: 0.15}` shows each value 0.6 s
+  after the bar that a `{grow: "bar*", stagger: 0.15}` started.
+
+`motion` and `steps` can be used together. Without either, the drawing is static.

@@ -16,6 +16,8 @@ bun run fmt                   # single quotes, no semicolons, 120 columns
 bun run build                 # dist/ with types (bun build --dts) and the command dist/cli.js
 bun run kinds                 # src/kinds.ts again from kinds/ (a test fails when it is stale)
 bun src/cli.ts file.draw.yaml # one drawing: --check writes nothing, -o names the SVG
+bun src/cli.ts file.clip.js   # one clip: a page that plays it; then the two lines it prints (framesheet, the video)
+bun scripts/clips.ts          # the snapshots in fixtures/clips again
 ```
 
 ## Layout
@@ -30,9 +32,15 @@ bun src/cli.ts file.draw.yaml # one drawing: --check writes nothing, -o names th
 - `kinds/<name>.kind.ts` with its guide for writers `<name>.md`: the kinds of the package. They are programs for the
   sandbox, not modules: nothing imports them, the type check, lint and format leave them alone, and their test is their
   fixtures. `src/kinds.ts` carries them as texts (written by `bun run kinds`).
+- `src/clip/`: a clip is a program with `clip = {size, seconds, fps}` and `frame(t)`, which gives one SVG as text.
+  `program.ts` runs it in the sandbox (many frames in one run), `check.ts` looks at every frame, `page.ts` writes the
+  page that plays them. `scripts/clip.py` (Python through uv: framesheet's headless browser, ffmpeg) makes the video.
+- `src/host.ts`: what every program may call.
+- `docs/format.md`, `docs/clips.md`, `kinds/<name>.md`: the guides agents write from; `formmotion guide <name>` prints
+  them. They are the product as much as the code: keep each short (a kind's guide about 500 tokens) and true.
 - `src/cli.ts`: the command `formmotion`. The library itself reads no files.
-- `fixtures/`: what agents wrote in the trial (`drawings/`) and each kind's own test files (`<kind>/`), each with the
-  SVG (`.svg`) and the messages (`.txt`) it gives. `test/drawing.test.ts` compares them byte for byte: when a change is
+- `fixtures/`: what agents wrote in the trial (`drawings/`, `clips/`) and each kind's own test files (`<kind>/`), each
+  with the SVG (`.svg`) and the messages (`.txt`) it gives; of a clip three frames. `test/drawing.test.ts` compares them byte for byte: when a change is
   meant to alter the output, look at the new SVGs (framesheet) before the snapshots are written again.
 - `src/index.ts` is the public API, name by name.
 - `test/`: `bun test`.

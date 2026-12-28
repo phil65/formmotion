@@ -1,10 +1,10 @@
 /** From a file to the data of a drawing: YAML as it stands, a program by running it, a `kind:` file through its kind. */
 import { parse } from 'yaml'
 import { rollOf } from './dice.js'
+import { HOST } from './host.js'
 import { KINDS } from './kinds.js'
-import { measure, wrap, type TextOptions } from './measure.js'
 import { CodeError } from './sandbox/code.js'
-import { generatorOf, type HostFunctions } from './sandbox/generator.js'
+import { generatorOf } from './sandbox/generator.js'
 
 export interface Given {
   /** The file's name: its ending says what it is, and it is the seed of the dice. */
@@ -34,12 +34,6 @@ const LIMITS = { timeout: 5000, most: 2_000_000 }
 const isProgram = (name: string) => /\.(ts|js|mjs)$/.test(name)
 const isMap = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
-
-/** What every program may call beside its own functions. */
-const HOST: HostFunctions = {
-  measure: (text, size, options) => measure(String(text), Number(size), options as TextOptions | undefined),
-  wrap: (text, max, size, options) => wrap(String(text), Number(max), Number(size), options as TextOptions | undefined),
-}
 
 const run = (source: string, input: unknown, seed: string) =>
   generatorOf(source, { ...LIMITS, functions: HOST }).make(input, rollOf(seed))

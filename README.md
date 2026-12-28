@@ -3,7 +3,13 @@
 Graphics and clips as data, for agents: a small file becomes an animated (or static) SVG for a README or docs, or a clip
 drawn frame by frame.
 
-**State: nothing to use yet.** The plan, and the measurements it rests on, are in [PLAN.md](PLAN.md).
+**State: a trial, not published.** The plan, and the measurements it rests on, are in [PLAN.md](PLAN.md).
+
+```bash
+bun src/cli.ts guide                         # what can be written: format, clips, and the kinds
+bun src/cli.ts login.draw.yaml -o login.svg  # a drawing as data, or `kind: sequence` with a few lines
+bun src/cli.ts intro.clip.js                 # a clip: frame(t) gives one SVG; writes a page that plays it
+```
 
 The idea in short: writing SVG by hand costs an agent many tokens and several rounds, and a shorter syntax for the same
 decisions saves little. What saves is a **kind**: a program written once that takes a tiny data file (who talks to whom,

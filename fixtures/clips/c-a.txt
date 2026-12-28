@@ -1,0 +1,21 @@
+1280 x 720, 7 s at 30 fps, 211 frames
+--- frame 0
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-weight="700" text-anchor="middle">
+<rect width="1280" height="720" fill="#101418"/>
+
+
+</svg>
+--- frame 105
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-weight="700" text-anchor="middle">
+<rect width="1280" height="720" fill="#101418"/>
+<text x="640" y="398" font-size="110" fill="#F4F1EA"><tspan fill-opacity="1">More </tspan><tspan fill-opacity="0">building.</tspan></text><text x="640" y="398" font-size="110" fill="#F4F1EA"><tspan fill-opacity="0">More </tspan><tspan fill-opacity="1">building.</tspan></text>
+
+</svg>
+--- frame 210
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-weight="700" text-anchor="middle">
+<rect width="1280" height="720" fill="#FF6B35"/>
+
+
+<text transform="translate(640 302) scale(1)" y="61" font-size="170" fill="#101418" opacity="1">Tarn 2.0</text>
+<rect x="400" y="414" width="480" height="8" fill="#101418"/>
+<text x="640" y="484" font-size="36" font-weight="400" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#101418" opacity="1">Out today</text></svg>

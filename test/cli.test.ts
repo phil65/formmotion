@@ -79,6 +79,17 @@ describe('formmotion on the command line', () => {
     expect((await call(join(dir, 'a.draw.yaml'), '--check')).out).toContain('222 x 40')
   })
 
+  test('prints the guides for writers that come with it', async () => {
+    expect((await call('guide')).out).toContain('formmotion guide sequence')
+    expect((await call('guide', 'format')).out).toStartWith('# Drawings as data')
+    expect((await call('guide', 'clips')).out).toContain('export function frame(t)')
+    expect((await call('guide', 'sequence')).out).toContain('kind: sequence')
+    expect(await call('guide', 'nothing')).toMatchObject({
+      code: 1,
+      err: 'error: there is no guide "nothing"; there are: format, clips, sequence',
+    })
+  })
+
   test('without a file says how it is called and ends with 2', async () => {
     const { code, err } = await call()
     expect(code).toBe(2)

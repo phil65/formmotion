@@ -1,0 +1,43 @@
+/** A clip as one page that plays it: every frame is in it, so it shows exactly what the program gave. */
+import type { Clip } from './program.js'
+
+/** A frame that is the same as the one before is written once. */
+function unique(frames: readonly string[]): { texts: string[]; which: number[] } {
+  const texts: string[] = []
+  const which = frames.map((frame) => {
+    if (texts.at(-1) !== frame) texts.push(frame)
+    return texts.length - 1
+  })
+  return { texts, which }
+}
+
+const inScript = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c')
+
+/**
+ * The page plays once and stays at the end; a click plays it again. With `#manual` at the end of its address it stands
+ * still and `__draw(seconds)` shows a moment: that is how a renderer takes its pictures.
+ */
+export function pageOf(clip: Clip, frames: readonly string[], title = 'clip'): string {
+  const { texts, which } = unique(frames)
+  const [width, height] = clip.size
+  return `<!doctype html>
+<html><head><meta charset="utf-8"><title>${title.replaceAll('<', '&lt;')}</title>
+<meta name="formmotion-clip" content='${JSON.stringify(clip)}'>
+<style>html,body{margin:0;overflow:hidden;background:#000}svg{display:block}</style></head>
+<body><div id="stage" style="width:${width}px;height:${height}px"></div><script>
+const clip = ${inScript(clip)}
+const texts = ${inScript(texts)}
+const which = ${inScript(which)}
+const stage = document.getElementById('stage')
+let shown = -1
+globalThis.__draw = (t) => {
+  const frame = which[Math.min(which.length - 1, Math.max(0, Math.round(t * clip.fps)))]
+  if (frame !== shown) { stage.innerHTML = texts[frame]; shown = frame }
+}
+let start = performance.now()
+const tick = () => { __draw((performance.now() - start) / 1000); requestAnimationFrame(tick) }
+stage.onclick = () => { start = performance.now() }
+if (location.hash.includes('manual')) __draw(0); else tick()
+</script></body></html>
+`
+}

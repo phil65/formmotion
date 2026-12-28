@@ -107,6 +107,12 @@ Done differently than written above (2026-12-28, while building):
   checks alone gave 29 errors in `sequence`). The package carries them as texts in `src/kinds.ts`, written by a script.
   The command also finds kinds of a project in `kinds/` beside the drawing.
 - Step 6: `measure(text, size, {bold, font})` and `wrap(text, max, size)` are the sequence kind's own, moved to the host.
+- Step 7: a clip is `export const clip` and `export function frame(t)` (as agents wrote it in the trial, no default
+  export), in a file `name.clip.js`. Frames run 30 to a run of the sandbox: 0.7 to 5.6 ms a frame instead of 11 to 22.
+  The sandbox cuts `Math.sin` and its like to 12 digits, so frames differ from a plain run in the last digits (up to
+  2e-7 in one clip), nothing to be seen. The command writes one page with every frame in it; `scripts/clip.py` makes
+  the video from that page, so the browser never runs the program itself.
+- Step 8 has `formmotion guide [name]` too: the guides come with the package.
 
 Left out on purpose: a general SVG shorthand, a helper kit for frame functions, recoding in YAML or JSON, anything that
 needs Remotion.

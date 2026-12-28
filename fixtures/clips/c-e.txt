@@ -1,0 +1,82 @@
+1280 x 720, 11 s at 30 fps, 331 frames
+--- frame 0
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" fill="#fff" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" style="font-variant-numeric:tabular-nums">
+<rect width="1280" height="720" fill="#0F1B2D"/>
+<text x="80" y="78" font-size="38" font-weight="700" opacity="0">Weekly downloads, in thousands</text>
+<text x="1200" y="678" font-size="124" font-weight="800" text-anchor="end" fill="#64748B" opacity="0">2019</text>
+<g transform="translate(206 118.00)" opacity="1" font-size="30" font-weight="600" stroke="#0F1B2D" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
+<text x="-20" y="40" text-anchor="end" opacity="0">Kiln</text>
+<rect width="0.00" height="58" rx="0.00" fill="#F94144"/>
+<text x="16.00" y="40" opacity="0">0</text></g>
+<g transform="translate(206 202.00)" opacity="1" font-size="30" font-weight="600" stroke="#0F1B2D" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
+<text x="-20" y="40" text-anchor="end" opacity="0">Moss</text>
+<rect width="0.00" height="58" rx="0.00" fill="#90BE6D"/>
+<text x="16.00" y="40" opacity="0">0</text></g>
+<g transform="translate(206 286.00)" opacity="1" font-size="30" font-weight="600" stroke="#0F1B2D" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
+<text x="-20" y="40" text-anchor="end" opacity="0">Harbor</text>
+<rect width="0.00" height="58" rx="0.00" fill="#4CC9F0"/>
+<text x="16.00" y="40" opacity="0">0</text></g>
+<g transform="translate(206 370.00)" opacity="1" font-size="30" font-weight="600" stroke="#0F1B2D" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
+<text x="-20" y="40" text-anchor="end" opacity="0">Quill</text>
+<rect width="0.00" height="58" rx="0.00" fill="#F9C74F"/>
+<text x="16.00" y="40" opacity="0">0</text></g>
+<g transform="translate(206 454.00)" opacity="1" font-size="30" font-weight="600" stroke="#0F1B2D" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
+<text x="-20" y="40" text-anchor="end" opacity="0">Ember</text>
+<rect width="0.00" height="58" rx="0.00" fill="#F3722C"/>
+<text x="16.00" y="40" opacity="0">0</text></g>
+<text x="1200" y="578" font-size="38" font-weight="700" text-anchor="end" fill="#4CC9F0" opacity="0">Harbor: 6x in five years</text>
+</svg>
+--- frame 165
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" fill="#fff" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" style="font-variant-numeric:tabular-nums">
+<rect width="1280" height="720" fill="#0F1B2D"/>
+<text x="80" y="78" font-size="38" font-weight="700" opacity="1">Weekly downloads, in thousands</text>
+<text x="1200" y="678" font-size="124" font-weight="800" text-anchor="end" fill="#64748B" opacity="1">2021</text>
+<g transform="translate(206 202.00)" opacity="1" font-size="30" font-weight="600" stroke="#0F1B2D" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
+<text x="-20" y="40" text-anchor="end" opacity="1">Kiln</text>
+<rect width="652.25" height="58" rx="6.00" fill="#F94144"/>
+<text x="668.25" y="40" opacity="1">59</text></g>
+<g transform="translate(206 118.00)" opacity="1" font-size="30" font-weight="600" stroke="#0F1B2D" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
+<text x="-20" y="40" text-anchor="end" opacity="1">Moss</text>
+<rect width="860.00" height="58" rx="6.00" fill="#90BE6D"/>
+<text x="876.00" y="40" opacity="1">78</text></g>
+<g transform="translate(206 370.00)" opacity="1" font-size="30" font-weight="600" stroke="#0F1B2D" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
+<text x="-20" y="40" text-anchor="end" opacity="1">Harbor</text>
+<rect width="465.89" height="58" rx="6.00" fill="#4CC9F0"/>
+<text x="481.89" y="40" opacity="1">42</text></g>
+<g transform="translate(206 286.00)" opacity="1" font-size="30" font-weight="600" stroke="#0F1B2D" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
+<text x="-20" y="40" text-anchor="end" opacity="1">Quill</text>
+<rect width="539.74" height="58" rx="6.00" fill="#F9C74F"/>
+<text x="555.74" y="40" opacity="1">49</text></g>
+<g transform="translate(206 454.00)" opacity="1" font-size="30" font-weight="600" stroke="#0F1B2D" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
+<text x="-20" y="40" text-anchor="end" opacity="1">Ember</text>
+<rect width="298.17" height="58" rx="6.00" fill="#F3722C"/>
+<text x="314.17" y="40" opacity="1">27</text></g>
+<text x="1200" y="578" font-size="38" font-weight="700" text-anchor="end" fill="#4CC9F0" opacity="0">Harbor: 6x in five years</text>
+</svg>
+--- frame 330
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" fill="#fff" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" style="font-variant-numeric:tabular-nums">
+<rect width="1280" height="720" fill="#0F1B2D"/>
+<text x="80" y="78" font-size="38" font-weight="700" opacity="1">Weekly downloads, in thousands</text>
+<text x="1200" y="678" font-size="124" font-weight="800" text-anchor="end" fill="#64748B" opacity="1">2024</text>
+<g transform="translate(206 370.00)" opacity="0.35" font-size="30" font-weight="600" stroke="#0F1B2D" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
+<text x="-20" y="40" text-anchor="end" opacity="1">Kiln</text>
+<rect width="423.38" height="58" rx="6.00" fill="#F94144"/>
+<text x="439.38" y="40" opacity="1">64</text></g>
+<g transform="translate(206 202.00)" opacity="0.35" font-size="30" font-weight="600" stroke="#0F1B2D" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
+<text x="-20" y="40" text-anchor="end" opacity="1">Moss</text>
+<rect width="688.00" height="58" rx="6.00" fill="#90BE6D"/>
+<text x="704.00" y="40" opacity="1">104</text></g>
+<g transform="translate(206 118.00)" opacity="1" font-size="30" font-weight="600" stroke="#0F1B2D" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
+<text x="-20" y="40" text-anchor="end" opacity="1">Harbor</text>
+<rect width="860.00" height="58" rx="6.00" fill="#4CC9F0"/>
+<text x="876.00" y="40" opacity="1">130</text></g>
+<g transform="translate(206 454.00)" opacity="0.35" font-size="30" font-weight="600" stroke="#0F1B2D" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
+<text x="-20" y="40" text-anchor="end" opacity="1">Quill</text>
+<rect width="330.77" height="58" rx="6.00" fill="#F9C74F"/>
+<text x="346.77" y="40" opacity="1">50</text></g>
+<g transform="translate(206 286.00)" opacity="0.35" font-size="30" font-weight="600" stroke="#0F1B2D" stroke-width="6" stroke-linejoin="round" paint-order="stroke">
+<text x="-20" y="40" text-anchor="end" opacity="1">Ember</text>
+<rect width="595.38" height="58" rx="6.00" fill="#F3722C"/>
+<text x="611.38" y="40" opacity="1">90</text></g>
+<text x="1200" y="564" font-size="38" font-weight="700" text-anchor="end" fill="#4CC9F0" opacity="1">Harbor: 6x in five years</text>
+</svg>

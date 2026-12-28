@@ -23,6 +23,9 @@
   "files": [
     "dist",
     "kinds",
+    "docs/format.md",
+    "docs/clips.md",
+    "scripts/clip.py",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"

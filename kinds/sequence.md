@@ -17,7 +17,7 @@ animate: true
 ```
 
 ```bash
-bun /home/phil65/dev/oss/experiments/compact-drawings/tool/draw.ts login.draw.yaml -o login.svg
+formmotion login.draw.yaml -o login.svg
 ```
 
 - **Participants** stand in the order listed. Without the list, the names in `messages` are the labels (spaces are fine),

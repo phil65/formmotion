@@ -1,0 +1,76 @@
+1280 x 720, 11 s at 30 fps, 331 frames
+--- frame 0
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<rect width="1280" height="720" fill="#F5F7FB"/>
+<path d="M404 340H862" stroke="#1E2A44" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 16" opacity="0"/>
+<g transform="translate(-140 340)"><text y="-216" text-anchor="middle" font-size="26" font-weight="600" fill="#1E2A44">Your phone</text>
+<rect x="-100" y="-190" width="200" height="380" rx="30" fill="#fff" stroke="#1E2A44" stroke-width="4"/>
+<clipPath id="screen"><rect x="-88" y="-178" width="176" height="356" rx="20"/></clipPath>
+<g clip-path="url(#screen)"><rect x="-88" y="-178" width="176" height="356" fill="#E8EDF9"/>
+<g fill="none" stroke="#3b6ef5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -8) scale(1)">
+<path d=""/><path d=""/><path d=""/><path d=""/><path d=""/></g>
+<circle r="0" fill="#1FA971"/>
+<g opacity="0" transform="translate(0 14)" fill="#fff" font-size="30" font-weight="700" text-anchor="middle">
+<g transform="translate(-6 -62) scale(1.8)"><g fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="-9" r="8"/><path d="M-1 0H18V7M10 0V6"/></g></g><text y="14">Welcome</text><text y="50">back</text></g></g>
+<rect x="-26" y="-168" width="52" height="10" rx="5" fill="#1E2A44"/></g><g transform="translate(1420 340)"><text y="-216" text-anchor="middle" font-size="26" font-weight="600" fill="#1E2A44">Website</text>
+<g transform="translate(0 -131)"><rect x="-120" y="-59" width="240" height="118" rx="18" fill="#fff" stroke="#1E2A44" stroke-width="4"/>
+<path d="M-50 -14H86M-50 14H86" stroke="#D5DCEA" stroke-width="8" stroke-linecap="round"/>
+<circle cx="-86" r="10" fill="#1FA971" opacity="0"/><circle cx="-86" r="10" fill="#b9c2d4"/></g><g transform="translate(0 0)"><rect x="-120" y="-59" width="240" height="118" rx="18" fill="#fff" stroke="#1E2A44" stroke-width="4"/>
+<path d="M-50 -14H86M-50 14H86" stroke="#D5DCEA" stroke-width="8" stroke-linecap="round"/>
+<circle cx="-86" r="10" fill="#1FA971" opacity="0"/><circle cx="-86" r="10" fill="#b9c2d4"/></g><g transform="translate(0 131)"><rect x="-120" y="-59" width="240" height="118" rx="18" fill="#fff" stroke="#1E2A44" stroke-width="4"/>
+<path d="M-50 -14H86M-50 14H86" stroke="#D5DCEA" stroke-width="8" stroke-linecap="round"/>
+<circle cx="-86" r="10" fill="#1FA971" opacity="0"/><circle cx="-86" r="10" fill="#b9c2d4"/></g>
+<g transform="scale(-2.220446049250313e-16)"><circle r="62" fill="#1FA971" stroke="#F5F7FB" stroke-width="6"/>
+<g fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d=""/></g></g></g><text x="640" y="650" text-anchor="middle" font-size="34" font-weight="500" fill="#1E2A44" opacity="0.5">Signing in without a password</text>
+
+</svg>
+--- frame 165
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<rect width="1280" height="720" fill="#F5F7FB"/>
+<path d="M404 340H862" stroke="#1E2A44" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 16" opacity="0.25"/>
+<g transform="translate(280 340)"><text y="-216" text-anchor="middle" font-size="26" font-weight="600" fill="#1E2A44">Your phone</text>
+<rect x="-100" y="-190" width="200" height="380" rx="30" fill="#fff" stroke="#1E2A44" stroke-width="4"/>
+<clipPath id="screen"><rect x="-88" y="-178" width="176" height="356" rx="20"/></clipPath>
+<g clip-path="url(#screen)"><rect x="-88" y="-178" width="176" height="356" fill="#E8EDF9"/>
+<g fill="none" stroke="#1fa971" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -8) scale(1)">
+<path d="M-59.477333333333334,14L-59.56 12.83L-59.64 11.67L-59.71 10.50L-59.77 9.33L-59.82 8.17L-59.87 7.00L-59.91 5.83L-59.94 4.67L-59.97 3.50L-59.99 2.33L-60.00 1.17L-60.00 0.00L-60.00 0.00L-57.96 -17.08L-51.96 -33.00L-42.43 -46.67L-30.00 -57.16L-15.53 -63.75L0.00 -66.00L15.53 -63.75L30.00 -57.16L42.43 -46.67L51.96 -33.00L57.96 -17.08L60.00 0.00L60.00 0.00L59.99 2.17L59.95 4.33L59.89 6.50L59.80 8.67L59.69 10.83L59.55 13.00L59.39 15.17L59.20 17.33L58.99 19.50L58.75 21.67L58.49 23.83L58.20 26.00"/><path d="M-42.1872,48L-42.96 44.00L-43.66 40.00L-44.29 36.00L-44.86 32.00L-45.36 28.00L-45.80 24.00L-46.16 20.00L-46.47 16.00L-46.70 12.00L-46.87 8.00L-46.97 4.00L-47.00 0.00L-47.00 0.00L-45.40 -13.38L-40.70 -25.85L-33.23 -36.56L-23.50 -44.77L-12.16 -49.94L0.00 -51.70L12.16 -49.94L23.50 -44.77L33.23 -36.56L40.70 -25.85L45.40 -13.38L47.00 0.00L47.00 0.00L46.98 3.33L46.91 6.67L46.79 10.00L46.63 13.33L46.42 16.67L46.16 20.00L45.86 23.33L45.51 26.67L45.12 30.00L44.68 33.33L44.19 36.67L43.66 40.00"/><path d="M-27.4176,66L-28.47 60.50L-29.43 55.00L-30.30 49.50L-31.07 44.00L-31.76 38.50L-32.35 33.00L-32.86 27.50L-33.27 22.00L-33.59 16.50L-33.82 11.00L-33.95 5.50L-34.00 0.00L-34.00 0.00L-32.84 -9.68L-29.44 -18.70L-24.04 -26.45L-17.00 -32.39L-8.80 -36.13L0.00 -37.40L8.80 -36.13L17.00 -32.39L24.04 -26.45L29.44 -18.70L32.84 -9.68L34.00 0.00L34.00 0.00L33.96 4.83L33.86 9.67L33.68 14.50L33.44 19.33L33.12 24.17L32.73 29.00L32.27 33.83L31.74 38.67L31.14 43.50L30.47 48.33L29.73 53.17L28.92 58.00"/><path d="M-15.3216,78L-16.23 71.50L-17.06 65.00L-17.81 58.50L-18.48 52.00L-19.07 45.50L-19.58 39.00L-20.01 32.50L-20.37 26.00L-20.65 19.50L-20.84 13.00L-20.96 6.50L-21.00 0.00L-21.00 0.00L-20.28 -5.98L-18.19 -11.55L-14.85 -16.33L-10.50 -20.01L-5.44 -22.31L0.00 -23.10L5.44 -22.31L10.50 -20.01L14.85 -16.33L18.19 -11.55L20.28 -5.98L21.00 0.00L21.00 0.00L20.97 6.00L20.87 12.00L20.70 18.00L20.46 24.00L20.16 30.00L19.79 36.00L19.35 42.00L18.85 48.00L18.28 54.00L17.64 60.00L16.93 66.00L16.16 72.00"/><path d="M-7.311644444444444,44L-7.42 40.33L-7.52 36.67L-7.61 33.00L-7.69 29.33L-7.77 25.67L-7.83 22.00L-7.88 18.33L-7.92 14.67L-7.96 11.00L-7.98 7.33L-8.00 3.67L-8.00 0.00L-8.00 0.00L-7.73 -2.28L-6.93 -4.40L-5.66 -6.22L-4.00 -7.62L-2.07 -8.50L0.00 -8.80L2.07 -8.50L4.00 -7.62L5.66 -6.22L6.93 -4.40L7.73 -2.28L8.00 0.00L8.00 0.00L7.98 6.83L7.93 13.67L7.85 20.50L7.73 27.33L7.58 34.17L7.40 41.00L7.19 47.83L6.94 54.67L6.66 61.50L6.34 68.33L5.99 75.17L5.61 82.00"/></g>
+<circle r="0" fill="#1FA971"/>
+<g opacity="0" transform="translate(0 14)" fill="#fff" font-size="30" font-weight="700" text-anchor="middle">
+<g transform="translate(-6 -62) scale(1.8)"><g fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="-9" r="8"/><path d="M-1 0H18V7M10 0V6"/></g></g><text y="14">Welcome</text><text y="50">back</text></g></g>
+<rect x="-26" y="-168" width="52" height="10" rx="5" fill="#1E2A44"/></g><g transform="translate(1000 340)"><text y="-216" text-anchor="middle" font-size="26" font-weight="600" fill="#1E2A44">Website</text>
+<g transform="translate(0 -131)"><rect x="-120" y="-59" width="240" height="118" rx="18" fill="#fff" stroke="#1E2A44" stroke-width="4"/>
+<path d="M-50 -14H86M-50 14H86" stroke="#D5DCEA" stroke-width="8" stroke-linecap="round"/>
+<circle cx="-86" r="10" fill="#1FA971" opacity="0"/><circle cx="-86" r="10" fill="#b9c2d4"/></g><g transform="translate(0 0)"><rect x="-120" y="-59" width="240" height="118" rx="18" fill="#fff" stroke="#1E2A44" stroke-width="4"/>
+<path d="M-50 -14H86M-50 14H86" stroke="#D5DCEA" stroke-width="8" stroke-linecap="round"/>
+<circle cx="-86" r="10" fill="#1FA971" opacity="0"/><circle cx="-86" r="10" fill="#b9c2d4"/></g><g transform="translate(0 131)"><rect x="-120" y="-59" width="240" height="118" rx="18" fill="#fff" stroke="#1E2A44" stroke-width="4"/>
+<path d="M-50 -14H86M-50 14H86" stroke="#D5DCEA" stroke-width="8" stroke-linecap="round"/>
+<circle cx="-86" r="10" fill="#1FA971" opacity="0"/><circle cx="-86" r="10" fill="#b9c2d4"/></g>
+<g transform="scale(-2.220446049250313e-16)"><circle r="62" fill="#1FA971" stroke="#F5F7FB" stroke-width="6"/>
+<g fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d=""/></g></g></g><text x="640" y="650" text-anchor="middle" font-size="34" font-weight="500" fill="#1E2A44" opacity="0.5">2. You unlock your phone</text><text x="640" y="650" text-anchor="middle" font-size="34" font-weight="500" fill="#1E2A44" opacity="0.5">3. The phone signs the challenge</text>
+
+</svg>
+--- frame 330
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<rect width="1280" height="720" fill="#F5F7FB"/>
+<path d="M404 340H862" stroke="#1E2A44" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 16" opacity="0.25"/>
+<g transform="translate(280 340)"><text y="-216" text-anchor="middle" font-size="26" font-weight="600" fill="#1E2A44">Your phone</text>
+<rect x="-100" y="-190" width="200" height="380" rx="30" fill="#fff" stroke="#1E2A44" stroke-width="4"/>
+<clipPath id="screen"><rect x="-88" y="-178" width="176" height="356" rx="20"/></clipPath>
+<g clip-path="url(#screen)"><rect x="-88" y="-178" width="176" height="356" fill="#E8EDF9"/>
+<g fill="none" stroke="#1fa971" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -8) scale(1)">
+<path d="M-59.477333333333334,14L-59.56 12.83L-59.64 11.67L-59.71 10.50L-59.77 9.33L-59.82 8.17L-59.87 7.00L-59.91 5.83L-59.94 4.67L-59.97 3.50L-59.99 2.33L-60.00 1.17L-60.00 0.00L-60.00 0.00L-57.96 -17.08L-51.96 -33.00L-42.43 -46.67L-30.00 -57.16L-15.53 -63.75L0.00 -66.00L15.53 -63.75L30.00 -57.16L42.43 -46.67L51.96 -33.00L57.96 -17.08L60.00 0.00L60.00 0.00L59.99 2.17L59.95 4.33L59.89 6.50L59.80 8.67L59.69 10.83L59.55 13.00L59.39 15.17L59.20 17.33L58.99 19.50L58.75 21.67L58.49 23.83L58.20 26.00"/><path d="M-42.1872,48L-42.96 44.00L-43.66 40.00L-44.29 36.00L-44.86 32.00L-45.36 28.00L-45.80 24.00L-46.16 20.00L-46.47 16.00L-46.70 12.00L-46.87 8.00L-46.97 4.00L-47.00 0.00L-47.00 0.00L-45.40 -13.38L-40.70 -25.85L-33.23 -36.56L-23.50 -44.77L-12.16 -49.94L0.00 -51.70L12.16 -49.94L23.50 -44.77L33.23 -36.56L40.70 -25.85L45.40 -13.38L47.00 0.00L47.00 0.00L46.98 3.33L46.91 6.67L46.79 10.00L46.63 13.33L46.42 16.67L46.16 20.00L45.86 23.33L45.51 26.67L45.12 30.00L44.68 33.33L44.19 36.67L43.66 40.00"/><path d="M-27.4176,66L-28.47 60.50L-29.43 55.00L-30.30 49.50L-31.07 44.00L-31.76 38.50L-32.35 33.00L-32.86 27.50L-33.27 22.00L-33.59 16.50L-33.82 11.00L-33.95 5.50L-34.00 0.00L-34.00 0.00L-32.84 -9.68L-29.44 -18.70L-24.04 -26.45L-17.00 -32.39L-8.80 -36.13L0.00 -37.40L8.80 -36.13L17.00 -32.39L24.04 -26.45L29.44 -18.70L32.84 -9.68L34.00 0.00L34.00 0.00L33.96 4.83L33.86 9.67L33.68 14.50L33.44 19.33L33.12 24.17L32.73 29.00L32.27 33.83L31.74 38.67L31.14 43.50L30.47 48.33L29.73 53.17L28.92 58.00"/><path d="M-15.3216,78L-16.23 71.50L-17.06 65.00L-17.81 58.50L-18.48 52.00L-19.07 45.50L-19.58 39.00L-20.01 32.50L-20.37 26.00L-20.65 19.50L-20.84 13.00L-20.96 6.50L-21.00 0.00L-21.00 0.00L-20.28 -5.98L-18.19 -11.55L-14.85 -16.33L-10.50 -20.01L-5.44 -22.31L0.00 -23.10L5.44 -22.31L10.50 -20.01L14.85 -16.33L18.19 -11.55L20.28 -5.98L21.00 0.00L21.00 0.00L20.97 6.00L20.87 12.00L20.70 18.00L20.46 24.00L20.16 30.00L19.79 36.00L19.35 42.00L18.85 48.00L18.28 54.00L17.64 60.00L16.93 66.00L16.16 72.00"/><path d="M-7.311644444444444,44L-7.42 40.33L-7.52 36.67L-7.61 33.00L-7.69 29.33L-7.77 25.67L-7.83 22.00L-7.88 18.33L-7.92 14.67L-7.96 11.00L-7.98 7.33L-8.00 3.67L-8.00 0.00L-8.00 0.00L-7.73 -2.28L-6.93 -4.40L-5.66 -6.22L-4.00 -7.62L-2.07 -8.50L0.00 -8.80L2.07 -8.50L4.00 -7.62L5.66 -6.22L6.93 -4.40L7.73 -2.28L8.00 0.00L8.00 0.00L7.98 6.83L7.93 13.67L7.85 20.50L7.73 27.33L7.58 34.17L7.40 41.00L7.19 47.83L6.94 54.67L6.66 61.50L6.34 68.33L5.99 75.17L5.61 82.00"/></g>
+<circle r="200" fill="#1FA971"/>
+<g opacity="1" transform="translate(0 0)" fill="#fff" font-size="30" font-weight="700" text-anchor="middle">
+<g transform="translate(-6 -62) scale(1.8)"><g fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="-9" r="8"/><path d="M-1 0H18V7M10 0V6"/></g></g><text y="14">Welcome</text><text y="50">back</text></g></g>
+<rect x="-26" y="-168" width="52" height="10" rx="5" fill="#1E2A44"/></g><g transform="translate(1000 340)"><text y="-216" text-anchor="middle" font-size="26" font-weight="600" fill="#1E2A44">Website</text>
+<g transform="translate(0 -131)"><rect x="-120" y="-59" width="240" height="118" rx="18" fill="#fff" stroke="#1E2A44" stroke-width="4"/>
+<path d="M-50 -14H86M-50 14H86" stroke="#D5DCEA" stroke-width="8" stroke-linecap="round"/>
+<circle cx="-86" r="24" fill="#1FA971" opacity="0"/><circle cx="-86" r="10" fill="#1fa971"/></g><g transform="translate(0 0)"><rect x="-120" y="-59" width="240" height="118" rx="18" fill="#fff" stroke="#1E2A44" stroke-width="4"/>
+<path d="M-50 -14H86M-50 14H86" stroke="#D5DCEA" stroke-width="8" stroke-linecap="round"/>
+<circle cx="-86" r="24" fill="#1FA971" opacity="0"/><circle cx="-86" r="10" fill="#1fa971"/></g><g transform="translate(0 131)"><rect x="-120" y="-59" width="240" height="118" rx="18" fill="#fff" stroke="#1E2A44" stroke-width="4"/>
+<path d="M-50 -14H86M-50 14H86" stroke="#D5DCEA" stroke-width="8" stroke-linecap="round"/>
+<circle cx="-86" r="24" fill="#1FA971" opacity="0"/><circle cx="-86" r="10" fill="#1fa971"/></g>
+<g transform="scale(1)"><circle r="62" fill="#1FA971" stroke="#F5F7FB" stroke-width="6"/>
+<g fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M-27,2L-8.00 21.00L28.00 -18.00"/></g></g></g><text x="640" y="650" text-anchor="middle" font-size="34" font-weight="500" fill="#1E2A44" opacity="1">The key never leaves your phone</text>
+
+</svg>
