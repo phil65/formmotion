@@ -128,15 +128,16 @@ export function writeSvg(
     )
   }
   // before the CSS and the defs are written: both hold what the looks need
-  const card = theme.auto ? [] : [cardSvg(canvas, paint, d.background)]
+  const card = theme.auto ? [] : [cardSvg(canvas, paint, theme.card)]
   for (const n of nodes.values()) {
     const soft = softOf({ shadow: n.shadow }, `nodes.${n.id}`, () => {})
     if (soft) looks.soften(`${n.el}r`, soft, n)
   }
+  const css = cssOf(parts, sheet, shapes.origins, theme)
   const defs = sheet.gradients.size || sheet.reveals.masks.length || looks.written().length
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(d.title ?? 'drawing')}">`,
-    `<style>${cssOf(parts, sheet, shapes.origins, theme)}${looks.rules.join('')}</style>`,
+    `<style>${css}${looks.rules.join('')}</style>`,
     ...(defs ? [defsSvg(sheet, looks)] : []),
     ...card,
     ...(title ? [`<text class="t" x="${PAD}" y="${PAD + 20}">${esc(d.title)}</text>`] : []),

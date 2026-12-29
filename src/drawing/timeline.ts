@@ -56,6 +56,8 @@ export interface Say {
   text: string
   from: number
   until: number
+  /** Nothing is said after it: it stays to the end of the round. */
+  last?: boolean
 }
 
 /** The maps are by element; their order is the order of the animations. */

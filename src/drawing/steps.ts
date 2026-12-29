@@ -109,10 +109,14 @@ function readFlow({ step, where, main, end }: Step, { flows }: Timeline, stage: 
 }
 
 /** What somebody wrote for a property, as CSS. */
-function settingValue(prop: string, value: unknown, where: string, { err, num, paint }: Stage): string {
+function settingValue(prop: string, value: unknown, where: string, turn: number | undefined, stage: Stage): string {
+  const { err, num, paint } = stage
   if (prop === 'fill' || prop === 'stroke') return paint(value)
   if (prop === 'translate') {
-    if (Array.isArray(value) && value.length === 2) return `${short(Number(value[0]))}px ${short(Number(value[1]))}px`
+    if (Array.isArray(value) && value.length === 2) {
+      const [dx, dy] = inFrame([Number(value[0]), Number(value[1])], turn)
+      return `${short(dx)}px ${short(dy)}px`
+    }
     err(`${where}: translate is [dx, dy], counted from where the shape is drawn`)
     return '0px 0px'
   }
@@ -135,7 +139,7 @@ const changer =
     const el = isPaint && x.strokeEl ? x.strokeEl : isMove(prop) ? movable(x) : x.el
     const key = settingKey(el, prop)
     const setting = settings.get(key) ?? { el, of: x.el, prop, initial, changes: [] }
-    setting.changes.push({ at, value: settingValue(prop, value, where, stage), ramp, ease })
+    setting.changes.push({ at, value: settingValue(prop, value, where, x.turn, stage), ramp, ease })
     if (isMove(prop)) moved.add(x.el)
     settings.set(key, setting)
   }
@@ -175,16 +179,24 @@ function wayOf(way: unknown, where: string, stage: Stage): Point[] {
     const d = pathEl && lineOf(pathEl)?.d
     if (!d) err(`${where}: a shape goes along edges ("a > b") or along a path or line with an id`)
     const points = d ? pointsAlong(d, 4) : []
+    // a path that is closed goes back to where it began
+    if (d && /z\s*$/i.test(d) && points.length) points.push(points[0]!)
     return reverse ? points.reverse() : points
   }
-  const text = Array.isArray(way) ? '' : String(way)
-  if (isSpec(text))
-    return parseSpec(text, where, stage).flatMap((hops) => {
-      // one edge per link of the chain: a shape can't go two ways at once
-      const found = hops[0] && find.edge(hops[0], where)
-      return found ? along(wireEl(found.edge), found.reverse) : []
-    })
-  return find.pick(way, where).flatMap((x) => along(x.pathEl))
+  const told = stage.errors.length
+  const names = Array.isArray(way) ? way.map(String) : [String(way ?? '')]
+  const points = names.flatMap((name) =>
+    isSpec(name)
+      ? parseSpec(name, where, stage).flatMap((hops) => {
+          // one edge per link of the chain: a shape can't go two ways at once
+          const found = hops[0] && find.edge(hops[0], where)
+          return found ? along(wireEl(found.edge), found.reverse) : []
+        })
+      : find.pick(name, where).flatMap((x) => along(x.pathEl)),
+  )
+  if (points.length < 2 && stage.errors.length === told)
+    err(`${where}: there is no way to go along; write the id of a line or path, or edges like "a > b"`)
+  return points
 }
 
 /** The point at a part of a way, counted by its length. */
@@ -199,12 +211,20 @@ function pointAt(points: Point[], lengths: number[], part: number): Point {
   return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]
 }
 
-/** Whether all points lie on the line from the first to the last, in that direction. */
-function isStraight(points: Point[]): boolean {
+/** Whether the way is the straight line from its first point to its last: as long as that, and no point off it. */
+function isStraight(points: Point[], length: number): boolean {
   const [a, b] = [points[0]!, points.at(-1)!]
   const long = Math.hypot(b[0] - a[0], b[1] - a[1])
-  if (long < 1e-6) return points.every((p) => Math.hypot(p[0] - a[0], p[1] - a[1]) < 0.5)
+  if (length - long > 0.5) return false
+  if (long < 1e-6) return true
   return points.every((p) => Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / long < 0.5)
+}
+
+/** A way in the drawing, as the element of something turned sees it: its own frame is turned with it. */
+function inFrame([dx, dy]: Point, turn = 0): Point {
+  if (!turn) return [dx, dy]
+  const a = (-turn * Math.PI) / 180
+  return [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)]
 }
 
 /**
@@ -243,9 +263,13 @@ function readAlong({ step, where, main, ease }: Step, timeline: Timeline, stage:
         initial: SETTABLE.translate!,
         changes: [],
       }
-      const there = ([px, py]: Point) => `${short(px - cx)}px ${short(py - cy)}px`
+      const there = ([px, py]: Point) => {
+        const [dx, dy] = inFrame([px - cx, py - cy], x.turn)
+        return `${short(dx)}px ${short(dy)}px`
+      }
       setting.changes.push({ at: main, value: there(points[0]!), ramp: 0 })
-      if (isStraight(points)) setting.changes.push({ at: main, value: there(points.at(-1)!), ramp: dur, ease })
+      if (isStraight(points, lengths.at(-1)!))
+        setting.changes.push({ at: main, value: there(points.at(-1)!), ramp: dur, ease })
       else {
         const count = Math.min(24, Math.max(6, Math.ceil(lengths.at(-1)! / 14)))
         const pace = (u: number) => (ease === 'linear' ? u : u * u * (3 - 2 * u))

@@ -90,6 +90,7 @@ function targetOf(s: Obj, kind: ShapeKind, el: string, drawn: Drawn, tfEl: strin
     period: dashPeriod(s.dash),
     opacity: s.opacity === undefined ? undefined : String(s.opacity),
     base: { fill: paint(fill), stroke: paint(s.stroke ?? (isLine ? 'line' : 'none')) },
+    ...(drawn.outer !== undefined && s.rotate !== undefined && { turn: Number(s.rotate) || 0 }),
   }
 }
 
@@ -154,7 +155,14 @@ function drawShape(
   }
   const inner = (shape: unknown, at: string) => drawShape(shape, at, targets, shapes, within, ctx)
   const place = { ...ctx, where, el, idAttr: el ? ` id="${el}"` : '', inner }
+  const inside = targets.size
   const drawn = KINDS[kind](s, place)
+  // what is inside a group that stands somewhere else stands there too: motion and steps count in the drawing
+  if (kind === 'group' && Array.isArray(s.at)) {
+    const [dx, dy] = [Number(s.at[0]) || 0, Number(s.at[1]) || 0]
+    for (const target of [...targets.values()].slice(inside))
+      if (target.box) target.box = { ...target.box, x: target.box.x + dx, y: target.box.y + dy }
+  }
   const { svg, tfEl } = withOrigin(s, kind, drawn, place, shapes.origins)
   if (used.size && drawn.box && !within.roomless)
     shapes.hung.push({ box: drawn.box, on: [...used], whole: hangsWhole(given, kind) })

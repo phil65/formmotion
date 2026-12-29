@@ -28,6 +28,8 @@ export interface Target {
   base?: { fill: string; stroke: string }
   /** Its own opacity, when somebody gave it one. */
   opacity?: string
+  /** The degrees it is turned by, where the turn is around its element: what moves it counts in that turned frame. */
+  turn?: number
 }
 /** By the id somebody wrote. The order counts: patterns and messages follow it. */
 export type Targets = Map<string, Target>

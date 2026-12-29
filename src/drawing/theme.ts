@@ -49,6 +49,8 @@ export interface Theme {
   /** What `auto` turns to on a dark page. */
   dark: Palette
   paint: Paint
+  /** The fill of the card where it is more than `bg`: colours that run into each other. */
+  card?: unknown
 }
 
 const isHex = (color: string) => /^#[0-9a-f]{6}$/i.test(color)
@@ -116,5 +118,8 @@ export function readTheme(d: Obj, { err }: Messages): Theme {
   const [a, b] = [colours[Math.floor((colours.length - 1) / 2)], colours[Math.ceil((colours.length - 1) / 2)]]
   const middle = a === undefined || b === undefined || d.background === undefined || auto ? undefined : mixed(a, b)
   const palette = middle ? { ...own, bg: middle } : own
-  return { auto, palette, dark: withAccent(DARK), paint: painter(palette, auto, wrong) }
+  // the card itself has the colours as they were: `bg` among them is the theme's
+  const way = isObj(d.background) ? Object.keys(d.background) : []
+  const card = !isObj(d.background) || !middle || way.length !== 1 ? d.background : { [way[0]!]: colours }
+  return { auto, palette, dark: withAccent(DARK), paint: painter(palette, auto, wrong), card }
 }

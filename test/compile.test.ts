@@ -1469,6 +1469,14 @@ describe('background', () => {
     expect(named).toContain('<text x="20" y="40" style="fill:color-mix(in srgb,navy,black);')
   })
 
+  test("bg among the colours of the background is the theme's", () => {
+    const { svg } = compile({ ...scene, background: { down: ['bg', 'blue', 'bg'] } })
+    expect(svg).toContain(
+      '<stop offset="0" style="stop-color:#0d1117"/><stop offset="0.5" style="stop-color:#58a6ff"/><stop offset="1" style="stop-color:#0d1117"/>',
+    )
+    expect(svg).toContain('<text x="20" y="40" style="fill:#58a6ff;')
+  })
+
   test('the outline of an edge label has that colour', () => {
     const { svg } = compile({ version: 0, edges: ['a > b: go'], background: { down: ['#0c2152', '#05070d'] } })
     expect(svg).toContain('paint-order:stroke;stroke:#091430;')
@@ -1788,6 +1796,16 @@ describe('fade: false', () => {
     expect(compile(scene({ fade: false, loop: 8 })).seconds).toBe(8)
   })
 
+  test('a caption that is ended goes, also at the very end of a round', () => {
+    const steps = [
+      { show: 'box', say: 'First' },
+      { hide: 'box', say: 'Second' },
+      { hold: 0, say: '' },
+    ]
+    const { svg } = compile(scene({ fade: false, loop: 2, steps }))
+    expect(tracksOf(svg, 'd-say1')[0]).toEndWith('87.5%{opacity:1}100%{opacity:0}')
+  })
+
   test('anything else is an error', () => {
     expect(compile(scene({ fade: 0.2 })).errors).toEqual([
       'fade: write fade: false for rounds that follow each other without fading out',
@@ -1869,6 +1887,62 @@ describe('along', () => {
     expect(moves(svg)).toContain('{translate:270px 20px}80%{translate:0px 0px}')
   })
 
+  test('on something turned, the way is still the one in the drawing', () => {
+    const turned = scene([{ along: { job: 'wire' }, dur: 2 }])
+    turned.shapes[2] = { rect: [20, 20, 20, 20], id: 'job', rotate: 90 } as never
+    expect(moves(compile(turned).svg)).toEndWith('0.03%{translate:20px -70px}100%{translate:20px -270px}')
+    const pushed = scene([{ move: { job: [100, 0] } }])
+    pushed.shapes[2] = { rect: [20, 20, 20, 20], id: 'job', rotate: 90 } as never
+    expect(moves(compile(pushed).svg)).toEndWith('{translate:0px -100px}')
+  })
+
+  test('something inside a group that stands somewhere else goes from where it stands', () => {
+    const { svg, errors } = compile({
+      version: 0,
+      size: [400, 300],
+      shapes: [
+        { line: [100, 50, 300, 50], id: 'wire' },
+        { group: [{ circle: [0, 0, 10], id: 'dot' }], at: [200, 100] },
+      ],
+      steps: [{ along: { dot: 'wire' }, glow: 'dot', dur: 2 }],
+      loop: false,
+    })
+    expect(errors).toEqual([])
+    const track = tracksOf(svg, 'd-dot').find((one) => one.includes('translate')) ?? ''
+    expect(track).toEndWith('0.03%{translate:-100px -50px}100%{translate:100px -50px}')
+    expect(svg).toContain('<ellipse id="d-halo0" cx="200" cy="100" ')
+  })
+
+  test('a way that turns back on itself is gone all the way', () => {
+    const back = scene([{ along: { job: 'there' }, dur: 2, ease: 'linear' }])
+    back.shapes.push({ path: 'M50 50L350 50L150 50', id: 'there' } as never)
+    const xs = [...moves(compile(back).svg).matchAll(/\{translate:(-?[\d.]+)px/g)].map((found) => Number(found[1]))
+    expect(Math.max(...xs)).toBeGreaterThan(300)
+    expect(xs.at(-1)).toBe(120)
+  })
+
+  test('a closed path is gone around, back to where it begins', () => {
+    const round = scene([{ along: { job: 'tri' }, dur: 2 }])
+    round.shapes.push({ path: 'M100 100L200 100L200 180Z', id: 'tri' } as never)
+    expect(moves(compile(round).svg)).toEndWith('100%{translate:70px 70px}')
+  })
+
+  test('a list of edges is gone along as it is written too', () => {
+    const { svg, errors } = compile({
+      version: 0,
+      edges: ['a > b', 'c > b'],
+      ranks: ['a', 'b', 'c'],
+      shapes: [{ circle: [0, 0, 6], on: 'a', id: 'tok' }],
+      steps: [{ along: { tok: ['a > b', 'b > c'] }, dur: 2 }],
+      loop: false,
+    })
+    expect(errors).toEqual([])
+    const track = tracksOf(svg, 'd-tok').find((one) => one.includes('translate')) ?? ''
+    const xs = [...track.matchAll(/\{translate:(-?[\d.]+)px/g)].map((found) => Number(found[1]))
+    expect(xs.at(-1)).toBeGreaterThan(250)
+    expect(xs).toEqual([...xs].sort((a, b) => a - b))
+  })
+
   test('a step lasts as long as its way takes', () => {
     expect(compile(scene([{ along: { job: 'wire' }, dur: 3 }, { hide: 'job' }])).seconds).toBe(4)
   })
@@ -1876,6 +1950,7 @@ describe('along', () => {
   test.each([
     [{ job: 'job' }, 'steps[0].along: a shape goes along edges ("a > b") or along a path or line with an id'],
     [{ job: 'nothing' }, 'steps[0].along: nothing is called "nothing" Ids: wire, bend, job'],
+    [{ job: '' }, 'steps[0].along: there is no way to go along; write the id of a line or path, or edges like "a > b"'],
     [
       'wire',
       'steps[0].along: write it as along: {id: line}, with the id of a line or path, or with edges like "a > b"',
@@ -1907,6 +1982,14 @@ describe('glow in a step', () => {
     )
   })
 
+  test('comes and goes in full, however short its step is', () => {
+    const { svg, seconds } = compile({ ...scene({ glow: 'tip', hold: 0.2 }), loop: undefined, fade: false })
+    expect(seconds).toBe(1.6)
+    expect(tracksOf(svg, 'd-halo0')[0]).toBe(
+      '0%{opacity:0}62.5%{opacity:0}81.25%{opacity:1}81.26%{opacity:1}100%{opacity:0}',
+    )
+  })
+
   test('needs something whose size is known', () => {
     expect(compile(scene({ glow: 'raw' })).errors).toEqual([
       'steps[1].glow: glow needs a node or a shape whose size is known, like a rect, circle or ellipse',
@@ -1921,6 +2004,12 @@ describe('caption', () => {
     const { svg, errors } = compile(scene({ size: 18, color: 'text', weight: 600 }))
     expect(errors).toEqual([])
     expect(svg).toContain('.cap{font-size:18px;fill:#e6edf3;text-anchor:middle;font-weight:600}')
+  })
+
+  test('a colour that runs into another is in the defs', () => {
+    const { svg } = compile(scene({ color: { right: ['blue', 'pink'] } }))
+    expect(svg).toContain('.cap{font-size:14px;fill:url(#d-fill);')
+    expect(svg).toContain('<defs><linearGradient id="d-fill">')
   })
 
   test('without it they are small and muted', () => {

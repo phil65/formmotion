@@ -511,6 +511,14 @@ rounds without the fade-out, `along` for a shape on a line, a path or edges, `gl
 of the captions, and `bg` as the middle colour of a background that runs from one into another. Open: a halo does not
 follow a shape that moves, and lies behind all shapes.
 
+Gemini reviewed this too: nine findings, all true and fixed. `along` (and `move`) on a turned shape went in the turned
+direction; something inside a group that stands elsewhere went from the group's own numbers, and its halo lay at the
+origin; `bg` among the colours of a background became their middle; a caption in colours that run had no gradient in
+the defs; a way that turns back on itself was taken as straight; a list of edges lost its direction; a short halo was
+cut at the end; a closed path was not gone around, and an empty way said nothing; with `fade: false` a caption ended
+at the very end stayed. Open: `along` knows nothing of a group around the shape that is turned, and a way inside a
+group with `at` counts from the group.
+
 Gemini reviewed it: eight findings, all true and fixed. A `background` that is no colour gave an SVG beside its
 error; `wipe` was through before its time on short shapes (the open edge went on past the shape); the filter of a
 group cut off parts that turn or move, and that of a line its stroke and arrowheads; a caption that the next one

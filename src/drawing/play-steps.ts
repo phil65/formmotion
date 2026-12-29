@@ -222,26 +222,29 @@ function playGlows({ glows }: Timeline, clock: Clock, stage: Stage): void {
 /** The captions in the order of time, each until the next one; the same text twice in a row goes on. */
 function spokenLines(says: Say[], { total, loop, fade }: Clock): Say[] {
   const lines = [...says].sort((a, b) => a.from - b.from)
-  lines.forEach((line, i) => (line.until = lines[i + 1]?.from ?? (loop ? total - fade : total)))
+  lines.forEach((line, i) => {
+    line.until = lines[i + 1]?.from ?? (loop ? total - fade : total)
+    line.last = i === lines.length - 1
+  })
   const kept: Say[] = []
   lines.forEach((line, i) => {
     const same = i > 0 && lines[i - 1]!.text === line.text
     if (line.text === '') return
-    if (same) kept.at(-1)!.until = line.until
+    if (same) Object.assign(kept.at(-1)!, { until: line.until, last: line.last })
     else kept.push(line)
   })
   return kept
 }
 
 function playCaptions({ says }: Timeline, clock: Clock, { width, height }: Canvas, { sheet, elId }: Stage): void {
-  spokenLines(says, clock).forEach(({ text, from, until }, i, lines) => {
+  spokenLines(says, clock).forEach(({ text, from, until, last: open }, i) => {
     const id = elId(`say${i}`)
     sheet.captions.push(
       `<text id="${id}" class="cap" x="${short(width / 2)}" y="${short(height - 22)}">${esc(text)}</text>`,
     )
     // the last one of a round goes with all the rest, or stays to the end where nothing fades out; none goes before
     // it has come
-    const last = clock.loop && i === lines.length - 1 && until >= clock.total - clock.fade - 1e-6
+    const last = clock.loop && !!open
     const goes = last ? clock.fade > 0 : clock.loop || until < clock.total
     const out = last ? { at: until, ramp: clock.fade } : { at: until - 0.25, ramp: 0.25 }
     const changes = [
@@ -273,7 +276,8 @@ function restsAt({ seen, settings, draws, grows, wipes, marks, done, says, flows
     ...[...done.values()].map((at) => at + 0.2),
     ...says.map((say) => say.from + 0.25),
     ...flows.map((flow) => flow.until),
-    ...glows.map((glow) => glow.until),
+    // a halo comes and goes in 0.3 s each, however short its step is
+    ...glows.map((glow) => Math.max(glow.from + 0.6, glow.until)),
   )
 }
 
