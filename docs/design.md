@@ -212,8 +212,11 @@ Each step ends with `bun test`, `bun run typecheck`, `bun run lint`, `bun run fm
 7. **Clips**: `export const clip = {size, seconds, fps}` and `export default function frame(t)`, run through the sandbox;
    `frames` on the CLI; `scripts/clip.py` for the check and the MP4 (framesheet, ffmpeg). Rendering without a browser
    (resvg) is not taken up for now (owner, 2026-12-29): a browser shows what a reader will see (resvg sets text with the
-   machine's fonts) and also seeks the animated SVGs, which resvg can not; formshot gets a kind that draws SVGs and clip
-   pages through the browser it keeps. resvg only if a measurement shows the browser in the way.
+   machine's fonts) and also seeks the animated SVGs, which resvg can not; formshot has a kind that draws SVGs and clip
+   pages through the browser it keeps (since 2026-12-29: `formshot x.svg --at 1.5`, `formshot x.svg -o x.mp4`, `formshot
+   name.html -o name.mp4`, and the sources in one step with `--lib <this checkout, built>`). resvg only if a measurement
+   shows the browser in the way. Open, on the owner's word: the command's hint and `docs/clips.md` still name framesheet
+   and `scripts/clip.py`; they could name formshot once it is on npm, and `scripts/clip.py` could go then.
 8. **CLI**: `formmotion <file> [-o out.svg] [--check]`, exit codes, errors that say what to write.
 9. **Docs**: `docs/design.md` (what was measured, the decisions, this plan's rest), `docs/format.md`, the kinds' guides, README.
 10. **More kinds, one at a time**, in the order of the table above. Each: a guide of about 500 tokens, three test
