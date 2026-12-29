@@ -519,6 +519,23 @@ cut at the end; a closed path was not gone around, and an empty way said nothing
 at the very end stayed. Open: `along` knows nothing of a group around the shape that is turned, and a way inside a
 group with `at` counts from the group.
 
+The same three graphics again with all of it (2026-12-29, one fresh agent, at `58740ce`, from the guide alone):
+
+| | output tokens before | now | rounds before | now | source tokens before | now |
+| --- | --- | --- | --- | --- | --- | --- |
+| `h-b` (queue and workers) | 8 698 | 6 200 | 2 | 2 | 1 642 | 1 268 |
+| `h-e` (the scene in layers) | 6 942 | 4 294 | 2 | 1 | 1 588 | 1 098 |
+| `h-d` (robot and plant) | 9 536 | 8 207 | 2 | 2 | 2 068 | 1 832 |
+| all, with start and report | 27 209 | 20 048 | | | | |
+
+All three pictures are right, the tool printed no error. `h-e` has no raw SVG left and came out in one round; its
+source is as long as the one written by hand for the fixture (1 097). Taken: `background`, fills that run, `blur`,
+`shadow`, `wipe` (twice), `caption`, `anim` with `at` in seconds (all of `h-d`'s motion, no helper for the times any
+more). Not taken: `along` (the dots go straight, `move` is enough), `glow` in a step, `fade: false`. One writer and
+one run each: the size of the step counts, not the last per cent. The second rounds were a larger caption (`h-b`) and
+a wider pot (`h-d`). Three things the agent found unsaid are in the guide now: one key of `move` and `set` for several
+ids, every `move` counts from the drawn place, any CSS easing.
+
 Gemini reviewed it: eight findings, all true and fixed. A `background` that is no colour gave an SVG beside its
 error; `wipe` was through before its time on short shapes (the open edge went on past the shape); the filter of a
 group cut off parts that turn or move, and that of a line its stroke and arrowheads; a caption that the next one

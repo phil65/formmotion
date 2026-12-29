@@ -103,7 +103,7 @@ shapes:
 ```
 
 Common keys: `id`, `fill`, `stroke`, `width` (1.5), `opacity`, `dash`, `cap`, `rotate` (degrees, around its centre), `under: true` (behind the diagram),
-`origin` (the pivot for turning and scaling: `[x, y]` in the shape's own coordinates, or `bottom`, `top left`, …; default: its centre),
+`origin` (the pivot for turning and scaling: `[x, y]` in the shape's own coordinates (in a group with `at`: counted from there), or `bottom`, `top left`, …; default: its centre),
 `blur: 40` (blurred that many px: a soft glow), `shadow: true` (a soft shadow below it; a number is how soft, 8; also on a node).
 Text defaults to the text colour, other shapes to muted, lines and paths to a thin line in `line`, the colour of edges and
 node borders. Ids inside groups can be animated too.
@@ -155,7 +155,7 @@ motion:
 
 `anim` is the escape hatch: any CSS property, `values` at `times` (fractions of `dur`, from 0 to 1; evenly spread without)
 or `at` moments in seconds: then the first value is there from the start of a round and the last one to its end, and a
-round takes `dur`, else as long as `loop` says, else until the last moment. Constant speed unless `ease: ease-in-out`. Numbers for `rotate` are degrees, `[x, y]` for `translate` is pixels, `scale` is
+round takes `dur`, else as long as `loop` says, else until the last moment. Constant speed unless `ease` says otherwise (`ease-in-out`, `ease-in`, any CSS easing). Numbers for `rotate` are degrees, `[x, y]` for `translate` is pixels, `scale` is
 `1.2` or `"1 0.5"`. `once: true` plays one round and keeps the last value; `alternate: true` goes back and forth.
 
 ## Steps: one after another
@@ -193,7 +193,8 @@ steps:
   green border from the start of this step on. Nodes only; for shapes use `set`.
 - An edge that no step names is there when both its nodes are: it comes after them and goes with one that is hidden.
   A group's frame that no step names is there while one of its nodes is.
-- `move` is counted from where the shape is drawn and stays; `set` tweens opacity, translate, scale, rotate, fill, stroke.
+- `move` is counted from where the shape is drawn, every time (not from where the last `move` left it), and stays;
+  `set` tweens opacity, translate, scale, rotate, fill, stroke. A key of `move` and `set` may name several: `"a, b"` or `job*`.
   Both take `dur` (0.6); so do `grow` (which scales from one side, also groups), `wipe` (which keeps the size and
   shows more of it) and `along` (the shape jumps to the start of the line and stays at its end, like after a `move`;
   slow at both ends of a bent way unless `ease: linear`). `ease: linear` on a step gives its
