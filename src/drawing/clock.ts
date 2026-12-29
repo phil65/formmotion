@@ -4,9 +4,9 @@ import type { Messages } from './messages.js'
 import { short } from './text.js'
 
 /** Seconds that everything takes to fade out before the loop starts again. */
-export const FADE = 0.6
+const FADE = 0.6
 /** Colours go back at the very end, when what fades out can't be seen any more. */
-export const REPAINT = 0.1
+const REPAINT = 0.1
 /** Seconds of the shortest round: what fades in at its start and out at its end needs them. */
 const SHORTEST = 1
 
@@ -14,6 +14,10 @@ export interface Clock {
   /** Seconds of one round, fade-out included. */
   total: number
   loop: boolean
+  /** Seconds that everything takes to fade out at the end of a round; 0 where nothing does. */
+  fade: number
+  /** How long before the end colours go back, unseen; 0 where nothing fades out: then they go back with the round. */
+  repaint: number
 }
 
 /** A value that is reached `ramp` seconds after `at`. */
@@ -31,23 +35,30 @@ export interface Change {
 export function clockFor(d: Obj, last: number, rests: number, { num, err, warn }: Messages): Clock {
   const over = Math.max(last, rests)
   // no round is shorter than this: the keyframes are parts of it
-  if (d.loop === false) return { loop: false, total: Math.max(over, 0.1) }
-  const end = num(d.end, 1.5, 'end')
+  if (d.fade !== undefined && typeof d.fade !== 'boolean')
+    err('fade: write fade: false for rounds that follow each other without fading out')
+  if (d.loop === false) return { loop: false, total: Math.max(over, 0.1), fade: 0, repaint: 0 }
+  // without the fade-out a round ends where the steps do: what they left jumps back to where it began
+  const ends = d.fade === false ? { fade: 0, repaint: 0 } : { fade: FADE, repaint: REPAINT }
+  const { fade } = ends
+  const end = num(d.end, fade ? 1.5 : 0, 'end')
   if (end < 0) err(`end: ${end} is before the last step is over; write the seconds to wait after it, like end: 2`)
-  const natural = Math.max(SHORTEST, over + Math.max(0, end) + FADE)
-  if (d.loop === undefined || d.loop === null || d.loop === true) return { loop: true, total: natural }
+  const natural = Math.max(SHORTEST, over + Math.max(0, end) + fade)
+  if (d.loop === undefined || d.loop === null || d.loop === true) return { loop: true, total: natural, ...ends }
   const total = Number(d.loop)
   if (!(Number.isFinite(total) && total > 0)) {
     err(`loop: "${d.loop}" is no time; write the seconds of a whole round, like loop: 8, or loop: false to play once`)
-    return { loop: true, total: natural }
+    return { loop: true, total: natural, ...ends }
   }
   if (total < SHORTEST) {
     err(`loop: ${total} s is too short: a round takes at least ${SHORTEST} s, like loop: 4`)
-    return { loop: true, total: natural }
+    return { loop: true, total: natural, ...ends }
   }
-  if (total < last + FADE)
-    warn(`loop: ${total} s is shorter than the steps (${short(last)} s) plus the fade-out (${FADE} s): the end is cut`)
-  return { loop: true, total }
+  if (total < last + fade - 1e-9)
+    warn(
+      `loop: ${total} s is shorter than the steps (${short(last)} s)${fade ? ` plus the fade-out (${fade} s)` : ''}: the end is cut`,
+    )
+  return { loop: true, total, ...ends }
 }
 
 /** The CSS after the name of an animation that takes the whole round. */

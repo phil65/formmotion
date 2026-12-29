@@ -67,3 +67,6 @@
   of a round, not twice, and the last caption of a round goes with the rest.
 - `anim` takes its moments in seconds (`at: [1, 1.6, 4]`).
 - `formmotion guide <name>` says where it looked when the guide's file is not there.
+- Steps: `along` takes a shape along a line, a path or edges; `glow` is a halo for the time of a step; `fade: false`
+  lets rounds follow each other without fading out; a step lasts as long as its tween. `caption: {size, color}` is
+  the look of the captions. A `background` of several colours gives `bg` (and the outline of edge labels) its middle one.

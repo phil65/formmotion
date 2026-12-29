@@ -1,4 +1,5 @@
 /** All that moves, collected while motion and steps are read: animations by element, halos, dots, captions. */
+import { centreOf, type Box } from './box.js'
 import { idBeside, type Context, type IdMaker } from './context.js'
 import { Reveals, type Line } from './reveal.js'
 import type { Finder, Target } from './targets.js'
@@ -69,6 +70,17 @@ export interface Stage extends Context {
   /** The paths that `motion` gives marching dashes. */
   marching: Set<string>
   sheet: Sheet
+}
+
+/** A soft halo behind a box, in that colour (accent without one); gives the id of its element. */
+export function haloBehind(box: Box, color: unknown, { paint, elId, sheet }: Stage): string {
+  const gradient = sheet.gradient(paint(color ?? 'accent'))
+  const id = elId(`halo${sheet.halos.length}`)
+  const [cx, cy] = centreOf(box)
+  sheet.halos.push(
+    `<ellipse id="${id}" cx="${short(cx)}" cy="${short(cy)}" rx="${short(box.w / 2 + 34)}" ry="${short(box.h / 2 + 34)}" fill="url(#${gradient})"/>`,
+  )
+  return id
 }
 
 export const append = <T>(lists: Map<string, T[]>, key: string, value: T) =>

@@ -1458,11 +1458,20 @@ describe('background', () => {
     expect(svg).toContain('<text x="20" y="40" style="fill:#dcf0fb;')
   })
 
-  test('colours that run into each other fill the card, and bg stays what the theme says', () => {
+  test('colours that run into each other fill the card, and bg is the one in the middle', () => {
     const { svg, errors } = compile({ ...scene, background: { down: ['#0c2152', '#05070d'] } })
     expect(errors).toEqual([])
     expect(svg).toContain('rx="14" style="fill:url(#d-fill);stroke:')
-    expect(svg).toContain('<text x="20" y="40" style="fill:#0d1117;')
+    expect(svg).toContain('<text x="20" y="40" style="fill:#091430;')
+    const three = compile({ ...scene, background: { right: ['red', 'teal', 'blue'] } }).svg
+    expect(three).toContain('<text x="20" y="40" style="fill:#39c5cf;')
+    const named = compile({ ...scene, background: { down: ['navy', 'black'] } }).svg
+    expect(named).toContain('<text x="20" y="40" style="fill:color-mix(in srgb,navy,black);')
+  })
+
+  test('the outline of an edge label has that colour', () => {
+    const { svg } = compile({ version: 0, edges: ['a > b: go'], background: { down: ['#0c2152', '#05070d'] } })
+    expect(svg).toContain('paint-order:stroke;stroke:#091430;')
   })
 
   test.each([[{ up: ['blue', 'red'] }], [['blue', 'red']], [{ down: ['blue/200', 'red'] }]])(
@@ -1743,5 +1752,194 @@ describe('anim with its moments in seconds', () => {
     expect(compile(scene({ at: [0, 1], times: [0, 1], values: [0, 1] })).errors).toEqual([
       'motion[0]: write the moments as at (seconds) or as times (parts of a round), not both',
     ])
+  })
+})
+
+describe('fade: false', () => {
+  const scene = (more: object = {}) => ({
+    version: 0,
+    size: [400, 200],
+    shapes: [{ rect: [40, 40, 40, 40], id: 'box' }],
+    steps: [
+      { show: 'box', move: { box: [100, 0] }, set: { box: { fill: 'green' } }, say: 'Go' },
+      { move: { box: [0, 0] } },
+    ],
+    ...more,
+  })
+
+  test('a round ends where the steps do, and nothing fades out or goes back before', () => {
+    const { svg, errors, seconds } = compile(scene({ fade: false }))
+    expect(errors).toEqual([])
+    expect(seconds).toBe(2)
+    const tracks = tracksOf(svg, 'd-box')
+    expect(tracks.find((track) => track.includes('opacity'))).toEndWith('100%{opacity:1}')
+    expect(tracks.find((track) => track.includes('fill'))).toEndWith('100%{fill:#3fb950}')
+    expect(tracksOf(svg, 'd-say0')[0]).toEndWith('100%{opacity:1}')
+  })
+
+  test('with the fade-out, the same round holds its end and fades', () => {
+    const { svg, seconds } = compile(scene())
+    expect(seconds).toBe(4.1)
+    expect(tracksOf(svg, 'd-box').find((track) => track.includes('opacity'))).toEndWith('{opacity:1}100%{opacity:0}')
+  })
+
+  test('end and loop count as written', () => {
+    expect(compile(scene({ fade: false, end: 1 })).seconds).toBe(3)
+    expect(compile(scene({ fade: false, loop: 8 })).seconds).toBe(8)
+  })
+
+  test('anything else is an error', () => {
+    expect(compile(scene({ fade: 0.2 })).errors).toEqual([
+      'fade: write fade: false for rounds that follow each other without fading out',
+    ])
+  })
+})
+
+describe('along', () => {
+  const scene = (steps: object[], more: object = {}) => ({
+    version: 0,
+    size: [400, 300],
+    shapes: [
+      { line: [100, 50, 300, 50], id: 'wire' },
+      { path: 'M100 100C200 100 200 200 300 200', id: 'bend' },
+      { rect: [20, 20, 20, 20], id: 'job' },
+    ],
+    steps,
+    loop: false,
+    ...more,
+  })
+  const moves = (svg: string | undefined) => tracksOf(svg, 'd-job').find((track) => track.includes('translate')) ?? ''
+
+  test('puts the middle of a shape on the start of a line and takes it to its end', () => {
+    const { svg, errors, seconds } = compile(scene([{ along: { job: 'wire' }, dur: 2 }]))
+    expect(errors).toEqual([])
+    expect(seconds).toBe(2)
+    expect(moves(svg)).toBe(
+      '0%{translate:0px 0px}0.01%{translate:0px 0px}0.02%{translate:70px 20px}0.03%{translate:70px 20px}100%{translate:270px 20px}',
+    )
+  })
+
+  test('goes the other way with reverse', () => {
+    const { svg } = compile(scene([{ along: { job: 'wire' }, reverse: true, dur: 2 }]))
+    expect(moves(svg)).toStartWith('0%{translate:0px 0px}0.01%{translate:0px 0px}0.02%{translate:270px 20px}')
+    expect(moves(svg)).toEndWith('100%{translate:70px 20px}')
+  })
+
+  test('follows a bend in short steps, slow at both ends', () => {
+    const { svg } = compile(scene([{ along: { job: 'bend' }, dur: 2 }]))
+    const all = [...moves(svg).matchAll(/\{translate:(-?[\d.]+)px (-?[\d.]+)px/g)].map((found) => [
+      Number(found[1]),
+      Number(found[2]),
+    ])
+    const places = all.slice(all.findIndex(([x]) => x !== 0))
+    expect(places.at(0)).toEqual([70, 70])
+    expect(places.at(-1)).toEqual([270, 170])
+    expect(new Set(places.map(String)).size).toBeGreaterThan(12)
+    // the first step is shorter than one in the middle
+    const far = (i: number) => Math.hypot(places[i + 2]![0]! - places[i]![0]!, places[i + 2]![1]! - places[i]![1]!)
+    expect(far(0)).toBeLessThan(far(Math.floor(places.length / 2)) / 2)
+    expect(moves(svg)).toContain('animation-timing-function:linear')
+  })
+
+  test('at one speed with ease: linear', () => {
+    const { svg } = compile(scene([{ along: { job: 'bend' }, dur: 2, ease: 'linear' }]))
+    const xs = [...moves(svg).matchAll(/\{translate:(-?[\d.]+)px (-?[\d.]+)px/g)].map((found) => Number(found[1]))
+    const steps = [...new Set(xs)].slice(1)
+    expect(Math.abs(steps[1]! - steps[0]! - (steps[9]! - steps[8]!))).toBeLessThan(6)
+  })
+
+  test('goes along the edges of a diagram, one after the other, whichever way they are written', () => {
+    const { svg, errors } = compile({
+      version: 0,
+      edges: ['a > b', 'c > b'],
+      ranks: ['a', 'b', 'c'],
+      shapes: [{ circle: [0, 0, 6], on: 'a', id: 'tok' }],
+      steps: [{ along: { tok: 'a > b > c' }, dur: 2 }],
+      loop: false,
+    })
+    expect(errors).toEqual([])
+    const track = tracksOf(svg, 'd-tok').find((one) => one.includes('translate')) ?? ''
+    const xs = [...track.matchAll(/\{translate:(-?[\d.]+)px/g)].map((found) => Number(found[1]))
+    expect(xs.at(-1)).toBeGreaterThan(250)
+    expect(xs).toEqual([...xs].sort((a, b) => a - b))
+  })
+
+  test('stays where it came to, and the next move counts from where it is drawn', () => {
+    const { svg } = compile(scene([{ along: { job: 'wire' } }, { move: { job: [0, 0] } }]))
+    expect(moves(svg)).toContain('{translate:270px 20px}80%{translate:0px 0px}')
+  })
+
+  test('a step lasts as long as its way takes', () => {
+    expect(compile(scene([{ along: { job: 'wire' }, dur: 3 }, { hide: 'job' }])).seconds).toBe(4)
+  })
+
+  test.each([
+    [{ job: 'job' }, 'steps[0].along: a shape goes along edges ("a > b") or along a path or line with an id'],
+    [{ job: 'nothing' }, 'steps[0].along: nothing is called "nothing" Ids: wire, bend, job'],
+    [
+      'wire',
+      'steps[0].along: write it as along: {id: line}, with the id of a line or path, or with edges like "a > b"',
+    ],
+  ])('%j is an error', (along, message) => {
+    expect(compile(scene([{ along }])).errors).toEqual([message])
+  })
+})
+
+describe('glow in a step', () => {
+  const scene = (step: object) => ({
+    version: 0,
+    size: [400, 200],
+    shapes: [
+      { circle: [100, 100, 10], id: 'tip' },
+      { svg: '<path d="M0 0h9"/>', id: 'raw' },
+    ],
+    steps: [{ hold: 1 }, step],
+    loop: 4,
+  })
+
+  test('is a halo behind it that comes and goes with the step', () => {
+    const { svg, errors } = compile(scene({ glow: 'tip', color: 'orange', hold: 1.5 }))
+    expect(errors).toEqual([])
+    expect(svg).toContain('<ellipse id="d-halo0" cx="100" cy="100" rx="44" ry="44" fill="url(#d-glow0)"/>')
+    expect(svg).toContain('<radialGradient id="d-glow0"><stop offset="0" stop-color="#f0883e"')
+    expect(tracksOf(svg, 'd-halo0')[0]).toBe(
+      '0%{opacity:0}25%{opacity:0}32.5%{opacity:1}55%{opacity:1}62.5%{opacity:0}100%{opacity:0}',
+    )
+  })
+
+  test('needs something whose size is known', () => {
+    expect(compile(scene({ glow: 'raw' })).errors).toEqual([
+      'steps[1].glow: glow needs a node or a shape whose size is known, like a rect, circle or ellipse',
+    ])
+  })
+})
+
+describe('caption', () => {
+  const scene = (caption: unknown) => ({ ...diagram, steps: [{ show: 'a', say: 'One' }], caption })
+
+  test('says how the captions look', () => {
+    const { svg, errors } = compile(scene({ size: 18, color: 'text', weight: 600 }))
+    expect(errors).toEqual([])
+    expect(svg).toContain('.cap{font-size:18px;fill:#e6edf3;text-anchor:middle;font-weight:600}')
+  })
+
+  test('without it they are small and muted', () => {
+    expect(compile(scene(undefined)).svg).toContain('.cap{font-size:14px;fill:#8b949e;text-anchor:middle}')
+  })
+
+  test.each([
+    ['big', 'caption: write how the captions look, like caption: {size: 18, color: text}'],
+    [{ size: 0 }, 'caption.size: the height of the letters in px, like size: 18'],
+    [{ colour: 'red' }, 'caption: there is no "colour"; did you mean "color"? Known: size, color, weight'],
+  ])('%j is an error', (caption, message) => {
+    expect(compile(scene(caption)).errors).toEqual([message])
+  })
+})
+
+describe('a step with a tween that takes longer than a second', () => {
+  test('lasts as long as the tween', () => {
+    const shapes = [{ rect: [20, 20, 20, 20], id: 'box' }]
+    const steps = [{ move: { box: [100, 0] }, dur: 2.5 }, { hide: 'box' }]
+    expect(compile({ version: 0, size: [200, 100], shapes, steps, loop: false }).seconds).toBe(3.5)
   })
 })

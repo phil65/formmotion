@@ -1,8 +1,10 @@
 /** `steps`: one after another. Reads them into a timeline. */
+import { centreOf, type Point } from './box.js'
 import { isObj, type Obj } from './input.js'
+import { pointsAlong } from './path.js'
 import { append, movable, type Stage } from './sheet.js'
-import { parseSpec } from './specs.js'
-import type { Target } from './targets.js'
+import { isSpec, parseSpec } from './specs.js'
+import { wireEl, type Target } from './targets.js'
 import { short } from './text.js'
 import { appear, isMove, newTimeline, settingKey, vanish, type Timeline } from './timeline.js'
 
@@ -18,7 +20,11 @@ const KEYS = [
   'done',
   'flow',
   'move',
+  'along',
+  'reverse',
   'set',
+  'glow',
+  'color',
   'say',
   'hold',
   'stagger',
@@ -162,6 +168,109 @@ function readChanges({ step, where, main, ease }: Step, timeline: Timeline, stag
   }
 }
 
+/** The points of the lines a shape goes along, close together: edges one after the other, or lines and paths. */
+function wayOf(way: unknown, where: string, stage: Stage): Point[] {
+  const { err, find, lineOf } = stage
+  const along = (pathEl: string | undefined, reverse = false): Point[] => {
+    const d = pathEl && lineOf(pathEl)?.d
+    if (!d) err(`${where}: a shape goes along edges ("a > b") or along a path or line with an id`)
+    const points = d ? pointsAlong(d, 4) : []
+    return reverse ? points.reverse() : points
+  }
+  const text = Array.isArray(way) ? '' : String(way)
+  if (isSpec(text))
+    return parseSpec(text, where, stage).flatMap((hops) => {
+      // one edge per link of the chain: a shape can't go two ways at once
+      const found = hops[0] && find.edge(hops[0], where)
+      return found ? along(wireEl(found.edge), found.reverse) : []
+    })
+  return find.pick(way, where).flatMap((x) => along(x.pathEl))
+}
+
+/** The point at a part of a way, counted by its length. */
+function pointAt(points: Point[], lengths: number[], part: number): Point {
+  const far = part * lengths.at(-1)!
+  const i = Math.max(
+    1,
+    lengths.findIndex((length) => length >= far),
+  )
+  const [a, b] = [points[i - 1]!, points[i]!]
+  const u = lengths[i]! > lengths[i - 1]! ? (far - lengths[i - 1]!) / (lengths[i]! - lengths[i - 1]!) : 0
+  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]
+}
+
+/** Whether all points lie on the line from the first to the last, in that direction. */
+function isStraight(points: Point[]): boolean {
+  const [a, b] = [points[0]!, points.at(-1)!]
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1])
+  if (long < 1e-6) return points.every((p) => Math.hypot(p[0] - a[0], p[1] - a[1]) < 0.5)
+  return points.every((p) => Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / long < 0.5)
+}
+
+/**
+ * `along`: the middle of a shape is put on the start of a line and goes to its end, where it stays (like `move`). A
+ * straight way is one tween; a bent one is many short ones, slow at both ends unless the step says `ease: linear`.
+ */
+function readAlong({ step, where, main, ease }: Step, timeline: Timeline, stage: Stage): void {
+  const { err, find, num } = stage
+  const inAlong = `${where}.along`
+  const ways = mapOf(
+    step.along,
+    `${inAlong}: write it as along: {id: line}, with the id of a line or path, or with edges like "a > b"`,
+    stage,
+  )
+  const dur = num(step.dur, TWEEN, where)
+  for (const [id, way] of Object.entries(ways)) {
+    const forward = wayOf(way, inAlong, stage)
+    const points = step.reverse ? forward.reverse() : forward
+    if (points.length < 2) continue
+    const lengths = points.reduce<number[]>(
+      (sums, p, i) => [...sums, i ? sums[i - 1]! + Math.hypot(p[0] - points[i - 1]![0], p[1] - points[i - 1]![1]) : 0],
+      [],
+    )
+    for (const x of find.pick(id, inAlong)) {
+      if (!x.box) {
+        err(`${inAlong}: "${id}" has no place of its own that could go along a line`)
+        continue
+      }
+      const [cx, cy] = centreOf(x.box)
+      const el = movable(x)
+      const key = settingKey(el, 'translate')
+      const setting = timeline.settings.get(key) ?? {
+        el,
+        of: x.el,
+        prop: 'translate',
+        initial: SETTABLE.translate!,
+        changes: [],
+      }
+      const there = ([px, py]: Point) => `${short(px - cx)}px ${short(py - cy)}px`
+      setting.changes.push({ at: main, value: there(points[0]!), ramp: 0 })
+      if (isStraight(points)) setting.changes.push({ at: main, value: there(points.at(-1)!), ramp: dur, ease })
+      else {
+        const count = Math.min(24, Math.max(6, Math.ceil(lengths.at(-1)! / 14)))
+        const pace = (u: number) => (ease === 'linear' ? u : u * u * (3 - 2 * u))
+        for (let i = 1; i <= count; i++)
+          setting.changes.push({
+            at: main + (dur * (i - 1)) / count,
+            value: there(pointAt(points, lengths, pace(i / count))),
+            ramp: dur / count,
+            ease: 'linear',
+          })
+      }
+      timeline.moved.add(x.el)
+      timeline.settings.set(key, setting)
+    }
+  }
+}
+
+/** `glow`: a halo behind something while the step lasts. */
+function readGlow({ step, where, main, end }: Step, { glows }: Timeline, { err, find }: Stage): void {
+  for (const x of find.pick(step.glow, `${where}.glow`)) {
+    if (!x.box) err(`${where}.glow: glow needs a node or a shape whose size is known, like a rect, circle or ellipse`)
+    else glows.push({ box: x.box, from: main, until: end, color: step.color })
+  }
+}
+
 function drawable(step: Obj, where: string, { err, find }: Stage): Target[] {
   if (step.draw === undefined) return []
   return find.pick(step.draw, `${where}.draw`).filter((x) => {
@@ -187,7 +296,10 @@ function readStep(step: Obj, where: string, then: number, timeline: Timeline, st
   const wiped = find.pick(step.wipe, `${where}.wipe`)
   const most = Math.max(drawn.length, shown.length, hidden.length, grown.length, wiped.length)
   const span = stagger * Math.max(0, most - 1)
-  const end = start + num(step.hold, Math.max(1, wait + span + 0.7), where)
+  // a tween that takes longer than the step would run into the next one
+  const tweens = ['grow', 'wipe', 'move', 'along', 'set'].some((key) => step[key] !== undefined)
+  const tween = tweens ? num(step.dur, TWEEN, where) : 0
+  const end = start + num(step.hold, Math.max(1, wait + span + Math.max(0.7, tween)), where)
   const main = start + wait
   const timed: Step = { step, where, start, main, end, stagger, ease }
 
@@ -201,6 +313,8 @@ function readStep(step: Obj, where: string, then: number, timeline: Timeline, st
   readBorders(timed, timeline, stage)
   readFlow(timed, timeline, stage)
   readChanges(timed, timeline, stage)
+  readAlong(timed, timeline, stage)
+  readGlow(timed, timeline, stage)
   if (step.say !== undefined) timeline.says.push({ text: String(step.say), from: start, until: 0 })
   return end
 }

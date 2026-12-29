@@ -62,7 +62,8 @@ groups:                             # dashed frame with its name around nodes
   An edge with nodes between its ends goes around them in an arc, labels stand beside their lines, and a group needs
   its nodes next to each other (a group inside another: all its nodes are in that one too).
 - `theme: dark` (default, own dark card), `light`, or `auto` (no background, follows the page). `accent: purple` or a CSS colour.
-  `background: "#dcf0fb"` is the card's colour and what `bg` names from then on (not with `auto`).
+  `background: "#dcf0fb"` is the card's colour and what `bg` names from then on (not with `auto`; of colours that run
+  into each other, `bg` is the one in the middle).
 - Colour names: text, muted, line, panel, bg, accent, blue, green, red, yellow, purple, orange, pink, teal; `green/20` is 20 % opaque.
   Any CSS colour works too, also for a node (`tomato`, `"#ffb31f/50"` at 50 %).
 - A fill can run from one colour into another: `fill: {down: [blue, "#05070d"]}` from top to bottom, `{right: […]}`,
@@ -164,18 +165,25 @@ with `animate`), faded out in 0.6 s and started again. What a `show`, `draw`, `g
 and what no step names at all stays through the fade-out too (a background, a glow that drifts in `motion`). Each step lasts
 `hold` seconds (default 1, longer if it needs it), then the next begins.
 
+`fade: false` beside `steps` is for a scene that goes on without a break: a round ends where the steps do (`end` is 0
+then), nothing fades out, and all is at once as it began. So let the last steps bring back what the round changed.
+
 For things that overlap or have fixed times, give a step `at: seconds` (from the start of the loop): it begins then, whatever
 came before, and steps after it follow on from it. `loop: 8` makes the whole loop 8 s long (fade-out included; at least 1 s).
 
 ```yaml
 steps:
-  - {show: Plan, mark: Plan, say: First a plan}       # say: caption below; stays until the next say ("" ends it)
+  - {show: Plan, mark: Plan, say: First a plan}       # say: caption below; stays until the next say ("" ends it);
+                                                      # caption: {size: 18, color: text} at the top level is its look
   - {draw: Plan > Code, show: Code, mark: Code, done: Plan}
   - {flow: Plan > Code, hold: 2}                      # one dot runs over the edge during this step
   - {grow: "bar*", from: left, stagger: 0.15}         # from: left | right | top | bottom | center
   - {wipe: headline, from: left, dur: 1}              # uncovered from that side: a text that is written out, a bar that fills
   - {move: {job: [120, 0]}, set: {lamp: {fill: green}, note: {opacity: 0.3}}, dur: 0.8}
   - {move: {job: [120, 80]}}                          # on from there: 80 down; [0, 0] is back where it is drawn
+  - {along: {job: way}, dur: 1.2}                     # its middle goes along a line or path (by id) or along edges
+  - {along: {token: a > b > c}, reverse: true}        # ("a > b > c": one after the other); reverse: from the end
+  - {glow: lamp, color: orange, hold: 1.5}            # a soft halo behind it while the step lasts
   - {hide: job}
 ```
 
@@ -186,8 +194,9 @@ steps:
 - An edge that no step names is there when both its nodes are: it comes after them and goes with one that is hidden.
   A group's frame that no step names is there while one of its nodes is.
 - `move` is counted from where the shape is drawn and stays; `set` tweens opacity, translate, scale, rotate, fill, stroke.
-  Both take `dur` (0.6); so do `grow` (which scales from one side, also groups) and `wipe` (which keeps the size and
-  shows more of it). `ease: linear` on a step gives its
+  Both take `dur` (0.6); so do `grow` (which scales from one side, also groups), `wipe` (which keeps the size and
+  shows more of it) and `along` (the shape jumps to the start of the line and stays at its end, like after a `move`;
+  slow at both ends of a bent way unless `ease: linear`). `ease: linear` on a step gives its
   `draw`, `grow`, `move` and `set` constant speed (they ease out otherwise). At the end of a loop what moved or grew
   fades out with the rest and starts the next round in place; colours stay until that is done.
 - `stagger` works on `show`, `hide`, `draw`, `grow`, `wipe`: `{at: 0.6, show: "value*", stagger: 0.15}` shows each value 0.6 s

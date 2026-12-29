@@ -186,12 +186,7 @@ one rank per step along the edges, and a group is a box of its own.
 | In a loop, something that grows and whose opacity a `set` changes does not fade out at the end: it goes back to its full opacity and is gone at once | `play-steps.ts`: `playReturns` skips what has a setting for its opacity |
 | A frame whose only node was moved, hidden and shown again stays, empty, while that node fades out in the last 0.6 s of a round | `play-steps.ts`: `hideMovedAtEnd`; `followers.ts` |
 | With `ranks` and a `size`, the nodes of one rank move at most 1.6 times as far apart: two rows in a high drawing leave room above and below (a writer filled it with `_` places) | `layout.ts`: `layOut` |
-| `steps` always fade out at the end of a round: a scene that goes on without a break (the robot of `h-d`, which brings everything back itself) has to be written as `anim` entries throughout | `clock.ts`, `play-steps.ts`; a key beside `steps` that leaves the fade away would do |
-| A shape cannot follow a path in a step: a trip beside a curved arrow is two or three `move`s (`h-b`) | `steps.ts`; `flow` in a step moves a dot of its own only |
-| `glow` runs all the time: a glow for one phase is a halo drawn by hand and faded with `anim` | `motion-verbs.ts` |
-| The caption of `say` has one size and colour | `play-steps.ts`: `playCaptions` |
 | `wipe` and the cut at the card use CSS `clip-path` with `inset()` on SVG elements and `clip-path` on a group: seen in Chromium only | `play-steps.ts`: `playWipe`; `looks.ts` |
-| With a `background` of several colours, the outline behind edge labels keeps the theme's `bg` | `style.ts` |
 
 ## Steps
 
@@ -511,8 +506,10 @@ All 27 209 with the start and the report. All three pictures are right. What it 
 Built from it: fills that run from one colour into another, `background`, `blur`, `shadow`, the cut at the card,
 `wipe`, `at` in seconds for `anim`, the single fade, the caption that goes with the rest, the clearer message. The
 same scene written with them is 1 097 tokens instead of 1 588, without raw SVG (`fixtures/drawings/h-e-draw`). Not
-measured again yet. Left open (in the list of faults): steps without the fade-out, a shape along a path, a glow for
-one phase, the look of the caption.
+measured again yet. Built after that, without a series of its own (owner: what is obvious need not be measured): `fade: false` for
+rounds without the fade-out, `along` for a shape on a line, a path or edges, `glow` in a step, `caption` for the look
+of the captions, and `bg` as the middle colour of a background that runs from one into another. Open: a halo does not
+follow a shape that moves, and lies behind all shapes.
 
 Gemini reviewed it: eight findings, all true and fixed. A `background` that is no colour gave an SVG beside its
 error; `wipe` was through before its time on short shapes (the open edge went on past the shape); the filter of a

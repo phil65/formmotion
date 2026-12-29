@@ -19,6 +19,7 @@ import { rankNodes, readDirection, type Diagram } from './ranks.js'
 import { drawShapes, type Hung } from './shapes.js'
 import { Sheet, type Stage } from './sheet.js'
 import { readSteps } from './steps.js'
+import { readCaption } from './style.js'
 import { diagramTargets, finderOf, opacitiesOf } from './targets.js'
 import { readTheme } from './theme.js'
 import { wiresOfRoutes } from './route-wires.js'
@@ -43,6 +44,8 @@ const KEYS = [
   'animate',
   'loop',
   'end',
+  'fade',
+  'caption',
 ]
 
 export interface Result extends Partial<Playing> {
@@ -212,9 +215,10 @@ export function compile(d: unknown): Result {
   const timeline = readSteps(full, stage)
   const steps = timeline && playSteps(full, timeline, diagram, frames, shapes.followers, shapes.parents, canvas, stage)
   const motion = playMotion(full, stage)
+  const caption = readCaption(full, ctx)
 
   if (errors.length) return { errors, warnings }
-  const svg = writeSvg(full, { theme, canvas, diagram, frames, wires, shapes, sheet, looks })
+  const svg = writeSvg(full, { theme, canvas, diagram, frames, wires, shapes, sheet, looks, caption })
   // the card's fill is read only there
   if (errors.length) return { errors, warnings }
   return { svg, errors, warnings, ...canvas, ...(steps ?? motion) }

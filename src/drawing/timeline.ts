@@ -1,4 +1,5 @@
 /** What the steps ask for, in seconds from the start of the loop: read by `steps.ts`, played by `play-steps.ts`. */
+import type { Box } from './box.js'
 import type { Change } from './clock.js'
 import { append } from './sheet.js'
 import type { Hop } from './specs.js'
@@ -44,6 +45,13 @@ export interface Flow {
   until: number
   where: string
 }
+/** A halo behind something, for a while. */
+export interface Glow {
+  box: Box
+  from: number
+  until: number
+  color?: unknown
+}
 export interface Say {
   text: string
   from: number
@@ -68,6 +76,7 @@ export interface Timeline {
   settings: Map<string, Setting>
   moved: Set<string>
   flows: Flow[]
+  glows: Glow[]
   says: Say[]
   /** When the last step is over. */
   last: number
@@ -85,6 +94,7 @@ export const newTimeline = (): Timeline => ({
   settings: new Map(),
   moved: new Set(),
   flows: [],
+  glows: [],
   says: [],
   last: 0,
 })

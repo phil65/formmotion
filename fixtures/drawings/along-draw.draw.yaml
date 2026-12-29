@@ -1,0 +1,16 @@
+version: 0
+size: [800, 320]
+background: {down: ["#1b2a4a", "#0b0f1a"]}
+caption: {size: 18, color: text}
+fade: false
+shapes:
+  - {path: "M100 80C250 80 250 240 400 240", arrow: end, id: way}
+  - {line: [440, 240, 700, 240], id: wire}
+  - {rect: [60, 60, 40, 40], r: 8, fill: blue, id: job}
+  - {circle: [700, 100, 14], fill: orange, id: tip}
+steps:
+  - {along: {job: way}, dur: 1.5, say: Along a curve}
+  - {along: {job: wire}, dur: 1, say: Along a line}
+  - {glow: tip, color: orange, hold: 1.5, say: A glow for a while}
+  - {along: {job: wire}, reverse: true, dur: 1}
+  - {along: {job: way}, reverse: true, dur: 1.5, ease: linear, say: And back}

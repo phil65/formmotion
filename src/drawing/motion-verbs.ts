@@ -1,7 +1,6 @@
 /** One function per verb of `motion` that is about single things; `flow` runs along edges and is in `motion.ts`. */
-import { centreOf } from './box.js'
 import type { Obj } from './input.js'
-import { movable, type Stage } from './sheet.js'
+import { haloBehind, movable, type Stage } from './sheet.js'
 import type { Target } from './targets.js'
 import { short } from './text.js'
 import { isMove } from './timeline.js'
@@ -22,15 +21,10 @@ type Verb = (x: Target, turn: Turn, stage: Stage) => void
 
 const easeOf = (m: Obj) => m.ease ?? 'ease-in-out'
 
-const glow: Verb = (x, { m, where, dur }, { err, paint, elId, sheet }) => {
-  if (!x.box) return err(`${where}: glow needs a node or a rect, circle or ellipse`)
-  const gradient = sheet.gradient(paint(m.color ?? 'accent'))
-  const id = elId(`halo${sheet.halos.length}`)
-  const [cx, cy] = centreOf(x.box)
-  sheet.halos.push(
-    `<ellipse id="${id}" cx="${short(cx)}" cy="${short(cy)}" rx="${short(x.box.w / 2 + 34)}" ry="${short(x.box.h / 2 + 34)}" fill="url(#${gradient})"/>`,
-  )
-  sheet.play(id, '0%,100%{opacity:.35}50%{opacity:1}', `${short(dur)}s ease-in-out infinite`)
+const glow: Verb = (x, { m, where, dur }, stage) => {
+  if (!x.box) return stage.err(`${where}: glow needs a node or a rect, circle or ellipse`)
+  const id = haloBehind(x.box, m.color, stage)
+  stage.sheet.play(id, '0%,100%{opacity:.35}50%{opacity:1}', `${short(dur)}s ease-in-out infinite`)
 }
 
 const pulse: Verb = (x, { m, where, dur, delay }, { num, sheet }) =>

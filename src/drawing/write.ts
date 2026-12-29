@@ -10,7 +10,7 @@ import type { Diagram } from './ranks.js'
 import type { Shapes } from './shapes.js'
 import type { Sheet } from './sheet.js'
 import type { Side } from './sides.js'
-import { cssOf } from './style.js'
+import { cssOf, type Caption } from './style.js'
 import { wireEl } from './targets.js'
 import { esc, short } from './text.js'
 import type { Paint, Theme } from './theme.js'
@@ -26,6 +26,7 @@ export interface Drawing {
   shapes: Shapes
   sheet: Sheet
   looks: Looks
+  caption: Caption
 }
 
 /** The gradients of the halos, the masks of dashed lines that draw themselves, and what the looks of shapes need. */
@@ -101,7 +102,10 @@ function nodeSvg(n: DiagramNode, paint: Paint): string {
   return `<g id="${n.el}" class="n">${outlineSvg(n, paint)}<text x="${short(cx)}" y="${short(cy + (n.sub ? -3 : 5))}">${esc(n.label)}</text>${sub}</g>`
 }
 
-export function writeSvg(d: Obj, { theme, canvas, diagram, frames, wires, shapes, sheet, looks }: Drawing): string {
+export function writeSvg(
+  d: Obj,
+  { theme, canvas, diagram, frames, wires, shapes, sheet, looks, caption }: Drawing,
+): string {
   const { paint } = theme
   const { nodes, edges } = diagram
   const { width, height } = canvas
@@ -111,7 +115,7 @@ export function writeSvg(d: Obj, { theme, canvas, diagram, frames, wires, shapes
     nodes: nodes.size > 0,
     edges: edges.size > 0,
     frames: frames.length > 0,
-    captions: hasCaptions(d),
+    captions: hasCaptions(d) ? caption : undefined,
   }
   // outer elements first: what is inside them is still as it was written then
   const layered = [...shapes.elements].filter(([el]) => sheet.layers.has(el)).reverse()

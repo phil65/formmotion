@@ -1,5 +1,5 @@
 /** The colours: a palette per theme, and names like `green/20` made into CSS. */
-import type { Obj } from './input.js'
+import { isObj, type Obj } from './input.js'
 import type { Messages } from './messages.js'
 
 type Palette = Record<string, string>
@@ -62,6 +62,17 @@ const faded = (color: string, percent: number) =>
         .padStart(2, '0')
     : `color-mix(in srgb,${color} ${percent}%,transparent)`
 
+/** The colour half way between two. */
+const mixed = (a: string, b: string) => {
+  if (a === b) return a
+  if (!isHex(a) || !isHex(b)) return `color-mix(in srgb,${a},${b})`
+  const part = (i: number) =>
+    Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2)
+      .toString(16)
+      .padStart(2, '0')
+  return `#${part(1)}${part(3)}${part(5)}`
+}
+
 /** `green/20`: the colour, and what stands behind the last slash that is not inside brackets. */
 const OPACITY = /^(.*)\/([^/)]*)$/
 
@@ -98,8 +109,12 @@ export function readTheme(d: Obj, { err }: Messages): Theme {
     err(
       'background: with theme: auto the page is the background; write theme: dark or light to give the drawing its own',
     )
-  // one colour as the background is what `bg` names from then on; one that runs into another is only the card's fill
-  const plain = d.background !== undefined && typeof d.background !== 'object' && !auto
-  const palette = plain ? { ...own, bg: painter(own, false, wrong)(d.background) } : own
+  // the background is what `bg` names from then on: of colours that run into each other, the one in the middle
+  const paintOwn = painter(own, false, wrong)
+  const stops = isObj(d.background) ? Object.values(d.background).flat() : [d.background]
+  const colours = stops.every((stop) => typeof stop === 'string' || typeof stop === 'number') ? stops.map(paintOwn) : []
+  const [a, b] = [colours[Math.floor((colours.length - 1) / 2)], colours[Math.ceil((colours.length - 1) / 2)]]
+  const middle = a === undefined || b === undefined || d.background === undefined || auto ? undefined : mixed(a, b)
+  const palette = middle ? { ...own, bg: middle } : own
   return { auto, palette, dark: withAccent(DARK), paint: painter(palette, auto, wrong) }
 }

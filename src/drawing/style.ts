@@ -1,9 +1,33 @@
 /** The CSS of the drawing: its colours, the rules for each part it has, and the animations. */
+import { isObj, type Obj } from './input.js'
+import type { Messages } from './messages.js'
 import type { Origins } from './origin.js'
 import type { Sheet } from './sheet.js'
 import { SANS } from './text.js'
 import type { Theme } from './theme.js'
 import { WIRE_WIDTH } from './wires.js'
+
+/** How the captions of `say` look. */
+export interface Caption {
+  size: number
+  color: unknown
+  weight?: number
+}
+
+/** `caption: {size: 18, color: text}` at the top level; without it they are small and muted. */
+export function readCaption(d: Obj, { err, num, checkKeys }: Messages): Caption {
+  const o: Obj = isObj(d.caption) ? d.caption : {}
+  if (d.caption !== undefined && !isObj(d.caption))
+    err('caption: write how the captions look, like caption: {size: 18, color: text}')
+  checkKeys(o, ['size', 'color', 'weight'], 'caption')
+  const size = num(o.size, 14, 'caption.size')
+  if (!(size > 0)) err('caption.size: the height of the letters in px, like size: 18')
+  return {
+    size: size > 0 ? size : 14,
+    color: o.color ?? 'muted',
+    weight: o.weight === undefined ? undefined : num(o.weight, 400, 'caption.weight'),
+  }
+}
 
 /** Which parts the drawing has: the others get no rules. */
 export interface Parts {
@@ -11,7 +35,8 @@ export interface Parts {
   nodes: boolean
   edges: boolean
   frames: boolean
-  captions: boolean
+  /** How the captions look, when there are some. */
+  captions: Caption | undefined
 }
 
 const variables = (colours: Record<string, string>) =>
@@ -46,7 +71,12 @@ function partRules(parts: Parts, dots: boolean, { auto, paint }: Theme): string[
       `.g text{font-size:12px;fill:${paint('muted')}${parts.edges ? outline : ''}}`,
     )
   if (dots) css.push(`.dot{fill:${paint('accent')}}`)
-  if (parts.captions) css.push(`.cap{font-size:14px;fill:${paint('muted')};text-anchor:middle}`)
+  if (parts.captions) {
+    const { size, color, weight } = parts.captions
+    css.push(
+      `.cap{font-size:${size}px;fill:${paint(color)};text-anchor:middle${weight === undefined ? '' : `;font-weight:${weight}`}}`,
+    )
+  }
   return css
 }
 

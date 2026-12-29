@@ -1,13 +1,13 @@
 /** Turns the timeline of the steps into animations, all on one clock. */
 import type { Canvas } from './canvas.js'
-import { clockFor, FADE, REPAINT, timing, track, type Change, type Clock } from './clock.js'
+import { clockFor, timing, track, type Change, type Clock } from './clock.js'
 import { followAnchors, followEnds, followNodes } from './followers.js'
 import type { Frame } from './groups.js'
 import type { Obj } from './input.js'
 import type { Playing } from './motion.js'
 import type { Diagram } from './ranks.js'
 import type { Follower } from './shapes.js'
-import { dotSvg, type Sheet, type Stage } from './sheet.js'
+import { dotSvg, haloBehind, type Sheet, type Stage } from './sheet.js'
 import { wireEl } from './targets.js'
 import { esc, short } from './text.js'
 import type { Paint } from './theme.js'
@@ -55,11 +55,11 @@ function playDraws(timeline: Timeline, clock: Clock, { sheet, lineOf, marching }
  * What was hidden and shown again is there at the end of a round. If it also moved or grew, it would jump back in full
  * view: so it goes like something hidden at the end, and the next round starts as the first one did.
  */
-function hideMovedAtEnd(timeline: Timeline, { loop, total }: Clock): void {
-  if (!loop) return
+function hideMovedAtEnd(timeline: Timeline, { loop, total, fade }: Clock): void {
+  if (!loop || !fade) return
   for (const el of new Set([...timeline.moved, ...comers(timeline).map((comer) => comer.fader)])) {
     const changes = [...(timeline.seen.get(el) ?? [])].sort((a, b) => a.at - b.at)
-    if (changes[0]?.value === '0' && changes.at(-1)!.value === '1') vanish(timeline, el, total - FADE)
+    if (changes[0]?.value === '0' && changes.at(-1)!.value === '1') vanish(timeline, el, total - fade)
   }
 }
 
@@ -69,10 +69,10 @@ function hideMovedAtEnd(timeline: Timeline, { loop, total }: Clock): void {
  * All of it goes at the pace of what was shown: a line together with its text.
  */
 function playReturns(timeline: Timeline, within: Within, clock: Clock, { sheet, opacityOf }: Stage): void {
-  if (!clock.loop) return
+  if (!clock.loop || !clock.fade) return
   const { moved, seen, settings } = timeline
   const { total } = clock
-  const [here, gone] = [short((0.3 / total) * 100), short(((total - FADE) / total) * 100)]
+  const [here, gone] = [short((0.3 / total) * 100), short(((total - clock.fade) / total) * 100)]
   const growing = new Set(comers(timeline).map((comer) => comer.fader))
   for (const el of new Set([...moved, ...growing])) {
     if (seen.has(el) || settings.has(settingKey(el, 'opacity')) || within(el)) continue
@@ -95,8 +95,8 @@ function playSeen(timeline: Timeline, within: Within, clock: Clock, { sheet, opa
     // there from the start: once hidden, it comes back when the rest has faded out
     const keyframes =
       sorted[0]?.value === '0' && !unseen.has(el)
-        ? track('opacity', full, sorted, clock, REPAINT)
-        : track('opacity', '0', sorted, clock, within(el) ? 0 : FADE)
+        ? track('opacity', full, sorted, clock, clock.repaint)
+        : track('opacity', '0', sorted, clock, within(el) ? 0 : clock.fade)
     sheet.fade(el, keyframes, timing(clock))
   }
 }
@@ -108,8 +108,8 @@ type Within = (el: string) => boolean
  * What is unseen when a round starts and fades out when it ends. Something inside it that did the same would be twice
  * as pale on the way out: it stays as it is and goes back unseen.
  */
-function comingAndGoing(timeline: Timeline, parents: Map<string, string>, { loop }: Clock): Within {
-  if (!loop) return () => false
+function comingAndGoing(timeline: Timeline, parents: Map<string, string>, { loop, fade }: Clock): Within {
+  if (!loop || !fade) return () => false
   const { moved, seen, unseen, settings } = timeline
   const back = new Set([...moved, ...comers(timeline).map((comer) => comer.fader)])
   const does = (el: string): boolean => {
@@ -135,7 +135,7 @@ function playBorders({ marks, done, borders }: Timeline, clock: Clock, sheet: Sh
       spans.some(([a, b]) => time >= a && time < b) ? paint('accent') : time >= doneAt ? paint('green') : own
     const cuts = [...new Set([...spans.flat(), doneAt].filter(Number.isFinite))].sort((a, b) => a - b)
     const changes = cuts.map((at) => ({ at, value: colorAt(at + 1e-6), ramp: 0.2 }))
-    sheet.play(el, track('stroke', own, changes, clock, REPAINT), timing(clock))
+    sheet.play(el, track('stroke', own, changes, clock, clock.repaint), timing(clock))
   }
 }
 
@@ -147,8 +147,8 @@ function growthFrom(side: string): { scale: string; origin: string } {
 }
 
 /** What is hidden at the end goes back to its place and size just before it comes back. */
-const homeOf = (timeline: Timeline, el: string, value: string, { loop, total }: Clock): Change[] =>
-  loop && isHidden(timeline, el) ? [{ at: total - REPAINT - 0.02, value, ramp: 0.02 }] : []
+const homeOf = (timeline: Timeline, el: string, value: string, { loop, total, repaint }: Clock): Change[] =>
+  loop && isHidden(timeline, el) ? [{ at: total - repaint - 0.02, value, ramp: 0.02 }] : []
 
 function playGrow({ el, fader, from, at, dur, ease }: Grow, timeline: Timeline, clock: Clock, sheet: Sheet): void {
   const { scale, origin } = growthFrom(from)
@@ -207,10 +207,22 @@ function playFlows({ flows }: Timeline, clock: Clock, { find, sheet, paint, elId
     }
 }
 
+/** A halo behind something for the time of a step: it comes and goes in a moment. */
+function playGlows({ glows }: Timeline, clock: Clock, stage: Stage): void {
+  for (const { box, from, until, color } of glows) {
+    const id = haloBehind(box, color, stage)
+    const changes = [
+      { at: from, value: '1', ramp: 0.3 },
+      { at: Math.max(from + 0.3, until - 0.3), value: '0', ramp: 0.3 },
+    ]
+    stage.sheet.play(id, track('opacity', '0', changes, clock), timing(clock, 'linear'))
+  }
+}
+
 /** The captions in the order of time, each until the next one; the same text twice in a row goes on. */
-function spokenLines(says: Say[], { total, loop }: Clock): Say[] {
+function spokenLines(says: Say[], { total, loop, fade }: Clock): Say[] {
   const lines = [...says].sort((a, b) => a.from - b.from)
-  lines.forEach((line, i) => (line.until = lines[i + 1]?.from ?? (loop ? total - FADE : total)))
+  lines.forEach((line, i) => (line.until = lines[i + 1]?.from ?? (loop ? total - fade : total)))
   const kept: Say[] = []
   lines.forEach((line, i) => {
     const same = i > 0 && lines[i - 1]!.text === line.text
@@ -227,10 +239,11 @@ function playCaptions({ says }: Timeline, clock: Clock, { width, height }: Canva
     sheet.captions.push(
       `<text id="${id}" class="cap" x="${short(width / 2)}" y="${short(height - 22)}">${esc(text)}</text>`,
     )
-    const goes = clock.loop || until < clock.total
-    // the last one of a round goes with all the rest; none goes before it has come
-    const last = clock.loop && i === lines.length - 1 && until >= clock.total - FADE - 1e-6
-    const out = last ? { at: until, ramp: FADE } : { at: until - 0.25, ramp: 0.25 }
+    // the last one of a round goes with all the rest, or stays to the end where nothing fades out; none goes before
+    // it has come
+    const last = clock.loop && i === lines.length - 1 && until >= clock.total - clock.fade - 1e-6
+    const goes = last ? clock.fade > 0 : clock.loop || until < clock.total
+    const out = last ? { at: until, ramp: clock.fade } : { at: until - 0.25, ramp: 0.25 }
     const changes = [
       { at: from, value: '1', ramp: 0.25 },
       ...(goes ? [{ ...out, at: Math.max(out.at, from + 0.25), value: '0' }] : []),
@@ -240,11 +253,11 @@ function playCaptions({ says }: Timeline, clock: Clock, { width, height }: Canva
 }
 
 /** How long before the end of a round a property goes back; `move` and its like wait for the next one, unseen. */
-const backIn = (prop: string) => (prop === 'opacity' ? FADE : isMove(prop) ? 0 : REPAINT)
+const backIn = (prop: string, { fade, repaint }: Clock) => (prop === 'opacity' ? fade : isMove(prop) ? 0 : repaint)
 
 /** Plays the steps, all in one round. */
 /** When the last thing a step began has come to rest: a step with a short `hold` is over before that. */
-function restsAt({ seen, settings, draws, grows, wipes, marks, done, says, flows }: Timeline): number {
+function restsAt({ seen, settings, draws, grows, wipes, marks, done, says, flows, glows }: Timeline): number {
   const changes = [...seen.values(), ...[...settings.values()].map((setting) => setting.changes)].flat()
   return Math.max(
     0,
@@ -260,6 +273,7 @@ function restsAt({ seen, settings, draws, grows, wipes, marks, done, says, flows
     ...[...done.values()].map((at) => at + 0.2),
     ...says.map((say) => say.from + 0.25),
     ...flows.map((flow) => flow.until),
+    ...glows.map((glow) => glow.until),
   )
 }
 
@@ -288,12 +302,13 @@ export function playSteps(
   for (const wipe of timeline.wipes) playWipe(wipe, timeline, clock, sheet)
   for (const { el, of, prop, initial, changes } of timeline.settings.values()) {
     const home = isMove(prop) ? homeOf(timeline, of, initial, clock) : []
-    const keyframes = track(prop, initial, [...changes, ...home], clock, backIn(prop))
+    const keyframes = track(prop, initial, [...changes, ...home], clock, backIn(prop, clock))
     // a second rule for the opacity of one element goes around it: the two count together
     if (prop === 'opacity') sheet.fade(el, keyframes, timing(clock))
     else sheet.play(el, keyframes, timing(clock))
   }
   playFlows(timeline, clock, stage)
+  playGlows(timeline, clock, stage)
   playCaptions(timeline, clock, canvas, stage)
   return { seconds: clock.total, plays: clock.loop ? 'loop' : 'once' }
 }
