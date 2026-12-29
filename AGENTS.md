@@ -70,3 +70,9 @@ bun scripts/fixtures.ts       # the snapshots in fixtures/drawings and of the ki
 - User-visible changes get a line under `[Unreleased]` in `CHANGELOG.md`.
 - A new kind or helper needs a reason from what agents wrote without it (`docs/design.md`, "Why"): it must take decisions away,
   not shorten syntax.
+
+## Releases
+
+The version is in `package.json`. A pushed tag `vX.Y.Z` publishes to npm through Trusted Publishing (the `release` job
+in `ci.yml`) and makes a GitHub release; `[Unreleased]` in `CHANGELOG.md` gets the version and the date in the commit
+that bumps it. `bun run test:pack` installs the packed file in an empty folder and runs the command there.

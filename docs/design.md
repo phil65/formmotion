@@ -74,7 +74,7 @@ dashed line that draws itself has no standard recipe (four files, four workaroun
 - First target: complex SVGs, animated and in several layers (illustrations, banners, stories in phases), the aim the
   project began with. Diagrams and the kinds stay what they are; what is built next is judged by that target.
 - No blind judging of the 33 clips: the owner looks at them live some time.
-- Publishing on npm waits.
+- Publishing on npm waited at first; later that day the owner asked for a first release (0.1.0).
 
 ## What is built (2026-12-28)
 

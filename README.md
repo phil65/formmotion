@@ -3,12 +3,14 @@
 Graphics and clips as data, for agents: a small file becomes an animated (or static) SVG for a README or docs, or a clip
 drawn frame by frame.
 
-**State: a trial, not published.** The plan, and the measurements it rests on, are in [docs/design.md](docs/design.md).
+**State: a trial** (`version: 0`: the format may change without a migration). The plan, and the measurements it rests
+on, are in [docs/design.md](docs/design.md).
 
 ```bash
-bun src/cli.ts guide                         # what can be written: format, clips, and the kinds
-bun src/cli.ts login.draw.yaml -o login.svg  # a drawing as data, or a kind (`sequence`, `waterfall`) with a few lines
-bun src/cli.ts intro.clip.js                 # a clip: frame(t) gives one SVG; writes a page that plays it
+bun add formmotion                              # the command needs Bun; the library runs in a browser too
+bunx formmotion guide                           # what can be written: format, clips, and the kinds
+bunx formmotion login.draw.yaml -o login.svg    # a drawing as data, or a kind (`sequence`, `waterfall`) with a few lines
+bunx formmotion intro.clip.js                   # a clip: frame(t) gives one SVG; writes a page that plays it
 ```
 
 The idea in short: writing SVG by hand costs an agent many tokens and several rounds, and a shorter syntax for the same

@@ -45,6 +45,7 @@
     "fmt": "bun fmt --no-script src test scripts",
     "fmt:check": "bun fmt --no-script --check src test scripts",
     "test": "bun test",
+    "test:pack": "bun scripts/pack-smoke.ts",
     "kinds": "bun scripts/kinds.ts && bun fmt --no-script src/kinds.ts"
   },
   "dependencies": {
