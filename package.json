@@ -1,6 +1,6 @@
 {
   "name": "formmotion",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Graphics and clips as data: a small file becomes an animated SVG or a clip",
   "license": "MIT",
   "repository": {
