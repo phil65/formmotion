@@ -75,6 +75,10 @@ dashed line that draws itself has no standard recipe (four files, four workaroun
   project began with. Diagrams and the kinds stay what they are; what is built next is judged by that target.
 - No blind judging of the 33 clips: the owner looks at them live some time.
 - Publishing on npm waited at first; later that day the owner asked for a first release (0.1.0).
+- A core in Rust with bindings (TypeScript one of them, so nothing is built twice) is a candidate for later, when the
+  first user outside JavaScript is there. What it costs: the port (the fixtures say byte for byte when it is done),
+  pele's layout by hand from then on instead of a copy, a slower loop while the format still moves, the kinds in Rust
+  too. Programs and clips stay with the JavaScript binding: a program only returns data.
 
 ## What is built (2026-12-28)
 
