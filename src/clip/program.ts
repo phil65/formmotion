@@ -2,10 +2,9 @@
  * A clip as a program: `export const clip = { size: [1280, 720], seconds: 8, fps: 30 }` and
  * `export function frame(t)`, which gives the picture of the moment t (seconds) as one SVG, as text.
  */
+import { CodeError, type Generator, generatorOf } from 'madmanscript'
 import { rollOf } from '../dice.js'
 import { HOST } from '../host.js'
-import { CodeError } from '../sandbox/code.js'
-import { generatorOf, type Generator } from '../sandbox/generator.js'
 
 export interface Clip {
   size: [number, number]

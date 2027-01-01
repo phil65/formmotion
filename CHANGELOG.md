@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Programs run in the sandbox of the package `madmanscript` instead of a copy in this one; what they may do and what they
+  give is the same.
+
 ## [0.1.0] - 2026-12-29
 
 - The project begins. `formmotion file.draw.yaml` makes an animated SVG from a drawing as data (nodes and edges without

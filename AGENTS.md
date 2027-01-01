@@ -9,7 +9,7 @@ decided: `docs/design.md`.
 
 ```bash
 bun install
-bun test                      # all tests; one file: bun test test/sandbox.test.ts
+bun test                      # all tests; one file: bun test test/kinds.test.ts
 bun run typecheck             # bun check
 bun run lint                  # warnings fail
 bun run fmt                   # single quotes, no semicolons, 120 columns
@@ -23,9 +23,9 @@ bun scripts/fixtures.ts       # the snapshots in fixtures/drawings and of the ki
 
 ## Layout
 
-- `src/sandbox/`: runs a program somebody else wrote (psychoscript): `export default function name(input, dice)`, no clock,
-  no chance but the dice, and only the host's functions it was given (`functions`). Copied from formhouse's `src/sandbox`;
-  when formhouse fixes something there, take it over.
+- The sandbox is the package [madmanscript](https://github.com/phil65/madmanscript) (`generatorOf`): it runs a program
+  somebody else wrote, `export default function name(input, dice)`, with no clock, no chance but the dice, and only the
+  functions it was given (`src/host.ts`). What is wrong in it is fixed there, not here.
 - `src/drawing/`: `compile(data)` makes the SVG from the data of a drawing and says what is wrong with them. `compile.ts`
   calls the stages in order: reading (`theme`, `nodes`, `edges`, `specs`, `groups`), placing (`layered` and `route-wires`: the layered layout, for a diagram
   without `ranks`; `ranks`, `layout`, `detours`, `ports`, `wires`, `labels`: the nodes as `ranks` writes them; `canvas`, `sides`,
@@ -59,7 +59,7 @@ bun scripts/fixtures.ts       # the snapshots in fixtures/drawings and of the ki
 
 - Bun does everything: install, tests, lint, format, type check, the package build and scripts. No Node-only scripts, no
   `tsc`. Python (through uv) only for scripts that drive a browser or ffmpeg.
-- Runtime dependencies are `psychoscript` and `yaml`, nothing else. No `==` pins.
+- Runtime dependencies are `madmanscript` and `yaml`, nothing else. No `==` pins.
 - Same input, same output, byte for byte: no clock, no `Math.random`; chance comes from named dice.
 - `version: 0` or none means trial: the format may change without a migration.
 - Errors and warnings are read by agents: say what is wrong **and what to write instead**.

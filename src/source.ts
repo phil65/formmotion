@@ -1,10 +1,9 @@
 /** From a file to the data of a drawing: YAML as it stands, a program by running it, a `kind:` file through its kind. */
+import { CodeError, generatorOf } from 'madmanscript'
 import { parse } from 'yaml'
 import { rollOf } from './dice.js'
 import { HOST } from './host.js'
 import { KINDS } from './kinds.js'
-import { CodeError } from './sandbox/code.js'
-import { generatorOf } from './sandbox/generator.js'
 
 export interface Given {
   /** The file's name: its ending says what it is, and it is the seed of the dice. */

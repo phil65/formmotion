@@ -70,16 +70,26 @@ describe('a file that names a kind', () => {
   })
 })
 
-describe('measure and wrap, called by a program', () => {
-  const says = async (call: string) => {
-    try {
-      await drawingOf({ name: 'a.draw.ts', text: `export default function drawing() {\n  return ${call}\n}` })
-    } catch (error) {
-      return [(error as Error).message, (error as { line?: number }).line]
-    }
-    throw new Error('it ran')
+const says = async (call: string) => {
+  try {
+    await drawingOf({ name: 'a.draw.ts', text: `export default function drawing() {\n  return ${call}\n}` })
+  } catch (error) {
+    return [(error as Error).message, (error as { line?: number }).line]
   }
+  throw new Error('it ran')
+}
 
+describe('a program', () => {
+  test.each([
+    ['Date.now()', 'there is no clock here'],
+    ['Math.random()', 'Math.random is another number each time'],
+    ['require("node:fs")', 'nothing can be loaded here'],
+  ])('has no %s, as its guides say', async (call, message) => {
+    expect(await says(call)).toEqual([expect.stringContaining(message), 2])
+  })
+})
+
+describe('measure and wrap, called by a program', () => {
   test.each([
     ['wrap("a b", 100)', 'wrap(text, max, size, {bold, font}): size is a number of px above 0, got nothing'],
     ['wrap("a b", NaN, 14)', 'max is a number of px above 0'],
