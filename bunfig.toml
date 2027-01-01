@@ -1,3 +1,5 @@
 [install]
 # Supply chain: only versions published at least 12 hours ago (43200s).
 minimumReleaseAge = 43200
+# Our own: the waiting period protects nothing for it.
+minimumReleaseAgeExcludes = ["madmanscript"]

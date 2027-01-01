@@ -11,7 +11,7 @@ written once that takes a tiny data file and makes the whole graphic (layout, lo
 agent writes a short program in JavaScript against one of two plain bottom layers.
 
 It belongs to the family of formcad, formhouse and formfolk: a declarative file, optionally a sandboxed program
-(psychoscript) that returns the same data, `version: 0` as trial, errors that say what to write.
+(madmanscript) that returns the same data, `version: 0` as trial, errors that say what to write.
 
 ## Why (measured)
 
@@ -111,9 +111,8 @@ The trial's folder (`experiments/compact-drawings` in the owner's workspace, not
 | Agent-written files as fixtures: 23 `.draw.yaml` / `.draw.ts` (`runs/*/draw`, `draw2`), 6 more (`runs/c-*/draw`), 2 kind files (`runs/n-a/kind`, `runs/n-d/kind`), 6 `clip.js` (`runs/c-*/frames`) | `runs/` | `test/fixtures/` |
 | Patterns in what agents wrote | `PATTERNS.md` | the section above |
 
-The sandbox is formhouse's (`src/sandbox/`: `code.ts`, `generator.ts`, `regexes.ts`, 486 lines, on `psychoscript`
-^0.21). formhouse does not export it, so it is copied here, with a note where it is from. A shared package would be the
-tidy end.
+The sandbox was first a copy of formhouse's (`src/sandbox/`, about 500 lines on `psychoscript`). Since 2027-01-01 it is the
+package `madmanscript`, made from the same code; formmotion uses `generatorOf`, `CodeError` and the type `Functions` of it.
 
 ## Known faults of the compiler
 
@@ -224,7 +223,7 @@ Each step ends with `bun test`, `bun run typecheck`, `bun run lint`, `bun run fm
 Done differently than written above (2026-12-28, while building):
 
 - Step 2: not helper source before a program but **functions of the host** that a program may call (`functions` in
-  `generatorOf`): no text to splice in, and `measure` runs natively.
+  `generatorOf`): no text to splice in, and `measure` runs natively. The copied files are gone since: `madmanscript`.
 - Step 4: files are read with the `yaml` package, not Bun's own YAML, so the library also runs in Node and on a page.
   The fixtures came out the same.
 - Step 5: kinds are not type-checked, linted or formatted (they are sandbox programs, written fast; the strict index
@@ -250,7 +249,7 @@ needs Remotion.
 ## Rules for the repo (as in formfolk)
 
 Bun does everything (install, tests, lint, format, type check, build with `bun build --dts`); no `tsc`, no Node-only
-scripts; Python through uv only for `scripts/clip.py`. No runtime dependency beyond `psychoscript` and `yaml`. Same input,
+scripts; Python through uv only for `scripts/clip.py`. No runtime dependency beyond `madmanscript` and `yaml`. Same input,
 same output: no clock, no `Math.random`, chance from named dice. `version: 0` or none means trial. Errors and warnings
 say what is wrong and what to write instead. A field gets into the types only when it works. English first; relative
 imports in `src` end in `.js`; short modules, small functions; comments only where they say what the code doesn't.

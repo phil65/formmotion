@@ -1,6 +1,6 @@
 /** What every program may call beside its own functions: what it cannot find out by itself. */
+import type { Functions } from 'madmanscript'
 import { measure, wrap, type TextOptions } from './measure.js'
-import type { HostFunctions } from './sandbox/generator.js'
 
 const MEASURE = 'measure(text, size, {bold, font})'
 const WRAP = 'wrap(text, max, size, {bold, font})'
@@ -28,8 +28,9 @@ function options(value: unknown, call: string): TextOptions {
   return { bold: bold === true, ...(font !== undefined && { font }) }
 }
 
-export const HOST: HostFunctions = {
-  measure: (given, size, more) => measure(text(given, MEASURE), px(size, 'size', MEASURE), options(more, MEASURE)),
-  wrap: (given, max, size, more) =>
+export const HOST: Functions = {
+  measure: (given: unknown, size: unknown, more: unknown) =>
+    measure(text(given, MEASURE), px(size, 'size', MEASURE), options(more, MEASURE)),
+  wrap: (given: unknown, max: unknown, size: unknown, more: unknown) =>
     wrap(text(given, WRAP), px(max, 'max', WRAP), px(size, 'size', WRAP), options(more, WRAP)),
 }
