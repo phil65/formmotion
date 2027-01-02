@@ -201,9 +201,11 @@ function playFlows({ flows }: Timeline, clock: Clock, { find, sheet, paint, elId
       const t1 = Math.max(t0, part(until))
       const motion = `dur="${short(total)}s" ${rounds} calcMode="linear" keyTimes="0;${t0};${t1};1" keyPoints="${points}"`
       sheet.dots.push(dotSvg({ pathEl: wireEl(found.edge), r: 4, motion, id }, paint))
+      // on a short way it comes and goes faster
+      const pace = Math.min(1, (until - from) / 0.13)
       const changes = [
-        { at: from, value: '1', ramp: 0.05 },
-        { at: Math.max(from + 0.05, until - 0.08), value: '0', ramp: 0.08 },
+        { at: from, value: '1', ramp: 0.05 * pace },
+        { at: until - 0.08 * pace, value: '0', ramp: 0.08 * pace },
       ]
       sheet.play(id, track('opacity', '0', changes, clock), timing(clock, 'linear'))
     }

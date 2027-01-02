@@ -21,7 +21,9 @@ const stage = document.getElementById('stage')
 let shown = -1
 globalThis.__draw = (t) => {
   if (!which.length) return
-  const frame = which[Math.min(which.length - 1, Math.max(0, Math.round(t * clip.fps)))]
+  const last = which.length - 1
+  // the last frame is the end, however little of a whole frame a short clip has
+  const frame = which[t >= clip.seconds ? last : Math.min(last, Math.max(0, Math.round(t * clip.fps)))]
   if (frame !== shown) { stage.innerHTML = texts[frame]; shown = frame }
 }
 let start = performance.now()
@@ -30,7 +32,7 @@ stage.onclick = () => { start = performance.now() }
 if (location.hash.includes('manual')) __draw(0); else tick()
 `
 /** SHA-256 of `PLAYER`: only this fixed player script runs, nothing a frame brings along, and nothing from elsewhere. */
-const PLAYER_HASH = 'sha256-XnkOYejZdcQpPf6tZbLejgvPlsbCNX/s0adQblvkP1M='
+const PLAYER_HASH = 'sha256-mrZpz0qF7/bQYLBtqdUi2pTZ7iEMysLmJ9HKvDxwbeU='
 const POLICY = `default-src 'none'; script-src '${PLAYER_HASH}'; style-src 'unsafe-inline'; img-src data:; font-src data:; frame-src 'none'; object-src 'none'`
 
 /**

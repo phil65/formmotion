@@ -134,31 +134,28 @@ const at = (points: Point[], u: number): Point => {
   return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]
 }
 
-const MAX_SEGMENT_SAMPLES = 2000
-const MAX_PATH_SAMPLES = 10_000
+/** Points of one path: on a longer one they are further apart. */
+const MOST = 10_000
 
-/** Points along a path, at most about `step` apart. */
+/** Points along a path to its end, at most about `step` apart. */
 export function pointsAlong(d: string, step = 6): Point[] {
-  const out: Point[] = []
+  const pieces: Point[][] = []
   let here: Point = [0, 0]
-  let begin: Point = [0, 0]
+  let begin = here
   for (const { cmd, points } of segmentsOf(d) ?? []) {
-    if (out.length >= MAX_PATH_SAMPLES) break
-    if (cmd === 'Z') {
-      if (here[0] !== begin[0] || here[1] !== begin[1]) {
-        const far = Math.hypot(begin[0] - here[0], begin[1] - here[1])
-        const count = Math.min(MAX_PATH_SAMPLES - out.length, MAX_SEGMENT_SAMPLES, Math.max(1, Math.ceil(far / step)))
-        for (let i = 1; i <= count; i++) out.push(at([here, begin], i / count))
-      }
-      here = begin
-      continue
-    }
-    const all = cmd === 'M' ? points : [here, ...points]
-    const far = all.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - all[i]![0], p[1] - all[i]![1]), 0)
-    const count = Math.min(MAX_PATH_SAMPLES - out.length, MAX_SEGMENT_SAMPLES, Math.max(1, Math.ceil(far / step)))
-    for (let i = cmd === 'M' ? count : 1; i <= count; i++) out.push(at(all, i / count))
-    here = points.at(-1)!
-    if (cmd === 'M') begin = here
+    if (cmd === 'M') begin = points[0]!
+    // `Z` is a line back to where this part of the path began
+    const [x, y] = here
+    if (cmd !== 'Z') pieces.push(cmd === 'M' ? points : [here, ...points])
+    else if (x !== begin[0] || y !== begin[1]) pieces.push([here, begin])
+    here = cmd === 'Z' ? begin : points.at(-1)!
   }
-  return out
+  const lengths = pieces.map((all) =>
+    all.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - all[i]![0], p[1] - all[i]![1]), 0),
+  )
+  const apart = Math.max(step, lengths.reduce((sum, far) => sum + far, 0) / MOST)
+  return pieces.flatMap((all, i) => {
+    const count = Math.ceil(lengths[i]! / apart) || 1
+    return Array.from({ length: count }, (_, k) => at(all, (k + 1) / count))
+  })
 }

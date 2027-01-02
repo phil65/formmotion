@@ -2,7 +2,7 @@
 import type { Obj } from './input.js'
 import { haloBehind, movable, type Stage } from './sheet.js'
 import type { Target } from './targets.js'
-import { BAD_CSS, short } from './text.js'
+import { isCssValue, NO_CSS, short } from './text.js'
 import { isMove } from './timeline.js'
 
 /** One entry of `motion`, for one of the things it names. */
@@ -22,9 +22,8 @@ type Verb = (x: Target, turn: Turn, stage: Stage) => void
 const CSS_PROP = /^[a-zA-Z-][a-zA-Z0-9-]*$/
 
 function readEase(m: Obj, fallback: string, where: string, err: (text: string) => void): string {
-  if (m.ease === undefined) return fallback
-  const value = String(m.ease)
-  if (BAD_CSS.test(value)) {
+  const value = String(m.ease ?? fallback)
+  if (!isCssValue(value)) {
     err(`${where}.ease: "${value}" is no CSS easing; write e.g. linear, ease-in-out or cubic-bezier(...)`)
     return fallback
   }
@@ -132,9 +131,9 @@ const anim: Verb = (x, { m, where, dur, offset, delay }, { err, num, sheet }) =>
   if (times.some((time, k) => !(time >= 0 && time <= 1) || time < (times[k - 1] ?? 0)))
     return err(`${where}: times are parts of a round, rising from 0 to 1, like times: [0, 0.2, 1]`)
   const formatted = values.map((v) => String(withUnit(prop, v)))
-  const bad = formatted.find((text) => BAD_CSS.test(text))
+  const bad = formatted.find((text) => !isCssValue(text))
   if (bad !== undefined)
-    return err(`${where}.values: "${bad}" cannot contain <, >, {, } or ; — write a CSS value for ${prop}`)
+    return err(`${where}.values: "${bad}" cannot contain ${NO_CSS} — write a CSS value for ${prop}`)
   const start = m.once ? `${short(num(m.delay, 0, where) + offset)}s` : delay
   // two values at one moment are a jump: the second comes a hair later, or the first would not count
   let before = -1

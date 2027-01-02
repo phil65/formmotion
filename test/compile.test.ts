@@ -2113,7 +2113,83 @@ describe('validation, limits, and correctness fixes', () => {
     const afterClose = pts.slice(pts.findLastIndex(([x, y]) => x === 0 && y === 0) + 1)
     expect(afterClose.length).toBeGreaterThan(0)
     expect(afterClose[0]![0]).toBeLessThan(10)
-    expect(pointsAlong('M0 0 L1000000000 0', 4).length).toBeLessThanOrEqual(2001)
+    expect(pointsAlong('M0 0 L1000000000 0', 4).length).toBeLessThanOrEqual(10_001)
+  })
+
+  test('a long path has points up to its end, evenly apart', () => {
+    for (const long of [8000, 1e7]) {
+      const points = pointsAlong(`M0 0 H${long} V${long} H0 V0 H${long} V50 Z`, 4)
+      expect(points.at(-1)).toEqual([0, 0])
+      expect(points.length).toBeLessThan(10_010)
+      const gaps = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i]![0], p[1] - points[i]![1]))
+      expect(Math.max(...gaps)).toBeLessThan((long * 6.01) / 9_990)
+    }
+  })
+
+  test('a shape goes along many long lines without taking long', () => {
+    const shapes = [
+      { id: 'dot', circle: [0, 0, 5] },
+      { id: 'way', path: 'M0 0 H8000' },
+    ]
+    const began = performance.now()
+    const { errors, svg } = compile({
+      version: 0,
+      size: [100, 100],
+      shapes,
+      steps: [{ along: { dot: Array.from({ length: 100 }, () => 'way') } }],
+    })
+    expect(errors).toEqual([])
+    expect(svg).toContain('translate:8000px 0px')
+    expect(performance.now() - began).toBeLessThan(2000)
+  })
+
+  test('a label beside a very large frame costs no more than beside a small one', () => {
+    const shapes = [{ on: 'a', rect: [0, 0, 1_000_000_000, 10] }]
+    const began = performance.now()
+    const { errors } = compile({ version: 0, edges: ['a > b: to'], groups: { g: 'a' }, shapes, ranks: ['a', 'b'] })
+    expect(errors).toEqual([])
+    expect(performance.now() - began).toBeLessThan(1000)
+  })
+
+  test('strings in CSS values are kept, and what the CSS holds is XML', () => {
+    const shape = { id: 'a', path: 'M0 0L10 10' }
+    const drawn = (values: string[], prop = 'd') =>
+      compile({ version: 0, size: [100, 100], shapes: [shape], motion: [{ anim: 'a', prop, values }] })
+    expect(drawn(['path("M0 0L10 10")', 'path("M0 0L10 20")']).svg).toContain('100%{d:path("M0 0L10 20")}')
+    expect(drawn(['url(#a&b)', 'url("x?a;b<c")'], 'fill').svg).toContain(
+      '0%{fill:url(#a&amp;b)}100%{fill:url("x?a;b&lt;c")}',
+    )
+    const fill = compile({ version: 0, size: [100, 100], shapes: [{ rect: [0, 0, 10, 10], fill: 'url("#a")' }] })
+    expect(fill.svg).toContain('fill:url(&quot;#a&quot;)')
+    for (const value of ['path("M0 0', "it's", '"a"}b{', 'red;fill:blue'])
+      expect(drawn(['none', value]).errors).toHaveLength(1)
+  })
+
+  test('an empty ease or dur is none', () => {
+    const shapes = [{ id: 'a', rect: [0, 0, 10, 10] }]
+    const made = (more: object) =>
+      compile({
+        version: 0,
+        size: [100, 100],
+        shapes: [...shapes, { id: 'l', line: [0, 0, 9, 9] }],
+        motion: [{ pulse: 'a', ...more }],
+        steps: [{ draw: 'l', ...more }],
+      }).svg
+    expect(made({ ease: null, dur: null })).toBe(made({})!)
+  })
+
+  test.each([Infinity, 0, -1, 'soon'])('without steps too, loop: %p is an error', (loop) => {
+    const { errors, svg } = compile({
+      version: 0,
+      size: [100, 100],
+      shapes: [{ id: 'a', rect: [0, 0, 10, 10] }],
+      motion: [{ anim: 'a', prop: 'opacity', values: [0, 1], at: [0, 1] }],
+      loop,
+    })
+    expect(errors).toEqual([
+      `loop: "${loop}" is no time; write the seconds of a whole round, like loop: 8, or loop: false to play once`,
+    ])
+    expect(svg).toBeUndefined()
   })
 
   test('motion flow dots is validated as an integer from 1 to 100', () => {
@@ -2153,6 +2229,41 @@ describe('validation, limits, and correctness fixes', () => {
         expect(times[i]!).toBeLessThanOrEqual(1)
       }
     }
+  })
+
+  test('a dot runs over all its links within its step, however short', () => {
+    const names = Array.from({ length: 13 }, (_, i) => `n${i}`)
+    const chain = names.join(' > ')
+    const runs = (hold: number) => {
+      const { svg, warnings } = compile({
+        version: 0,
+        edges: [chain],
+        loop: 1,
+        fade: false,
+        steps: [{ flow: chain, hold }],
+      })
+      const times = [...svg!.matchAll(/keyTimes="0;([\d.]+);([\d.]+);1"/g)].map((m) => [Number(m[1]), Number(m[2])])
+      return { times, warnings }
+    }
+    const { times, warnings } = runs(1)
+    expect(warnings).toEqual([])
+    expect(times).toHaveLength(12)
+    times.forEach(([from, until], i) => {
+      expect(until!).toBeGreaterThan(from!)
+      expect(until!).toBeLessThanOrEqual(0.9)
+      if (i) expect(from!).toBe(times[i - 1]![1]!)
+    })
+    expect(runs(0.2).warnings).toEqual([
+      'steps[0].flow: the step leaves the dot 0.1 s, too little to be seen on its way; write hold: 6',
+    ])
+  })
+
+  test('a step that is over when its line is drawn says that its dot has no time', () => {
+    const { svg, warnings } = compile({ ...diagram, steps: [{ draw: 'a > b', flow: 'a > b', hold: 0.5 }] })
+    expect(svg).toBeDefined()
+    expect(warnings).toEqual([
+      'steps[0].flow: the step leaves the dot 0 s, too little to be seen on its way; write hold: 1.5',
+    ])
   })
 
   test('rejects non-numeric origin, translate, size/rect coercions, and negative step timings', () => {

@@ -2,8 +2,19 @@
 
 ## [Unreleased]
 
-- Tightened sandbox, CSP, and CSS/SVG validation: `wrap()` now uses binary search with precomputed word widths and bounded host px arguments; clip pages use a SHA-256 CSP hash over a static player script and stricter frame sanitization; `compile()` escapes card/opacity attributes and rejects unsafe CSS characters, unbounded path/dot counts, ReDoS wildcard patterns, non-monotonic SMIL `keyTimes`, non-numeric/negative timings, duplicate `ranks`, and non-finite kind options.
-- Clip runner now caps `clip.size` at 8192 px, always includes `t = 0`, reports `export default` clearly, halves batches on step-limit splits, and `scripts/clip.py` reads only the page header. CLI drawing writes report filesystem errors cleanly.
+- Drawings: colours, easings and values that would end their CSS rule too early are errors (strings such as `path("…")`
+  are fine), and the CSS is written as XML, so `url(#a&b)` no longer breaks the file. Errors too for an `opacity` outside
+  0 to 1, numbers that are none (`true`, an empty text), a negative `hold`, `dur` or `stagger`, more than 100 `dots`, a
+  node that stands in `ranks` twice, a `background` that is no colour, and a `loop` that is no time without `steps` as well.
+- Drawings: a dot that flows in a step stays within it however short it is, and a warning says when that is too short to
+  be seen; a path that is closed with `Z` is followed back to where it began; very long paths, large frames and `along`
+  over many lines no longer take all the time and memory.
+- `wrap()` no longer runs for ever at a huge width; its lines are the same as before. Programs may ask `measure` and `wrap`
+  for up to 100,000 px.
+- Clips: `clip.size` is at most 8192 px a side, there is always a frame at 0, and the page shows the last one of a very
+  short clip; `export default` is told what to write instead; HTML in a frame (`foreignObject`, `iframe`) and `javascript:`
+  written in entities are refused. The page runs only its own script, known by its hash.
+- The kinds refuse a `size`, `every` or `width` that is no finite number, and the command says so when it cannot write the SVG.
 
 ## [0.1.1] - 2027-01-02
 

@@ -100,6 +100,11 @@ describe('a clip', () => {
       'a frame is a still picture',
     ],
     [
+      'the same URL without quotes',
+      `${CLIP}export function frame(t) { return '<svg><a href=&#106;avascript:></a></svg>' }`,
+      'a frame is a still picture',
+    ],
+    [
       'an oversized clip',
       'export const clip = { size: [10000, 100], seconds: 1 }\nexport function frame(t) { return "<svg/>" }',
       'at most 8192',
@@ -123,6 +128,14 @@ describe('a clip', () => {
     const program = await clipProgram({ name: 'a.clip.js', text })
     expect(program.times).toEqual([0, 0.01])
   })
+
+  test('whose frames are too large for one run has each of them once, in their order', async () => {
+    const text = `export const clip = { size: [100, 100], seconds: 4, fps: 10 }
+export function frame(t) { return '<svg>' + t + ' ' + 'x'.repeat(1200000) + '</svg>' }`
+    const program = await clipProgram({ name: 'a.clip.js', text })
+    const frames = await framesOf(program)
+    expect(frames.map((frame) => Number(frame.slice(5, frame.indexOf(' '))))).toEqual(program.times)
+  }, 30_000)
 
   test('with no frame is told so without a line or a moment', async () => {
     expect(await wrong(CLIP)).toMatchObject({ line: undefined, t: undefined })
@@ -150,7 +163,39 @@ describe('a clip', () => {
   })
 })
 
+/** What the page shows at these moments: its script runs on a stage that only keeps what it is given. */
+function shown(page: string, moments: number[]): string[] {
+  const [, data, script] = /type="application\/json">([\s\S]*?)<\/script><script>([\s\S]*?)<\/script>/.exec(page)!
+  const stage = { innerHTML: '' }
+  const nodes: Record<string, unknown> = { stage, 'clip-data': { textContent: data } }
+  const own: { __draw?: (t: number) => void } = {}
+  new Function('document', 'location', 'globalThis', `var __draw = (t) => globalThis.__draw(t)\n${script}`)(
+    { getElementById: (id: string) => nodes[id] },
+    { hash: '#manual' },
+    own,
+  )
+  return moments.map((t) => {
+    own.__draw!(t)
+    return stage.innerHTML
+  })
+}
+
 describe('the page of a clip', () => {
+  test('ends with the last frame, also when the clip is shorter than half a frame', () => {
+    expect(shown(pageOf({ size: [1, 1], seconds: 0.01, fps: 10 }, ['a', 'end']), [0, 0.005, 0.01, 2])).toEqual([
+      'a',
+      'a',
+      'end',
+      'end',
+    ])
+    expect(shown(pageOf({ size: [1, 1], seconds: 1, fps: 2 }, ['a', 'b', 'end']), [0, 0.5, 0.9, 1])).toEqual([
+      'a',
+      'b',
+      'end',
+      'end',
+    ])
+  })
+
   const clip = { size: [200, 100] as [number, number], seconds: 1, fps: 2 }
 
   test('says what the clip is and holds each different frame once', () => {

@@ -49,21 +49,8 @@ function placesOn(line: Point[]): Place[] {
   })
 }
 
-/** Points along the border of a frame, as near to each other as those of a line. */
-function borderOf({ x, y, w, h }: Box, step = 4): Point[] {
-  const level = Array.from({ length: Math.ceil(w / step) + 1 }, (_, i) => Math.min(x + w, x + i * step))
-  const upright = Array.from({ length: Math.ceil(h / step) + 1 }, (_, i) => Math.min(y + h, y + i * step))
-  return [
-    ...level.flatMap((at): Point[] => [
-      [at, y],
-      [at, y + h],
-    ]),
-    ...upright.flatMap((at): Point[] => [
-      [x, at],
-      [x + w, at],
-    ]),
-  ]
-}
+/** Whether the border of a frame runs through a box. */
+const crosses = (frame: Box, box: Box) => meet(frame, box) && !holds(frame, box)
 
 /**
  * A label that stands on a node, on a line or on another label goes to the first place along its own line where it
@@ -80,16 +67,14 @@ export function clearLabels(wires: Wire[], { nodes }: Diagram, frames: Frame[] =
     bottom: 24,
   })
   const lines = wires.map((wire) => pointsAlong(wire.d, 4))
-  const borders = frames.map((frame) => borderOf(frame.box))
   const boxes = wires.map((wire) => (wire.edge.label ? boxOf(wire.edge.label, wire) : undefined))
   // a node hides the letters, another label makes both unreadable
   const seen = (box: Box, own: number) =>
     holds(inside, box) &&
     !rooms.some((room) => meet(room, box)) &&
     !boxes.some((other, i) => i !== own && other && meet(other, box))
-  const off = (box: Box, all: Point[][]) => !all.some((line) => line.some((p) => within(p, box)))
-  const clear = (box: Box, own: number) => seen(box, own) && off(box, lines)
-  const free = (box: Box, own: number) => clear(box, own) && off(box, borders)
+  const clear = (box: Box, own: number) => seen(box, own) && !lines.some((line) => line.some((p) => within(p, box)))
+  const free = (box: Box, own: number) => clear(box, own) && !frames.some((frame) => crosses(frame.box, box))
   wires.forEach((wire, i) => {
     const { edge } = wire
     if (!edge.label || wire.room || wire.on || edge.from === edge.to || free(boxes[i]!, i)) return

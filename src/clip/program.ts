@@ -94,13 +94,13 @@ async function batch(generator: Generator, seed: string, times: readonly number[
   }
 }
 
-/** All frames, in runs of `BATCH`; of half as many after a run that took too long or split on limits. */
+/** All frames, in runs of `BATCH`; of half as many after a run that took too long or had to be halved. */
 async function inBatches(generator: Generator, seed: string, times: readonly number[]): Promise<unknown[]> {
   const all: unknown[] = []
   let size = BATCH
-  for (let at = 0; at < times.length; at += size) {
+  while (all.length < times.length) {
     const began = performance.now()
-    const { frames, split } = await batch(generator, seed, times.slice(at, at + size))
+    const { frames, split } = await batch(generator, seed, times.slice(all.length, all.length + size))
     if (frames === null) throw new FrameError(NO_FRAME, undefined)
     all.push(...frames)
     if (split || performance.now() - began > LIMITS.timeout) size = Math.max(1, Math.ceil(size / 2))

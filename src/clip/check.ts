@@ -6,7 +6,8 @@ const BROKEN = /=\s*["'][^"']*?\b(NaN|undefined|Infinity)\b|>[^<]*\b(NaN)\b/
 /** A frame stands still: what moves by itself never gets the time to, and a picture has no business running code. */
 const MOVING =
   /<animate|<set[\s>/]|@keyframes|<script|<foreignObject|<iframe|<object|<embed|[\s/]srcdoc\s*=|[\s/]on[a-z]+\s*=|javascript\s*:/i
-const ATTR_VALUE = /=\s*(?:"([^"]*)"|'([^']*)')/g
+/** Also without quotes: the page that plays the clip reads its frames as HTML. */
+const ATTR_VALUE = /=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g
 
 /** Decodes numeric and common named HTML entities so obfuscated `javascript:` URLs are caught. */
 function decodeEntities(text: string): string {
@@ -21,7 +22,7 @@ function decodeEntities(text: string): string {
 
 function hasJavascriptUrl(frame: string): boolean {
   for (const match of frame.matchAll(ATTR_VALUE)) {
-    const raw = match[1] ?? match[2] ?? ''
+    const raw = match[1] ?? match[2] ?? match[3] ?? ''
     if (!raw.includes('&')) continue
     const decoded = [...decodeEntities(raw)].filter((ch) => ch.codePointAt(0)! > 32).join('')
     if (/javascript:/i.test(decoded)) return true

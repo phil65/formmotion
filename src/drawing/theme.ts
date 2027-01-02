@@ -1,7 +1,7 @@
 /** The colours: a palette per theme, and names like `green/20` made into CSS. */
 import { isObj, type Obj } from './input.js'
 import type { Messages } from './messages.js'
-import { BAD_CSS } from './text.js'
+import { isCssValue } from './text.js'
 
 type Palette = Record<string, string>
 
@@ -82,13 +82,16 @@ const OPACITY = /^(.*)\/([^/)]*)$/
 /** The colour for an area that has this one as its border: 14 % of it, unless it says itself how opaque it is. */
 export const tinted = (color: unknown) => (OPACITY.test(String(color)) ? color : `${color}/14`)
 
+/** In a colour a string stands only inside a function, as in `url("#id")`. */
+const isCssColour = (text: string) => isCssValue(text) && !/^[^(]*["']/.test(text)
+
 /** `err` hears of a colour that cannot be used as CSS, or an opacity that is none. */
 const painter =
   (palette: Palette, auto: boolean, wrongOpacity: (color: string) => void, wrongCss: (color: string) => void): Paint =>
   (c) => {
     if (c === undefined || c === null) return 'none'
     const text = String(c)
-    if (BAD_CSS.test(text)) {
+    if (!isCssColour(text)) {
       wrongCss(text)
       return 'none'
     }
@@ -112,7 +115,9 @@ export function readTheme(d: Obj, { err }: Messages): Theme {
   }
   const wrongCss = (color: string) => {
     if (!told.has(color))
-      err(`color "${color}": a CSS colour cannot contain <, >, {, } or ; — write a name or colour like "#58a6ff"`)
+      err(
+        `color "${color}": a CSS colour cannot contain <, >, {, }, ; or a quote outside of url(…) — write a name or colour like "#58a6ff"`,
+      )
     told.add(color)
   }
   const withAccent = (palette: Palette): Palette =>

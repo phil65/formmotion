@@ -6,7 +6,7 @@ import { pointsAlong } from './path.js'
 import { append, movable, type Stage } from './sheet.js'
 import { isSpec, parseSpec } from './specs.js'
 import { wireEl, type Target } from './targets.js'
-import { BAD_CSS, short } from './text.js'
+import { isCssValue, NO_CSS, short } from './text.js'
 import { appear, isMove, newTimeline, settingKey, vanish, type Timeline } from './timeline.js'
 
 const KEYS = [
@@ -100,13 +100,22 @@ function readBorders({ step, where, start, main, end }: Step, timeline: Timeline
   }
 }
 
-/** One dot runs over the links of the chain, one after the other. */
-function readFlow({ step, where, main, end }: Step, { flows }: Timeline, stage: Stage): void {
+/** Seconds on one link in which a dot can still be seen. */
+const SEEN = 0.05
+
+/** One dot runs over the links of the chain, one after the other, all in the time of the step. */
+function readFlow({ step, where, start, main, end }: Step, { flows }: Timeline, stage: Stage): void {
   if (step.flow === undefined) return
   const chain = parseSpec(String(step.flow), `${where}.flow`, stage)
   if (!chain.length) return
-  const a = main + 0.05
-  const b = Math.max(a + 0.1 * chain.length, end - 0.1)
+  const over = Math.max(main, end)
+  // a short step has less to spare before and after
+  const spare = Math.min(1, (over - main) / 0.3)
+  const [a, b] = [main + 0.05 * spare, over - 0.1 * spare]
+  if (b - a < SEEN * chain.length - 1e-9)
+    stage.warn(
+      `${where}.flow: the step leaves the dot ${short(b - a)} s, too little to be seen on its way; write hold: ${short(main - start + Math.max(1, chain.length / 2))}`,
+    )
   const at = (part: number) => a + ((b - a) * part) / chain.length
   chain.forEach((hops, h) => flows.push({ hops, from: at(h), until: at(h + 1), where: `${where}.flow` }))
 }
@@ -131,8 +140,8 @@ function settingValue(prop: string, value: unknown, where: string, turn: number 
     return String(op)
   }
   const text = Array.isArray(value) ? value.join(' ') : String(value)
-  if (BAD_CSS.test(text)) {
-    err(`${where}: "${text}" cannot contain <, >, {, } or ; — write a CSS value for ${prop}`)
+  if (!isCssValue(text)) {
+    err(`${where}: "${text}" cannot contain ${NO_CSS} — write a CSS value for ${prop}`)
     return SETTABLE[prop] ?? '1'
   }
   return text
@@ -256,10 +265,11 @@ function readAlong({ step, where, main, ease }: Step, timeline: Timeline, stage:
     const forward = wayOf(way, inAlong, stage)
     const points = step.reverse ? forward.reverse() : forward
     if (points.length < 2) continue
-    const lengths = points.reduce<number[]>(
-      (sums, p, i) => [...sums, i ? sums[i - 1]! + Math.hypot(p[0] - points[i - 1]![0], p[1] - points[i - 1]![1]) : 0],
-      [],
-    )
+    let length = 0
+    const lengths = points.map(([px, py], i) => {
+      const [bx, by] = points[i - 1] ?? [px, py]
+      return (length += Math.hypot(px - bx, py - by))
+    })
     for (const x of find.pick(id, inAlong)) {
       if (!x.box) {
         err(`${inAlong}: "${id}" has no place of its own that could go along a line`)
@@ -325,12 +335,12 @@ function readStep(step: Obj, where: string, then: number, timeline: Timeline, st
   if (rawStagger < 0) err(`${where}.stagger: ${rawStagger} is below 0; write seconds of 0 or more, like stagger: 0.15`)
   const stagger = Math.max(0, rawStagger)
   const drawn = drawable(step, where, stage)
-  let ease = step.ease === undefined ? undefined : String(step.ease)
-  if (ease !== undefined && BAD_CSS.test(ease)) {
+  let ease = step.ease === undefined || step.ease === null ? undefined : String(step.ease)
+  if (ease !== undefined && !isCssValue(ease)) {
     err(`${where}.ease: "${ease}" is no CSS easing; write e.g. linear, ease-in-out or cubic-bezier(...)`)
     ease = undefined
   }
-  const rawDur = step.dur === undefined ? undefined : num(step.dur, TWEEN, where)
+  const rawDur = step.dur === undefined || step.dur === null ? undefined : num(step.dur, TWEEN, where)
   if (rawDur !== undefined && rawDur < 0)
     err(`${where}.dur: ${rawDur} is below 0; write seconds of 0 or more, like dur: 0.6`)
   const drawDur = rawDur === undefined ? DRAW : Math.max(0, rawDur)
