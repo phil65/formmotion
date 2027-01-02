@@ -1,11 +1,12 @@
 /** `steps`: one after another. Reads them into a timeline. */
 import { centreOf, type Point } from './box.js'
 import { isObj, type Obj } from './input.js'
+import { toNumber } from './messages.js'
 import { pointsAlong } from './path.js'
 import { append, movable, type Stage } from './sheet.js'
 import { isSpec, parseSpec } from './specs.js'
 import { wireEl, type Target } from './targets.js'
-import { short } from './text.js'
+import { isCssValue, NO_CSS, short } from './text.js'
 import { appear, isMove, newTimeline, settingKey, vanish, type Timeline } from './timeline.js'
 
 const KEYS = [
@@ -99,29 +100,51 @@ function readBorders({ step, where, start, main, end }: Step, timeline: Timeline
   }
 }
 
-/** One dot runs over the links of the chain, one after the other. */
-function readFlow({ step, where, main, end }: Step, { flows }: Timeline, stage: Stage): void {
+/** Seconds on one link in which a dot can still be seen. */
+const SEEN = 0.05
+
+/** One dot runs over the links of the chain, one after the other, all in the time of the step. */
+function readFlow({ step, where, start, main, end }: Step, { flows }: Timeline, stage: Stage): void {
   if (step.flow === undefined) return
   const chain = parseSpec(String(step.flow), `${where}.flow`, stage)
-  const [a, b] = [main + 0.05, end - 0.1]
+  if (!chain.length) return
+  const over = Math.max(main, end)
+  // a short step has less to spare before and after
+  const spare = Math.min(1, (over - main) / 0.3)
+  const [a, b] = [main + 0.05 * spare, over - 0.1 * spare]
+  if (b - a < SEEN * chain.length - 1e-9)
+    stage.warn(
+      `${where}.flow: the step leaves the dot ${short(b - a)} s, too little to be seen on its way; write hold: ${short(main - start + Math.max(1, chain.length / 2))}`,
+    )
   const at = (part: number) => a + ((b - a) * part) / chain.length
   chain.forEach((hops, h) => flows.push({ hops, from: at(h), until: at(h + 1), where: `${where}.flow` }))
 }
 
 /** What somebody wrote for a property, as CSS. */
 function settingValue(prop: string, value: unknown, where: string, turn: number | undefined, stage: Stage): string {
-  const { err, num, paint } = stage
+  const { err, num, nums, paint } = stage
   if (prop === 'fill' || prop === 'stroke') return paint(value)
   if (prop === 'translate') {
-    if (Array.isArray(value) && value.length === 2) {
-      const [dx, dy] = inFrame([Number(value[0]), Number(value[1])], turn)
-      return `${short(dx)}px ${short(dy)}px`
-    }
-    err(`${where}: translate is [dx, dy], counted from where the shape is drawn`)
-    return '0px 0px'
+    const pair = nums(value, 2, where, 'translate: [dx, dy], counted from where the shape is drawn')
+    if (!pair) return '0px 0px'
+    const [dx, dy] = inFrame([pair[0]!, pair[1]!], turn)
+    return `${short(dx)}px ${short(dy)}px`
   }
   if (prop === 'rotate') return `${num(value, 0, where)}deg`
-  return Array.isArray(value) ? value.join(' ') : String(value)
+  if (prop === 'opacity') {
+    const op = toNumber(value)
+    if (!Number.isFinite(op) || op < 0 || op > 1) {
+      err(`${where}: opacity is a number from 0 to 1, like opacity: 0.5`)
+      return '1'
+    }
+    return String(op)
+  }
+  const text = Array.isArray(value) ? value.join(' ') : String(value)
+  if (!isCssValue(text)) {
+    err(`${where}: "${text}" cannot contain ${NO_CSS} — write a CSS value for ${prop}`)
+    return SETTABLE[prop] ?? '1'
+  }
+  return text
 }
 
 type Setter = (x: Target, prop: string, value: unknown, where: string) => void
@@ -179,8 +202,6 @@ function wayOf(way: unknown, where: string, stage: Stage): Point[] {
     const d = pathEl && lineOf(pathEl)?.d
     if (!d) err(`${where}: a shape goes along edges ("a > b") or along a path or line with an id`)
     const points = d ? pointsAlong(d, 4) : []
-    // a path that is closed goes back to where it began
-    if (d && /z\s*$/i.test(d) && points.length) points.push(points[0]!)
     return reverse ? points.reverse() : points
   }
   const told = stage.errors.length
@@ -244,10 +265,11 @@ function readAlong({ step, where, main, ease }: Step, timeline: Timeline, stage:
     const forward = wayOf(way, inAlong, stage)
     const points = step.reverse ? forward.reverse() : forward
     if (points.length < 2) continue
-    const lengths = points.reduce<number[]>(
-      (sums, p, i) => [...sums, i ? sums[i - 1]! + Math.hypot(p[0] - points[i - 1]![0], p[1] - points[i - 1]![1]) : 0],
-      [],
-    )
+    let length = 0
+    const lengths = points.map(([px, py], i) => {
+      const [bx, by] = points[i - 1] ?? [px, py]
+      return (length += Math.hypot(px - bx, py - by))
+    })
     for (const x of find.pick(id, inAlong)) {
       if (!x.box) {
         err(`${inAlong}: "${id}" has no place of its own that could go along a line`)
@@ -306,13 +328,22 @@ function drawable(step: Obj, where: string, { err, find }: Stage): Target[] {
 
 /** Reads one step that begins at `then` unless it says `at`; gives the time when it is over. */
 function readStep(step: Obj, where: string, then: number, timeline: Timeline, stage: Stage): number {
-  const { num, find } = stage
+  const { err, num, find } = stage
   const start = step.at === undefined ? then : Math.max(0, num(step.at, then, where))
   stage.checkKeys(step, KEYS, where)
-  const stagger = num(step.stagger, 0, where)
+  const rawStagger = num(step.stagger, 0, where)
+  if (rawStagger < 0) err(`${where}.stagger: ${rawStagger} is below 0; write seconds of 0 or more, like stagger: 0.15`)
+  const stagger = Math.max(0, rawStagger)
   const drawn = drawable(step, where, stage)
-  const ease = step.ease === undefined ? undefined : String(step.ease)
-  const drawDur = num(step.dur, DRAW, where)
+  let ease = step.ease === undefined || step.ease === null ? undefined : String(step.ease)
+  if (ease !== undefined && !isCssValue(ease)) {
+    err(`${where}.ease: "${ease}" is no CSS easing; write e.g. linear, ease-in-out or cubic-bezier(...)`)
+    ease = undefined
+  }
+  const rawDur = step.dur === undefined || step.dur === null ? undefined : num(step.dur, TWEEN, where)
+  if (rawDur !== undefined && rawDur < 0)
+    err(`${where}.dur: ${rawDur} is below 0; write seconds of 0 or more, like dur: 0.6`)
+  const drawDur = rawDur === undefined ? DRAW : Math.max(0, rawDur)
   const wait = drawn.length ? drawDur : 0
   const shown = find.pick(step.show, `${where}.show`)
   const hidden = find.pick(step.hide, `${where}.hide`)
@@ -322,8 +353,11 @@ function readStep(step: Obj, where: string, then: number, timeline: Timeline, st
   const span = stagger * Math.max(0, most - 1)
   // a tween that takes longer than the step would run into the next one
   const tweens = ['grow', 'wipe', 'move', 'along', 'set'].some((key) => step[key] !== undefined)
-  const tween = tweens ? num(step.dur, TWEEN, where) : 0
-  const end = start + num(step.hold, Math.max(1, wait + span + Math.max(0.7, tween)), where)
+  const tween = tweens ? (rawDur === undefined ? TWEEN : Math.max(0, rawDur)) : 0
+  const defaultHold = Math.max(1, wait + span + Math.max(0.7, tween))
+  const rawHold = num(step.hold, defaultHold, where)
+  if (rawHold < 0) err(`${where}.hold: ${rawHold} is below 0; write seconds of 0 or more, like hold: 1.5`)
+  const end = start + Math.max(0, rawHold)
   const main = start + wait
   const timed: Step = { step, where, start, main, end, stagger, ease }
 

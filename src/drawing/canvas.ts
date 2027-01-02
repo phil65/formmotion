@@ -4,6 +4,7 @@ import type { Context } from './context.js'
 import type { Frame } from './groups.js'
 import { hasCaptions, hasTitle, type Obj } from './input.js'
 import { PAD } from './layout.js'
+import { toNumber } from './messages.js'
 import { roomOf, type Nodes } from './nodes.js'
 import { textWidth } from './text.js'
 
@@ -15,7 +16,7 @@ export interface Canvas {
 /** What `size` asks for; nothing when it is not there or (with an error) when it is no size. */
 export function readSize(d: Obj, { err }: Context): Canvas | undefined {
   if (d.size === undefined || d.size === null) return undefined
-  const [width, height] = Array.isArray(d.size) && d.size.length === 2 ? d.size.map(Number) : []
+  const [width, height] = Array.isArray(d.size) && d.size.length === 2 ? d.size.map(toNumber) : []
   if (width! > 0 && height! > 0 && Number.isFinite(width! + height!)) return { width: width!, height: height! }
   err('size: write it as [width, height] in px, like size: [900, 480]')
   return undefined

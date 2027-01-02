@@ -69,6 +69,8 @@ export interface Stage extends Context {
   lineOf: (pathEl: string) => Line | undefined
   /** The paths that `motion` gives marching dashes. */
   marching: Set<string>
+  /** The seconds of a whole round, where `loop` says them. */
+  round?: number
   sheet: Sheet
 }
 

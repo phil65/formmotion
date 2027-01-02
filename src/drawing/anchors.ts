@@ -7,7 +7,7 @@
 import type { Box, Point } from './box.js'
 import type { Frame } from './groups.js'
 import { isObj, type Obj } from './input.js'
-import type { Messages } from './messages.js'
+import { toNumber, type Messages } from './messages.js'
 import { didYouMean } from './nearest.js'
 import type { DiagramNode, Nodes } from './nodes.js'
 import { pathText, segmentsOf } from './path.js'
@@ -149,7 +149,7 @@ function besideFor(side: string, size: number, ends?: number): Point {
   return [dx, Math.round((level && past !== undefined ? 1 - past : dy) * 10) / 10]
 }
 
-const finite = (v: unknown[]) => v.every((x) => Number.isFinite(Number(x)))
+const finite = (v: unknown[]) => v.every((x) => Number.isFinite(toNumber(x)))
 
 /** The first `points` points of a flat list, moved. What is no such list stays: its kind says what is wrong. */
 function movedList(list: unknown, points: number, [dx, dy]: Point): unknown {

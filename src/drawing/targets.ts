@@ -62,14 +62,27 @@ export interface Finder {
   pick: (v: unknown, where: string) => Target[]
 }
 
-/** `dot*` as a regular expression; `*` is the only sign with a meaning. */
-const patternOf = (text: string) =>
-  new RegExp(
-    `^${text
-      .split('*')
-      .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-      .join('.*')}$`,
-  )
+/** Whether `text` matches `pattern` where `*` stands for any sequence of characters. */
+function matchesPattern(pattern: string, text: string): boolean {
+  let p = 0
+  let t = 0
+  let star = -1
+  let match = 0
+  while (t < text.length) {
+    if (p < pattern.length && pattern[p] === '*') {
+      star = p++
+      match = t
+    } else if (p < pattern.length && pattern[p] === text[t]) {
+      p++
+      t++
+    } else if (star !== -1) {
+      p = star + 1
+      t = ++match
+    } else return false
+  }
+  while (p < pattern.length && pattern[p] === '*') p++
+  return p === pattern.length
+}
 
 export function finderOf(targets: Targets, edges: Edges, ctx: Context): Finder {
   const { err } = ctx
@@ -99,8 +112,7 @@ export function finderOf(targets: Targets, edges: Edges, ctx: Context): Finder {
           : []
       })
   const byPattern = (text: string, where: string): Target[] => {
-    const pattern = patternOf(text)
-    const hits = [...targets].filter(([id]) => pattern.test(id)).map(([, target]) => target)
+    const hits = [...targets].filter(([id]) => matchesPattern(text, id)).map(([, target]) => target)
     if (!hits.length)
       err(`${where}: nothing has an id like "${text}"; ids: ${[...targets.keys()].join(', ') || 'none'}`)
     return hits

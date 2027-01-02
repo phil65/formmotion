@@ -1,6 +1,6 @@
 /** The one clock that all steps run on, and values that change along it. */
 import type { Obj } from './input.js'
-import type { Messages } from './messages.js'
+import { toNumber, type Messages } from './messages.js'
 import { short } from './text.js'
 
 /** Seconds that everything takes to fade out before the loop starts again. */
@@ -28,11 +28,25 @@ export interface Change {
   ease?: string
 }
 
+/** The seconds of a round that `loop` asks for; nothing when it asks for none or (with an error) when it is no time. */
+export function readLoop({ loop }: Obj, { err }: Messages): number | undefined {
+  if (loop === undefined || loop === null || typeof loop === 'boolean') return undefined
+  const round = toNumber(loop)
+  if (Number.isFinite(round) && round > 0) return round
+  err(`loop: "${loop}" is no time; write the seconds of a whole round, like loop: 8, or loop: false to play once`)
+  return undefined
+}
+
 /**
  * `last` is when the last step is over, `rests` when all that the steps began has come to rest: a round is over after
  * both, so that a last step that holds nothing still ends what it began. A `loop` that is written counts as written.
  */
-export function clockFor(d: Obj, last: number, rests: number, { num, err, warn }: Messages): Clock {
+export function clockFor(
+  d: Obj,
+  last: number,
+  rests: number,
+  { num, err, warn, round: total }: Messages & { round?: number },
+): Clock {
   const over = Math.max(last, rests)
   // no round is shorter than this: the keyframes are parts of it
   if (d.fade !== undefined && typeof d.fade !== 'boolean')
@@ -44,12 +58,7 @@ export function clockFor(d: Obj, last: number, rests: number, { num, err, warn }
   const end = num(d.end, fade ? 1.5 : 0, 'end')
   if (end < 0) err(`end: ${end} is before the last step is over; write the seconds to wait after it, like end: 2`)
   const natural = Math.max(SHORTEST, over + Math.max(0, end) + fade)
-  if (d.loop === undefined || d.loop === null || d.loop === true) return { loop: true, total: natural, ...ends }
-  const total = Number(d.loop)
-  if (!(Number.isFinite(total) && total > 0)) {
-    err(`loop: "${d.loop}" is no time; write the seconds of a whole round, like loop: 8, or loop: false to play once`)
-    return { loop: true, total: natural, ...ends }
-  }
+  if (total === undefined) return { loop: true, total: natural, ...ends }
   if (total < SHORTEST) {
     err(`loop: ${total} s is too short: a round takes at least ${SHORTEST} s, like loop: 4`)
     return { loop: true, total: natural, ...ends }

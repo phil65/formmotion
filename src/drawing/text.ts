@@ -5,6 +5,14 @@ export const MONO = 'ui-monospace,SFMono-Regular,Menlo,monospace'
 export const esc = (s: unknown) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
+const STRINGS = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g
+
+/** Whether a text can be the value of a CSS property: nothing ends it too early, but in a string all may stand. */
+export const isCssValue = (text: string) => !/["'<>{};]/.test(text.replace(STRINGS, ''))
+
+/** What a value that is none has in it, for the messages. */
+export const NO_CSS = '<, >, {, }, ; or a quote that is not closed'
+
 /** A number with at most two decimals. */
 export const short = (n: number) => String(Math.round(n * 100) / 100)
 

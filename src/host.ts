@@ -6,6 +6,8 @@ const MEASURE = 'measure(text, size, {bold, font})'
 const WRAP = 'wrap(text, max, size, {bold, font})'
 /** Letters of a text that is measured: a host function runs outside the sandbox's time limit. */
 const LONGEST = 20_000
+/** Largest px value a program may pass to `measure` or `wrap`. */
+const MAX_PX = 100_000
 
 function text(value: unknown, call: string): string {
   if (typeof value !== 'string' && typeof value !== 'number') throw new Error(`${call}: the text is a string`)
@@ -16,6 +18,7 @@ function text(value: unknown, call: string): string {
 function px(value: unknown, what: string, call: string): number {
   if (typeof value !== 'number' || !(value > 0) || !Number.isFinite(value))
     throw new Error(`${call}: ${what} is a number of px above 0, got ${JSON.stringify(value) ?? 'nothing'}`)
+  if (value > MAX_PX) throw new Error(`${call}: ${what} is more than ${MAX_PX} px`)
   return value
 }
 

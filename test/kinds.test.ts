@@ -96,6 +96,8 @@ describe('measure and wrap, called by a program', () => {
     ['measure({}, 14)', 'measure(text, size, {bold, font}): the text is a string'],
     ['measure("a", 14, true)', "the options are written {bold: true} or {font: 'mono'}"],
     ['measure("a", 14, { font: "serif" })', "font is 'sans' or 'mono'"],
+    ['wrap("a b", 1e17, 1e17)', 'is more than 100000 px'],
+    ['measure("a", 1e9)', 'is more than 100000 px'],
   ])('%s is told what to write, with the line', async (call, message) => {
     const [said, line] = await says(call)
     expect(said).toContain(message)
@@ -150,6 +152,15 @@ describe('kind: sequence', () => {
     const text = 'kind: sequence\nmessages: [a > b, b > a, a > b]\nevery: 0.2\nloop: 1.2'
     expect(((await drawingOf({ name: 'a.draw.yaml', text })) as { loop: number }).loop).toBe(1.2)
   })
+
+  test.each(['width: .inf', 'every: .inf', 'size: [.inf, 200]', 'size: ["800", "500"]', 'size: [true, true]'])(
+    'rejects non-finite or non-numeric option: %s',
+    async (line) => {
+      await expect(
+        drawingOf({ name: 'a.draw.yaml', text: `kind: sequence\nmessages: [a > b]\n${line}` }),
+      ).rejects.toThrow()
+    },
+  )
 })
 
 describe('kind: waterfall', () => {
@@ -338,4 +349,13 @@ describe('kind: waterfall', () => {
     const error = await wrong('kind: waterfall\nrows: 3')
     expect(error.message).toContain('rows: write "name: start duration"')
   })
+
+  test.each(['size: [.inf, 200]', 'size: ["800", "500"]', 'size: [true, true]'])(
+    'rejects non-finite or non-numeric %s',
+    async (line) => {
+      await expect(
+        drawingOf({ name: 'a.draw.yaml', text: `kind: waterfall\nrows: |\n  a: 0 10\n${line}` }),
+      ).rejects.toThrow()
+    },
+  )
 })

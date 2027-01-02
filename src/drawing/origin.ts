@@ -29,21 +29,27 @@ function squareAround(x: number, y: number, box: Box, kind: ShapeKind): string {
   return `<rect x="${short(x - reach)}" y="${short(y - reach)}" width="${short(2 * reach)}" height="${short(2 * reach)}" style="fill:none;visibility:hidden"/>`
 }
 
-function aroundPoint(origin: unknown[], kind: ShapeKind, drawn: Drawn, tfEl: string, origins: Origins): string {
-  const [x, y] = [Number(origin[0]), Number(origin[1])]
+function aroundPoint([x, y]: number[], kind: ShapeKind, drawn: Drawn, tfEl: string, origins: Origins): string {
   const box = kind === 'group' ? drawn.own : drawn.box
-  if (box) return `<g id="${tfEl}">${squareAround(x, y, box, kind)}${drawn.svg}</g>`
+  if (box) return `<g id="${tfEl}">${squareAround(x!, y!, box, kind)}${drawn.svg}</g>`
   origins.set(tfEl, 'transform-box:view-box;transform-origin:0 0')
-  return `<g transform="translate(${short(x)} ${short(y)})"><g id="${tfEl}"><g transform="translate(${short(-x)} ${short(-y)})">${drawn.svg}</g></g></g>`
+  return `<g transform="translate(${short(x!)} ${short(y!)})"><g id="${tfEl}"><g transform="translate(${short(-x!)} ${short(-y!)})">${drawn.svg}</g></g></g>`
 }
 
 export function withOrigin(s: Obj, kind: ShapeKind, drawn: Drawn, place: Place, origins: Origins): Pivoted {
-  const { el, err, where } = place
+  const { el, err, nums, where } = place
   const { svg } = drawn
   if (s.origin === undefined || !el) return { svg }
-  if (Array.isArray(s.origin) && s.origin.length === 2) {
+  if (Array.isArray(s.origin)) {
+    const point = nums(
+      s.origin,
+      2,
+      where,
+      'origin: [x, y] in the shape\'s own coordinates, or words like "bottom", "top left"',
+    )
+    if (!point) return { svg }
     const tfEl = `${el}-o`
-    return { svg: aroundPoint(s.origin, kind, drawn, tfEl, origins), tfEl }
+    return { svg: aroundPoint(point, kind, drawn, tfEl, origins), tfEl }
   }
   if (typeof s.origin === 'string' && s.origin.split(' ').every((word) => WORDS.includes(word)))
     origins.set(el, `transform-box:fill-box;transform-origin:${s.origin}`)

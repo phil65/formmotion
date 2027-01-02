@@ -24,7 +24,8 @@ FACTS = re.compile(r'<meta name="formmotion-clip" content="([^"]+)">')
 
 
 def facts_of(page: Path) -> dict:
-    found = FACTS.search(page.read_text(encoding="utf-8")[:4000])
+    with page.open(encoding="utf-8") as handle:
+        found = FACTS.search(handle.read(4096))
     if not found:
         sys.exit(f"error: {page} is no clip page: make one with `formmotion file.clip.js`")
     return json.loads(html.unescape(found.group(1)))

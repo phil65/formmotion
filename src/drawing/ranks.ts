@@ -45,8 +45,19 @@ function givenRanks(given: unknown[], diagram: Diagram, ctx: Context): DiagramNo
     if (!list(entry).length)
       ctx.err(`ranks[${i}] is empty: write the ids of one rank per entry, like ranks: [a, "b, c", d]`)
   })
-  const placeOf = (id: string, i: number) =>
-    id === GAP && !nodes.has(GAP) ? [gap()] : knownNodes([id], nodes, `ranks[${i}]`, ctx)
+  const seen = new Map<string, number>()
+  const placeOf = (id: string, i: number) => {
+    if (id === GAP && !nodes.has(GAP)) return [gap()]
+    const found = knownNodes([id], nodes, `ranks[${i}]`, ctx)
+    if (!found.length) return []
+    const first = seen.get(id)
+    if (first !== undefined) {
+      ctx.err(`ranks[${i}]: "${id}" is in ranks[${first}] already; each node stands in one rank`)
+      return []
+    }
+    seen.set(id, i)
+    return found
+  }
   // A rank without nodes has no width: left in, everything after it would stand nowhere.
   const ranks = given
     .map((entry, i) => list(entry).flatMap((id) => placeOf(id, i)))

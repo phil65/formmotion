@@ -5,6 +5,7 @@ import type { Canvas } from './canvas.js'
 import type { Context } from './context.js'
 import { isObj, type Obj } from './input.js'
 import { isBlurred, softOf } from './looks.js'
+import { toNumber } from './messages.js'
 import { withOrigin, type Origins } from './origin.js'
 import { KINDS, type ShapeKind } from './shape-kinds.js'
 import { dashPeriod, type Drawn } from './shape-parts.js'
@@ -125,6 +126,10 @@ function drawShape(
   const s = hung(given, kind, where, { ...hanging, used }, ctx)
   if (s.arrow !== undefined && kind !== 'line' && kind !== 'path')
     err(`${where}: arrow is for line and path, not for ${kind}`)
+  if (s.opacity !== undefined) {
+    const op = toNumber(s.opacity)
+    if (!Number.isFinite(op) || op < 0 || op > 1) err(`${where}: opacity is a number from 0 to 1, like opacity: 0.5`)
+  }
   // one that hangs on a node comes and goes with it: for that its element needs an id
   // so does one that is blurred or has a shadow: its filter is a rule for that id
   const soft = softOf(s, where, err)

@@ -2,6 +2,7 @@
 import { anchorsOf, hangs, type Meetings } from './anchors.js'
 import { widest, type Box, type Sides } from './box.js'
 import { overflow, placeOnCanvas, readSize, type Canvas, type Content } from './canvas.js'
+import { readLoop } from './clock.js'
 import { idMaker, type Context } from './context.js'
 import { readEdges } from './edges.js'
 import { placeFrames, placeNames, readGroups } from './groups.js'
@@ -210,6 +211,7 @@ export function compile(d: unknown): Result {
     opacityOf: opacitiesOf(targets, shapes.followers),
     lineOf,
     marching,
+    round: readLoop(full, ctx),
     sheet,
   }
   const timeline = readSteps(full, stage)

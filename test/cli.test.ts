@@ -123,4 +123,12 @@ describe('formmotion on the command line', () => {
       err: 'error: there is no file /nowhere/a.draw.yaml',
     })
   })
+
+  test('reports a write failure cleanly when -o points to a missing folder', async () => {
+    const dir = folder({ 'a.draw.yaml': 'version: 0\nedges: [one > two]' })
+    const missing = join(dir, 'no-such-folder', 'out.svg')
+    const result = await call(join(dir, 'a.draw.yaml'), '-o', missing)
+    expect(result.code).toBe(1)
+    expect(result.err).toStartWith(`error: ${missing}:`)
+  })
 })

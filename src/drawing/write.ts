@@ -38,9 +38,12 @@ function defsSvg({ gradients, reveals }: Sheet, looks: Looks): string {
   return `<defs>${all.join('')}${reveals.masks.join('')}${looks.written().join('')}</defs>`
 }
 
+/** CSS as the text of an element: an SVG is XML, in `<style>` too. */
+const inStyle = (css: string) => css.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+
 /** The card: `background` is its fill, where that is more than one colour. */
 const cardSvg = ({ width, height }: Canvas, paint: Paint, background: unknown) =>
-  `<rect x=".5" y=".5" width="${width - 1}" height="${height - 1}" rx="${CARD_RADIUS}" style="fill:${paint(typeof background === 'object' && background !== null ? background : 'bg')};stroke:${paint('border')}"/>`
+  `<rect x=".5" y=".5" width="${width - 1}" height="${height - 1}" rx="${CARD_RADIUS}" style="fill:${esc(paint(typeof background === 'object' && background !== null ? background : 'bg'))};stroke:${esc(paint('border'))}"/>`
 
 function frameSvg({ el, label, box, right }: Frame) {
   const name = right
@@ -137,7 +140,7 @@ export function writeSvg(
   const defs = sheet.gradients.size || sheet.reveals.masks.length || looks.written().length
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(d.title ?? 'drawing')}">`,
-    `<style>${css}${looks.rules.join('')}</style>`,
+    `<style>${inStyle(css + looks.rules.join(''))}</style>`,
     ...(defs ? [defsSvg(sheet, looks)] : []),
     ...card,
     ...(title ? [`<text class="t" x="${PAD}" y="${PAD + 20}">${esc(d.title)}</text>`] : []),
