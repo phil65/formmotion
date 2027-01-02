@@ -2,8 +2,10 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2027-01-02
+
 - Programs run in the sandbox of the package `madmanscript` instead of a copy in this one; what they may do and what they
-  give is the same.
+  give is the same. Any version from 0.6 up to 1.0 will do.
 
 ## [0.1.0] - 2026-12-29
 

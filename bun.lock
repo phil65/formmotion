@@ -22,7 +22,7 @@
 
     "bun-types": ["bun-types@1.5.0", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-HRxf3tNMrtEtkN0nxmBQYyMGxXufB67mFDxuDqxjvBsPsl7w1sdegPZbB7m8I57YhK+wMCNQt3yaKI4NFATr6w=="],
 
-    "madmanscript": ["madmanscript@0.6.0", "", { "dependencies": { "psychoscript": "^0.22.0" } }, "sha512-FBCPfmb5WNCyflAXfm404KPWLqu7dveY8AhtW4Kg0h5CxVscc3b8xGn1QfaE6YQitENGAEPibVBEl0LWF34UHg=="],
+    "madmanscript": ["madmanscript@0.6.1", "", { "dependencies": { "psychoscript": "^0.22.0" } }, "sha512-rruO3et6JUBJRzpVKx6pEXyOU4FT5mSxKBF+grvnXLI6gEBlZbsBbjUbZrn1hmyimrDmMVS5MUGcPBfPTG99MQ=="],
 
     "psychoscript": ["psychoscript@0.22.0", "", { "dependencies": { "acorn": "8.16.0" }, "peerDependencies": { "effect": "^4.1.0" }, "optionalPeers": ["effect"] }, "sha512-/xAt3TPdkwrKZ7LtDYewJLDrqdz2GsGLICc0z/wFL16uFQ1LpsEVJqCDVk0/UVGDzJXzWucsCCfyfzpGXbY0fw=="],
 
