@@ -14,6 +14,7 @@
 - Clips: `clip.size` is at most 8192 px a side, there is always a frame at 0, and the page shows the last one of a very
   short clip; `export default` is told what to write instead; HTML in a frame (`foreignObject`, `iframe`) and `javascript:`
   written in entities are refused. The page runs only its own script, known by its hash.
+- Clips: a label may say what only an attribute must not: "JavaScript: 40%", "case one = 3", "@keyframes".
 - The kinds refuse a `size`, `every` or `width` that is no finite number, and the command says so when it cannot write the SVG.
 
 ## [0.1.1] - 2027-01-02

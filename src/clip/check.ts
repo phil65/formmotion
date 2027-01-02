@@ -5,9 +5,10 @@ import { type ClipProgram, FrameError } from './program.js'
 const BROKEN = /=\s*["'][^"']*?\b(NaN|undefined|Infinity)\b|>[^<]*\b(NaN)\b/
 /** A frame stands still: what moves by itself never gets the time to, and a picture has no business running code. */
 const MOVING =
-  /<animate|<set[\s>/]|@keyframes|<script|<foreignObject|<iframe|<object|<embed|[\s/]srcdoc\s*=|[\s/]on[a-z]+\s*=|javascript\s*:/i
-/** Also without quotes: the page that plays the clip reads its frames as HTML. */
-const ATTR_VALUE = /=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g
+  /<animate|<set[\s>/]|<style(?:(?!<\/style)[^])*?@keyframes|<script|<foreignObject|<iframe|<object|<embed/i
+const TAG = /<[a-z][^\s/>]*/gi
+/** One attribute as the page that plays the clip reads it, which is as HTML: a value needs no quotes. */
+const ATTRIBUTE = /[\s/]*([^\s/>][^\s/>=]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y
 
 /** Decodes numeric and common named HTML entities so obfuscated `javascript:` URLs are caught. */
 function decodeEntities(text: string): string {
@@ -20,14 +21,20 @@ function decodeEntities(text: string): string {
     .replace(/&newline;/gi, '\n')
 }
 
-function hasJavascriptUrl(frame: string): boolean {
-  for (const match of frame.matchAll(ATTR_VALUE)) {
-    const raw = match[1] ?? match[2] ?? match[3] ?? ''
-    if (!raw.includes('&')) continue
-    const decoded = [...decodeEntities(raw)].filter((ch) => ch.codePointAt(0)! > 32).join('')
-    if (/javascript:/i.test(decoded)) return true
+/** What would run code: an attribute, never a text, as a label may well say "JavaScript: 40%" or "case one = 3". */
+function codeIn(frame: string): string | undefined {
+  for (const tag of frame.matchAll(TAG)) {
+    ATTRIBUTE.lastIndex = tag.index + tag[0].length
+    for (let found = ATTRIBUTE.exec(frame); found; found = ATTRIBUTE.exec(frame)) {
+      const name = found[1]!.toLowerCase()
+      if (/^on[a-z]/.test(name) || name === 'srcdoc') return `${name}=`
+      if (!/^(xlink:)?href$|^(src|action|formaction)$/.test(name)) continue
+      const value = decodeEntities(found[2] ?? found[3] ?? found[4] ?? '')
+      const url = [...value].filter((ch) => ch.codePointAt(0)! > 32).join('')
+      if (/^javascript:/i.test(url)) return 'javascript:'
+    }
   }
-  return false
+  return undefined
 }
 
 const at = (t: number) => `frame(${Math.round(t * 1000) / 1000})`
@@ -42,11 +49,9 @@ function wrongWith(frame: unknown, t: number): string | undefined {
     const around = frame.slice(Math.max(0, broken.index + broken[0].length - 60), broken.index + broken[0].length + 20)
     return `${at(t)} contains "${broken[1] ?? broken[2]}": …${around}… A number was missing where it was computed`
   }
-  const moving = MOVING.exec(frame)
+  const moving = MOVING.exec(frame)?.[0] ?? codeIn(frame)
   if (moving)
-    return `${at(t)} contains "${moving[0].trim()}": a frame is a still picture, so compute everything from t and leave animations, scripts and event handlers out`
-  if (hasJavascriptUrl(frame))
-    return `${at(t)} contains "javascript:": a frame is a still picture, so compute everything from t and leave animations, scripts and event handlers out`
+    return `${at(t)} contains "${moving.startsWith('<style') ? '@keyframes' : moving.trim()}": a frame is a still picture, so compute everything from t and leave animations, scripts and event handlers out`
   return undefined
 }
 

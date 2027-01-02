@@ -141,6 +141,20 @@ export function frame(t) { return '<svg>' + t + ' ' + 'x'.repeat(1200000) + '</s
     expect(await wrong(CLIP)).toMatchObject({ line: undefined, t: undefined })
   })
 
+  test('may say in a label what runs code only in an attribute', async () => {
+    const label = `${CLIP}export function frame(t) { return ${svg('<text aria-label="JavaScript: case one = 3">JavaScript: 40%, case one = 3, srcdoc = 1, @keyframes</text>')} }`
+    expect(await framesOf(await clipProgram({ name: 'a.clip.js', text: label }))).toHaveLength(11)
+    for (const [inside, found] of [
+      ['<a href=" java&Tab;script:go()">x</a>', 'javascript:'],
+      ['<a xlink:href="JavaScript :go()">x</a>', 'javascript:'],
+      ['<text title=">" x="1"onclick="go()">x</text>', 'onclick='],
+      ['<style>.a { fill: red } @keyframes b { to { x: 1 } }</style>', '@keyframes'],
+    ])
+      expect((await wrong(`${CLIP}export function frame(t) { return ${svg(inside!)} }`)).message).toContain(
+        `contains "${found}"`,
+      )
+  })
+
   test('may say Infinity or undefined in a text, but not in an attribute', async () => {
     const label = `${CLIP}export function frame(t) { return ${svg('<text x="5">To Infinity, undefined</text>')} }`
     expect(await framesOf(await clipProgram({ name: 'a.clip.js', text: label }))).toHaveLength(11)
