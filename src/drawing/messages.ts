@@ -15,6 +15,13 @@ export interface Messages {
   nums: (v: unknown, n: number, where: string, what: string) => number[] | undefined
 }
 
+/** Parses a finite number or non-empty numeric string; rejects booleans, blanks, and objects. */
+export function toNumber(v: unknown): number {
+  if (typeof v === 'number') return v
+  if (typeof v === 'string' && v.trim() !== '') return Number(v)
+  return NaN
+}
+
 export function newMessages(): Messages {
   const errors: string[] = []
   const warnings: string[] = []
@@ -32,13 +39,13 @@ export function newMessages(): Messages {
     },
     num: (v, fallback, where) => {
       if (v === undefined || v === null) return fallback
-      const n = Number(v)
+      const n = toNumber(v)
       if (Number.isFinite(n)) return n
       err(`${where}: "${v}" is no number`)
       return fallback
     },
     nums: (v, n, where, what) => {
-      if (Array.isArray(v) && v.length === n && v.every((x) => Number.isFinite(Number(x)))) return v.map(Number)
+      if (Array.isArray(v) && v.length === n && v.every((x) => Number.isFinite(toNumber(x)))) return v.map(toNumber)
       err(`${where}: write it as ${what}`)
       return undefined
     },

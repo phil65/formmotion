@@ -37,23 +37,38 @@ export function measure(text: string, size: number, { bold = false, font = 'sans
 /** The words of a text in lines of at most `max` px, as evenly filled as that number of lines allows. */
 export function wrap(text: string, max: number, size: number, options: TextOptions = {}): string[] {
   const words = text.split(/\s+/).filter(Boolean)
+  if (!words.length) return []
+  const widths = words.map((word) => measure(word, size, options))
+  const space = measure(' ', size, options)
   const fill = (limit: number) => {
     const lines: string[] = []
-    for (const word of words) {
-      const last = lines.at(-1)
-      const longer = last === undefined ? word : `${last} ${word}`
-      if (last !== undefined && measure(longer, size, options) <= limit) lines[lines.length - 1] = longer
-      else lines.push(word)
+    let current = 0
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i]!
+      const width = widths[i]!
+      if (lines.length && current + space + width <= limit) {
+        lines[lines.length - 1] += ` ${word}`
+        current += space + width
+      } else {
+        lines.push(word)
+        current = width
+      }
     }
     return lines
   }
   let best = fill(max)
-  // One line cannot be filled more evenly, and without this a very large `max` would be walked down in steps of 8.
   if (best.length < 2) return best
-  for (let limit = max - 8; limit > 40; limit -= 8) {
-    const lines = fill(limit)
-    if (lines.length > best.length) break
-    best = lines
+  let lo = Math.max(40, Math.max(...widths))
+  let hi = Math.min(max, widths.reduce((a, b) => a + b, 0) + space * (words.length - 1))
+  if (hi <= lo) return best
+  // binary search in at most 20 steps: bounded even for huge widths where a fixed step would loop forever
+  for (let i = 0; i < 20 && hi - lo > 4; i++) {
+    const mid = (lo + hi) / 2
+    const lines = fill(mid)
+    if (lines.length <= best.length) {
+      best = lines
+      hi = mid
+    } else lo = mid
   }
   return best
 }

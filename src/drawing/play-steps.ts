@@ -188,7 +188,7 @@ function playWipe({ el, from, at, dur, ease }: Wipe, timeline: Timeline, clock: 
 
 function playFlows({ flows }: Timeline, clock: Clock, { find, sheet, paint, elId }: Stage): void {
   const { total, loop } = clock
-  const part = (time: number) => Math.round((time / total) * 1000) / 1000
+  const part = (time: number) => Math.max(0, Math.min(1, Math.round((time / total) * 1000) / 1000))
   let count = 0
   for (const { hops, from, until, where } of flows)
     for (const hop of hops) {
@@ -197,11 +197,13 @@ function playFlows({ flows }: Timeline, clock: Clock, { find, sheet, paint, elId
       const id = elId(`dot${++count}`)
       const rounds = loop ? 'repeatCount="indefinite"' : 'fill="freeze"'
       const points = found.reverse ? '1;1;0;0' : '0;0;1;1'
-      const motion = `dur="${short(total)}s" ${rounds} calcMode="linear" keyTimes="0;${part(from)};${part(until)};1" keyPoints="${points}"`
+      const t0 = part(from)
+      const t1 = Math.max(t0, part(until))
+      const motion = `dur="${short(total)}s" ${rounds} calcMode="linear" keyTimes="0;${t0};${t1};1" keyPoints="${points}"`
       sheet.dots.push(dotSvg({ pathEl: wireEl(found.edge), r: 4, motion, id }, paint))
       const changes = [
         { at: from, value: '1', ramp: 0.05 },
-        { at: until - 0.08, value: '0', ramp: 0.08 },
+        { at: Math.max(from + 0.05, until - 0.08), value: '0', ramp: 0.08 },
       ]
       sheet.play(id, track('opacity', '0', changes, clock), timing(clock, 'linear'))
     }

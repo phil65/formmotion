@@ -1,6 +1,7 @@
 /** One function per kind of shape: what somebody wrote becomes an element. */
 import { boxAround, boxOfPoints, centreOf, type Box } from './box.js'
 import type { Obj } from './input.js'
+import { toNumber } from './messages.js'
 import { line, path } from './shape-lines.js'
 import { NOTHING, styleOf, type Drawn, type Place } from './shape-parts.js'
 import { esc, MONO, short, textWidth } from './text.js'
@@ -64,11 +65,11 @@ function ellipse(s: Obj, place: Place): Drawn {
 
 function poly(s: Obj, place: Place): Drawn {
   const given: unknown[] = Array.isArray(s.poly) ? s.poly.flat() : []
-  if (given.length < 6 || given.length % 2 || !given.every((v) => Number.isFinite(Number(v)))) {
+  if (given.length < 6 || given.length % 2 || !given.every((v) => Number.isFinite(toNumber(v)))) {
     place.err(`${place.where}: write it as poly: [[x, y], [x, y], [x, y], …]`)
     return NOTHING
   }
-  const points = given.map(Number)
+  const points = given.map(toNumber)
   const box = boxOfPoints(
     points.filter((_, i) => i % 2 === 0),
     points.filter((_, i) => i % 2 === 1),
@@ -119,7 +120,7 @@ function group(s: Obj, place: Place): Drawn {
   const turn = s.rotate !== undefined && box ? rotation(s, box, place) : ''
   const transform = [turn, move].filter(Boolean).join(' ')
   const attr = transform && !el ? ` transform="${transform}"` : ''
-  const style = s.opacity === undefined ? '' : ` style="opacity:${s.opacity}"`
+  const style = s.opacity === undefined ? '' : ` style="opacity:${esc(s.opacity)}"`
   noLook(s, place, 'on the shapes inside')
   return {
     box,
@@ -143,7 +144,7 @@ function raw(s: Obj, place: Place): Drawn {
   if (s.rotate !== undefined) noMiddle(place)
   noLook(s, place, 'inside the svg text')
   if (!place.el && s.opacity === undefined) return { svg: String(s.svg) }
-  const style = s.opacity === undefined ? '' : ` style="opacity:${s.opacity}"`
+  const style = s.opacity === undefined ? '' : ` style="opacity:${esc(s.opacity)}"`
   return { svg: `<g${place.idAttr}${style}>${s.svg}</g>` }
 }
 

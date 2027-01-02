@@ -200,7 +200,12 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
   for (const error of result.errors) io.err(`error: ${error}`)
   if (!result.svg) return 1
   const path = out ?? `${resolve(file).replace(ENDING, '')}.svg`
-  if (!check) writeFileSync(path, result.svg)
+  try {
+    if (!check) writeFileSync(path, result.svg)
+  } catch (error) {
+    io.err(told(path, error))
+    return 1
+  }
   io.out(`ok ${check ? '(not written)' : path}: ${factsOf(result)}`)
   return 0
 }

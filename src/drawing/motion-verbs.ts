@@ -2,7 +2,7 @@
 import type { Obj } from './input.js'
 import { haloBehind, movable, type Stage } from './sheet.js'
 import type { Target } from './targets.js'
-import { short } from './text.js'
+import { BAD_CSS, short } from './text.js'
 import { isMove } from './timeline.js'
 
 /** One entry of `motion`, for one of the things it names. */
@@ -19,7 +19,17 @@ export interface Turn {
 }
 type Verb = (x: Target, turn: Turn, stage: Stage) => void
 
-const easeOf = (m: Obj) => m.ease ?? 'ease-in-out'
+const CSS_PROP = /^[a-zA-Z-][a-zA-Z0-9-]*$/
+
+function readEase(m: Obj, fallback: string, where: string, err: (text: string) => void): string {
+  if (m.ease === undefined) return fallback
+  const value = String(m.ease)
+  if (BAD_CSS.test(value)) {
+    err(`${where}.ease: "${value}" is no CSS easing; write e.g. linear, ease-in-out or cubic-bezier(...)`)
+    return fallback
+  }
+  return value
+}
 
 const glow: Verb = (x, { m, where, dur }, stage) => {
   if (!x.box) return stage.err(`${where}: glow needs a node or a rect, circle or ellipse`)
@@ -27,11 +37,11 @@ const glow: Verb = (x, { m, where, dur }, stage) => {
   stage.sheet.play(id, '0%,100%{opacity:.35}50%{opacity:1}', `${short(dur)}s ease-in-out infinite`)
 }
 
-const pulse: Verb = (x, { m, where, dur, delay }, { num, sheet }) =>
+const pulse: Verb = (x, { m, where, dur, delay }, { err, num, sheet }) =>
   sheet.play(
     movable(x),
     `0%,100%{scale:1}50%{scale:${num(m.scale, 1.06, where)}}`,
-    `${short(dur)}s ${easeOf(m)} ${delay} infinite`,
+    `${short(dur)}s ${readEase(m, 'ease-in-out', where, err)} ${delay} infinite`,
   )
 
 /**
@@ -47,7 +57,7 @@ const blink: Verb = (x, { m, where, dur, delay }, stage) =>
   stage.sheet.fade(
     x.el,
     `0%,100%{opacity:${partOf(1, x, stage)}}50%{opacity:${partOf(stage.num(m.to, 0.3, where), x, stage)}}`,
-    `${short(dur)}s ${easeOf(m)} ${delay} infinite`,
+    `${short(dur)}s ${readEase(m, 'ease-in-out', where, stage.err)} ${delay} infinite`,
   )
 
 const flash: Verb = (x, { m, where, dur, delay }, stage) => {
@@ -64,13 +74,13 @@ const flash: Verb = (x, { m, where, dur, delay }, stage) => {
 const spin: Verb = (x, { m, dur, delay }, { sheet }) =>
   sheet.play(movable(x), `to{rotate:${m.reverse ? -360 : 360}deg}`, `${short(dur)}s linear ${delay} infinite`)
 
-const move: Verb = (x, { m, where, dur, delay }, { nums, sheet }) => {
+const move: Verb = (x, { m, where, dur, delay }, { err, nums, sheet }) => {
   const by = nums(m.by, 2, where, 'move: id, by: [dx, dy]')
   if (!by) return
   const there = `{translate:${short(by[0]!)}px ${short(by[1]!)}px}`
   const [keyframes, ease] = m.yoyo
-    ? [`0%,100%{translate:0 0}50%${there}`, easeOf(m)]
-    : [`from{translate:0 0}to${there}`, m.ease ?? 'linear']
+    ? [`0%,100%{translate:0 0}50%${there}`, readEase(m, 'ease-in-out', where, err)]
+    : [`from{translate:0 0}to${there}`, readEase(m, 'linear', where, err)]
   sheet.play(movable(x), keyframes, `${short(dur)}s ${ease} ${delay} infinite`)
 }
 
@@ -97,6 +107,8 @@ const anim: Verb = (x, { m, where, dur, offset, delay }, { err, num, sheet }) =>
   const values: unknown[] = Array.isArray(m.values) ? [...m.values] : []
   if (typeof prop !== 'string' || values.length < 2)
     return err(`${where}: write it as {anim: id, prop: opacity, values: [0, 1, 0], dur: 2}`)
+  if (!CSS_PROP.test(prop))
+    return err(`${where}.prop: "${prop}" is no CSS property name; write e.g. opacity, rotate, translate or scale`)
   let times: number[] = Array.isArray(m.times) ? m.times.map(Number) : values.map((_, k) => k / (values.length - 1))
   if (m.at !== undefined) {
     if (m.times !== undefined)
@@ -119,17 +131,22 @@ const anim: Verb = (x, { m, where, dur, offset, delay }, { err, num, sheet }) =>
     return err(`${where}: times needs as many entries as values (${values.length}), from 0 to 1`)
   if (times.some((time, k) => !(time >= 0 && time <= 1) || time < (times[k - 1] ?? 0)))
     return err(`${where}: times are parts of a round, rising from 0 to 1, like times: [0, 0.2, 1]`)
+  const formatted = values.map((v) => String(withUnit(prop, v)))
+  const bad = formatted.find((text) => BAD_CSS.test(text))
+  if (bad !== undefined)
+    return err(`${where}.values: "${bad}" cannot contain <, >, {, } or ; — write a CSS value for ${prop}`)
   const start = m.once ? `${short(num(m.delay, 0, where) + offset)}s` : delay
   // two values at one moment are a jump: the second comes a hair later, or the first would not count
   let before = -1
-  const keyframes = values
+  const keyframes = formatted
     .map((v, k) => {
       const percent = Math.min(100, Math.max(times[k]! * 100, before + 0.01))
       before = percent
-      return `${short(percent)}%{${prop}:${withUnit(prop, v)}}`
+      return `${short(percent)}%{${prop}:${v}}`
     })
     .join('')
-  const timing = `${short(dur)}s ${m.ease ?? 'linear'} ${start} ${m.once ? '1 both' : 'infinite'}${m.alternate ? ' alternate' : ''}`
+  const ease = readEase(m, 'linear', where, err)
+  const timing = `${short(dur)}s ${ease} ${start} ${m.once ? '1 both' : 'infinite'}${m.alternate ? ' alternate' : ''}`
   if (prop === 'opacity') sheet.fade(x.el, keyframes, timing)
   else sheet.play(isMove(prop) ? movable(x) : x.el, keyframes, timing)
 }

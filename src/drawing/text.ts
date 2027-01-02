@@ -5,6 +5,9 @@ export const MONO = 'ui-monospace,SFMono-Regular,Menlo,monospace'
 export const esc = (s: unknown) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
+/** Characters that can break out of a CSS declaration, rule, attribute, or `<style>` block. */
+export const BAD_CSS = /["'<>{};]/
+
 /** A number with at most two decimals. */
 export const short = (n: number) => String(Math.round(n * 100) / 100)
 

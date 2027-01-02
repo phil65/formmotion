@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { compile } from '../src/drawing/compile.js'
+import { pointsAlong } from '../src/drawing/path.js'
 
 const diagram = { version: 0, edges: ['a > b'] }
 
@@ -2030,5 +2031,170 @@ describe('a step with a tween that takes longer than a second', () => {
     const shapes = [{ rect: [20, 20, 20, 20], id: 'box' }]
     const steps = [{ move: { box: [100, 0] }, dur: 2.5 }, { hide: 'box' }]
     expect(compile({ version: 0, size: [200, 100], shapes, steps, loop: false }).seconds).toBe(3.5)
+  })
+})
+
+describe('CSS and attribute injection safety', () => {
+  test.each([
+    ['card background onload', { version: 0, size: [100, 100], shapes: [], background: 'red" onload="alert(1)" x="' }],
+    [
+      'card background script',
+      { version: 0, size: [100, 100], shapes: [], background: 'red"/><script>alert(1)</script><rect x="()' },
+    ],
+    [
+      'caption color style breakout',
+      {
+        version: 0,
+        size: [100, 100],
+        shapes: [],
+        steps: [{ say: 'hi' }],
+        caption: { color: 'red}</style><script>alert(1)</script><style>a{b:()' },
+      },
+    ],
+    [
+      'accent style breakout under auto theme',
+      {
+        version: 0,
+        theme: 'auto',
+        size: [100, 100],
+        shapes: [],
+        accent: 'red}</style><script>alert(1)</script><style>a{b:()',
+      },
+    ],
+    [
+      'anim values style breakout',
+      {
+        version: 0,
+        size: [100, 100],
+        shapes: [{ id: 'a', rect: [0, 0, 10, 10] }],
+        motion: [
+          { anim: 'a', prop: 'opacity', values: [0, '1}}</style><script>alert(1)</script><style>@keyframes x{0%{a:1'] },
+        ],
+      },
+    ],
+    [
+      'anim prop style breakout',
+      {
+        version: 0,
+        size: [100, 100],
+        shapes: [{ id: 'a', rect: [0, 0, 10, 10] }],
+        motion: [{ anim: 'a', prop: 'opacity:1}</style><script>alert(1)</script>', values: [0, 1] }],
+      },
+    ],
+    [
+      'step ease style breakout',
+      {
+        version: 0,
+        size: [100, 100],
+        shapes: [{ id: 'a', rect: [0, 0, 10, 10] }],
+        steps: [{ move: { a: [10, 0] }, ease: 'linear}</style><script>alert(1)</script><style>a{' }],
+      },
+    ],
+    [
+      'group opacity attribute breakout',
+      {
+        version: 0,
+        size: [100, 100],
+        shapes: [{ group: [{ rect: [0, 0, 10, 10] }], opacity: '1"/><script>alert(1)</script><g style="' }],
+      },
+    ],
+  ])('rejects %s', (_what, input) => {
+    const { svg, errors } = compile(input)
+    expect(errors.length).toBeGreaterThan(0)
+    expect(svg).toBeUndefined()
+  })
+})
+
+describe('validation, limits, and correctness fixes', () => {
+  test('pointsAlong closes Z subpaths, resets here to begin, and caps huge paths', () => {
+    const pts = pointsAlong('M0 0 L10 0 L10 10 Z L20 20', 5)
+    // After Z, subpath returns to [0, 0] before moving toward [20, 20]
+    expect(pts).toContainEqual([0, 0])
+    const afterClose = pts.slice(pts.findLastIndex(([x, y]) => x === 0 && y === 0) + 1)
+    expect(afterClose.length).toBeGreaterThan(0)
+    expect(afterClose[0]![0]).toBeLessThan(10)
+    expect(pointsAlong('M0 0 L1000000000 0', 4).length).toBeLessThanOrEqual(2001)
+  })
+
+  test('motion flow dots is validated as an integer from 1 to 100', () => {
+    for (const dots of [0, -2, 1.5, 101, 50_000]) {
+      const { errors, svg } = compile({ ...diagram, motion: [{ flow: 'a > b', dots }] })
+      expect(errors.length).toBeGreaterThan(0)
+      expect(svg).toBeUndefined()
+    }
+  })
+
+  test('wildcard target matching does not backtrack exponentially', () => {
+    const began = performance.now()
+    const { errors } = compile({
+      version: 0,
+      size: [100, 100],
+      shapes: [{ id: 'a'.repeat(40), rect: [0, 0, 10, 10] }],
+      motion: [{ pulse: '*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*b' }],
+    })
+    expect(errors.length).toBeGreaterThan(0)
+    expect(performance.now() - began).toBeLessThan(50)
+  })
+
+  test('SMIL keyTimes for step flows are always monotonic within [0, 1]', () => {
+    for (const input of [
+      { ...diagram, steps: [{ draw: 'a > b', flow: 'a > b', hold: 0.5 }] },
+      { ...diagram, loop: 1, steps: [{ hold: 2 }, { flow: 'a > b', hold: 2 }] },
+    ]) {
+      const { svg, errors } = compile(input)
+      expect(errors).toEqual([])
+      const match = /keyTimes="([^"]+)"/.exec(svg ?? '')
+      expect(match).not.toBeNull()
+      const times = match![1]!.split(';').map(Number)
+      expect(times[0]).toBe(0)
+      expect(times.at(-1)).toBe(1)
+      for (let i = 1; i < times.length; i++) {
+        expect(times[i]!).toBeGreaterThanOrEqual(times[i - 1]!)
+        expect(times[i]!).toBeLessThanOrEqual(1)
+      }
+    }
+  })
+
+  test('rejects non-numeric origin, translate, size/rect coercions, and negative step timings', () => {
+    expect(
+      compile({ version: 0, size: [100, 100], shapes: [{ id: 'a', rect: [0, 0, 10, 10], origin: ['left', 'top'] }] })
+        .errors.length,
+    ).toBeGreaterThan(0)
+    expect(
+      compile({
+        version: 0,
+        size: [100, 100],
+        shapes: [{ id: 'a', rect: [0, 0, 10, 10] }],
+        steps: [{ move: { a: ['bad', 10] } }],
+      }).errors.length,
+    ).toBeGreaterThan(0)
+    expect(compile({ version: 0, size: [true, true], shapes: [] }).errors.length).toBeGreaterThan(0)
+    expect(
+      compile({ version: 0, size: [100, 100], shapes: [{ rect: ['', null, false, true] }] }).errors.length,
+    ).toBeGreaterThan(0)
+    for (const step of [
+      { show: 'a', hold: -1 },
+      { move: { a: [10, 0] }, dur: -1 },
+      { show: 'a', stagger: -0.5 },
+    ]) {
+      expect(
+        compile({ version: 0, size: [100, 100], shapes: [{ id: 'a', rect: [0, 0, 10, 10] }], steps: [step] }).errors
+          .length,
+      ).toBeGreaterThan(0)
+    }
+  })
+
+  test('rejects duplicate nodes in ranks', () => {
+    const { errors, svg } = compile({ version: 0, nodes: { a: 'A', b: 'B', c: 'C' }, ranks: ['a', 'b, a', 'c'] })
+    expect(errors).toEqual(['ranks[1]: "a" is in ranks[0] already; each node stands in one rank'])
+    expect(svg).toBeUndefined()
+  })
+
+  test('rejects boolean and numeric background values', () => {
+    for (const background of [true, false, 123]) {
+      const { errors, svg } = compile({ version: 0, size: [100, 100], shapes: [], background })
+      expect(errors.length).toBeGreaterThan(0)
+      expect(svg).toBeUndefined()
+    }
   })
 })

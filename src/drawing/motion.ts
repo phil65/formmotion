@@ -42,11 +42,16 @@ export interface Playing {
 /** The rest of a division, also of a negative number: from 0 to below `round`. */
 const within = (seconds: number, round: number) => ((seconds % round) + round) % round
 
+const MAX_DOTS = 100
+
 /** Dots along edges, or along a path or line with an id. */
 function playFlow(m: Obj, where: string, dur: number, stage: Stage): void {
   const { err, num, paint, find, sheet } = stage
   const spec = String(m.flow)
-  const count = Math.max(1, Math.round(num(m.dots, 1, where)))
+  const raw = num(m.dots, 1, `${where}.dots`)
+  if (!Number.isInteger(raw) || raw < 1 || raw > MAX_DOTS)
+    return err(`${where}.dots: write a whole number from 1 to ${MAX_DOTS}, like dots: 3`)
+  const count = raw
   const run = (pathEl: string, phase: number, reverse: boolean) => {
     for (let j = 0; j < count; j++) {
       const start = within((phase + j / count) * dur + num(m.delay, 0, where), dur)

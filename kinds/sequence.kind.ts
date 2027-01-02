@@ -90,7 +90,7 @@ function parse(item: any, nr: number) {
 function number(input: any, key: string, min: number): number | undefined {
   const value = input[key];
   if (value === undefined || value === null) return undefined;
-  if (typeof value !== 'number' || !(value >= min)) throw new Error(`${key}: write a number, at least ${min}`);
+  if (typeof value !== 'number' || !Number.isFinite(value) || !(value >= min)) throw new Error(`${key}: write a number, at least ${min}`);
   return value;
 }
 
@@ -144,7 +144,10 @@ export default function kind(input: any, _dice: unknown) {
   const last = known.length - 1;
 
   // Size: `size` fixes both, `width` only the width
-  if (input.size !== undefined && !(Array.isArray(input.size) && input.size.length === 2 && input.size.every((n: any) => n > 0)))
+  if (
+    input.size !== undefined &&
+    !(Array.isArray(input.size) && input.size.length === 2 && input.size.every((n: any) => typeof n === 'number' && Number.isFinite(n) && n > 0))
+  )
     throw new Error('size: write [width, height], or only "width: 800"');
   const fixedWidth: number | undefined = input.size?.[0] ?? number(input, 'width', 100);
   const fixedHeight: number | undefined = input.size?.[1];

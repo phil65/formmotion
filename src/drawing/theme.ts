@@ -1,6 +1,7 @@
 /** The colours: a palette per theme, and names like `green/20` made into CSS. */
 import { isObj, type Obj } from './input.js'
 import type { Messages } from './messages.js'
+import { BAD_CSS } from './text.js'
 
 type Palette = Record<string, string>
 
@@ -81,15 +82,20 @@ const OPACITY = /^(.*)\/([^/)]*)$/
 /** The colour for an area that has this one as its border: 14 % of it, unless it says itself how opaque it is. */
 export const tinted = (color: unknown) => (OPACITY.test(String(color)) ? color : `${color}/14`)
 
-/** `err` hears of an opacity that is none. */
+/** `err` hears of a colour that cannot be used as CSS, or an opacity that is none. */
 const painter =
-  (palette: Palette, auto: boolean, err: (color: string) => void): Paint =>
+  (palette: Palette, auto: boolean, wrongOpacity: (color: string) => void, wrongCss: (color: string) => void): Paint =>
   (c) => {
     if (c === undefined || c === null) return 'none'
-    const [, name, alpha] = OPACITY.exec(String(c)) ?? [undefined, String(c), undefined]
+    const text = String(c)
+    if (BAD_CSS.test(text)) {
+      wrongCss(text)
+      return 'none'
+    }
+    const [, name, alpha] = OPACITY.exec(text) ?? [undefined, text, undefined]
     if (name === 'none') return 'none'
     const percent = alpha === undefined ? 100 : alpha.trim() === '' ? NaN : Number(alpha)
-    if (!(percent >= 0 && percent <= 100)) err(String(c))
+    if (!(percent >= 0 && percent <= 100)) wrongOpacity(text)
     const color = !Object.hasOwn(palette, name!) ? name! : auto ? `var(--${name})` : palette[name!]!
     return alpha === undefined ? color : faded(color, percent)
   }
@@ -99,27 +105,44 @@ export function readTheme(d: Obj, { err }: Messages): Theme {
   if (!['dark', 'light', 'auto'].includes(name)) err(`theme: "${name}" is none of dark, light, auto`)
   const auto = name === 'auto'
   const told = new Set<string>()
-  const wrong = (color: string) => {
+  const wrongOpacity = (color: string) => {
     if (!told.has(color))
       err(`color "${color}": behind the "/" stands how opaque it is in percent, from 0 to 100, like "red/20"`)
     told.add(color)
   }
+  const wrongCss = (color: string) => {
+    if (!told.has(color))
+      err(`color "${color}": a CSS colour cannot contain <, >, {, } or ; — write a name or colour like "#58a6ff"`)
+    told.add(color)
+  }
   const withAccent = (palette: Palette): Palette =>
-    d.accent ? { ...palette, accent: painter(palette, false, wrong)(d.accent) } : palette
+    d.accent ? { ...palette, accent: painter(palette, false, wrongOpacity, wrongCss)(d.accent) } : palette
   const own = withAccent(name === 'light' || auto ? LIGHT : DARK)
   if (d.background !== undefined && auto)
     err(
       'background: with theme: auto the page is the background; write theme: dark or light to give the drawing its own',
     )
+  const badBackground =
+    !auto &&
+    d.background !== undefined &&
+    d.background !== null &&
+    typeof d.background !== 'string' &&
+    !isObj(d.background) &&
+    !Array.isArray(d.background)
+  if (badBackground) err('background: write a colour like "#dcf0fb" or a gradient like {down: [blue, "#05070d"]}')
   // the background is what `bg` names from then on: of colours that run into each other, the one in the middle
-  const paintOwn = painter(own, false, wrong)
-  const stops = isObj(d.background) ? Object.values(d.background).flat() : [d.background]
-  const colours = stops.every((stop) => typeof stop === 'string' || typeof stop === 'number') ? stops.map(paintOwn) : []
+  const paintOwn = painter(own, false, wrongOpacity, wrongCss)
+  const stops = isObj(d.background) ? Object.values(d.background).flat() : badBackground ? [] : [d.background]
+  const colours = stops.every((stop) => typeof stop === 'string') ? stops.map(paintOwn) : []
   const [a, b] = [colours[Math.floor((colours.length - 1) / 2)], colours[Math.ceil((colours.length - 1) / 2)]]
   const middle = a === undefined || b === undefined || d.background === undefined || auto ? undefined : mixed(a, b)
   const palette = middle ? { ...own, bg: middle } : own
   // the card itself has the colours as they were: `bg` among them is the theme's
   const way = isObj(d.background) ? Object.keys(d.background) : []
-  const card = !isObj(d.background) || !middle || way.length !== 1 ? d.background : { [way[0]!]: colours }
-  return { auto, palette, dark: withAccent(DARK), paint: painter(palette, auto, wrong), card }
+  const card = badBackground
+    ? undefined
+    : !isObj(d.background) || !middle || way.length !== 1
+      ? d.background
+      : { [way[0]!]: colours }
+  return { auto, palette, dark: withAccent(DARK), paint: painter(palette, auto, wrongOpacity, wrongCss), card }
 }

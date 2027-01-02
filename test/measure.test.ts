@@ -26,3 +26,11 @@ test('a text that fits one line is not walked down from a huge width', () => {
   expect(wrap('hello there', 1e17, 14)).toEqual(['hello there'])
   expect(wrap('', 1e9, 14)).toEqual([])
 })
+
+test('a multi-line wrap finishes promptly even for huge widths and many words', () => {
+  expect(wrap('a b', 1e17, 1e17)).toEqual(['a', 'b'])
+  const began = performance.now()
+  const lines = wrap('a '.repeat(1000), 10_000, 14)
+  expect(lines.length).toBeGreaterThan(1)
+  expect(performance.now() - began).toBeLessThan(200)
+})

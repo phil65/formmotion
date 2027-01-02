@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Tightened sandbox, CSP, and CSS/SVG validation: `wrap()` now uses binary search with precomputed word widths and bounded host px arguments; clip pages use a SHA-256 CSP hash over a static player script and stricter frame sanitization; `compile()` escapes card/opacity attributes and rejects unsafe CSS characters, unbounded path/dot counts, ReDoS wildcard patterns, non-monotonic SMIL `keyTimes`, non-numeric/negative timings, duplicate `ranks`, and non-finite kind options.
+- Clip runner now caps `clip.size` at 8192 px, always includes `t = 0`, reports `export default` clearly, halves batches on step-limit splits, and `scripts/clip.py` reads only the page header. CLI drawing writes report filesystem errors cleanly.
+
 ## [0.1.1] - 2027-01-02
 
 - Programs run in the sandbox of the package `madmanscript` instead of a copy in this one; what they may do and what they

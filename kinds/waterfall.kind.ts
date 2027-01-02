@@ -143,7 +143,10 @@ export default function kind(input: any, _dice: unknown) {
   if ((to - from) / tick > 40) throw new Error(`tick: ${plain(tick)} gives more than 40 grid lines; write a larger step or leave it out`);
 
   // Size: `size` fixes both, `width` only the width
-  if (input.size !== undefined && !(Array.isArray(input.size) && input.size.length === 2 && input.size.every((n: any) => n > 0)))
+  if (
+    input.size !== undefined &&
+    !(Array.isArray(input.size) && input.size.length === 2 && input.size.every((n: any) => typeof n === 'number' && Number.isFinite(n) && n > 0))
+  )
     throw new Error('size: write [width, height], or only "width: 800"');
   const width: number = input.size?.[0] ?? number(input, 'width', 100) ?? 900;
   const fixedHeight: number | undefined = input.size?.[1];

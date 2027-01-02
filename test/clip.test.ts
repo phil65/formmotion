@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { createHash } from 'node:crypto'
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -83,8 +84,44 @@ describe('a clip', () => {
       `${CLIP}export function frame(t) { return ${svg('<image href="x" onerror="go()"/>')} }`,
       'frame(0) contains "onerror="',
     ],
+    [
+      'a slash-separated event handler',
+      `${CLIP}export function frame(t) { return '<svg/onload=alert(1)></svg>' }`,
+      'a frame is a still picture',
+    ],
+    [
+      'a foreignObject / srcdoc iframe',
+      `${CLIP}export function frame(t) { return '<svg><foreignObject><iframe srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;"></iframe></foreignObject></svg>' }`,
+      'a frame is a still picture',
+    ],
+    [
+      'an entity-encoded javascript URL',
+      `${CLIP}export function frame(t) { return ${svg('<a href="&#106;avascript:alert(1)"/>')} }`,
+      'a frame is a still picture',
+    ],
+    [
+      'an oversized clip',
+      'export const clip = { size: [10000, 100], seconds: 1 }\nexport function frame(t) { return "<svg/>" }',
+      'at most 8192',
+    ],
+    [
+      'infinite seconds',
+      'export const clip = { size: [100, 100], seconds: Infinity }\nexport function frame(t) { return "<svg/>" }',
+      'clip.seconds is how long the clip runs',
+    ],
+    [
+      'an export default',
+      `${CLIP}export function frame(t) { return "<svg/>" }\nexport default 1`,
+      'a clip has no "export default"',
+    ],
   ])('with %s is told what to write', async (_what, text, says) => {
     expect((await wrong(text)).message).toContain(says)
+  })
+
+  test('always includes t = 0 even for very short clips', async () => {
+    const text = `export const clip = { size: [100, 100], seconds: 0.01, fps: 10 }\nexport function frame(t) { return ${svg('')} }`
+    const program = await clipProgram({ name: 'a.clip.js', text })
+    expect(program.times).toEqual([0, 0.01])
   })
 
   test('with no frame is told so without a line or a moment', async () => {
@@ -121,8 +158,14 @@ describe('the page of a clip', () => {
     expect(page).toContain(
       '<meta name="formmotion-clip" content="{&quot;size&quot;:[200,100],&quot;seconds&quot;:1,&quot;fps&quot;:2,&quot;frames&quot;:3}">',
     )
-    expect(page).toContain(`script-src 'nonce-formmotion'`)
-    expect(page).toContain('const which = [0,0,1]')
+    const script =
+      /<script id="clip-data" type="application\/json">[\s\S]*?<\/script><script>([\s\S]*?)<\/script>/.exec(page)?.[1]
+    expect(script).toBeDefined()
+    const hash = createHash('sha256').update(script!).digest('base64')
+    expect(page).toContain(`script-src 'sha256-${hash}'`)
+    expect(page).toContain("frame-src 'none'; object-src 'none'")
+    expect(page).not.toContain('nonce-formmotion')
+    expect(page).toContain('"which":[0,0,1]')
     expect(page.match(/svg>a/g)?.length).toBe(1)
     expect(page).not.toContain('b</script></svg>')
   })
