@@ -49,7 +49,7 @@
     "kinds": "bun scripts/kinds.ts && bun fmt --no-script src/kinds.ts"
   },
   "dependencies": {
-    "madmanscript": "^0.1.0",
+    "madmanscript": "^0.6.0",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
