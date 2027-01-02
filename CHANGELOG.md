@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.2] - 2027-01-02
+
 - Drawings: colours, easings and values that would end their CSS rule too early are errors (strings such as `path("…")`
   are fine), and the CSS is written as XML, so `url(#a&b)` no longer breaks the file. Errors too for an `opacity` outside
   0 to 1, numbers that are none (`true`, an empty text), a negative `hold`, `dur` or `stagger`, more than 100 `dots`, a
